@@ -4044,9 +4044,19 @@ function vizSize(target, label = 'Size') {
 
 // Full-bleed page header banner. Each page has its own slot in the Image Library, so admins can
 // swap them one at a time. An uploaded banner is centred rather than using the built-in framing.
+// A few headers play a film made from their own photo (public/media/<film>.mp4, a phone cut <film>-720.mp4
+// and a poster). The Data Explorer's is the workshop photo brought to life: people at the board pointing,
+// talking and adding sticky notes (Kling 3.0 image-to-video, owner 2 Dec 2026), crossfaded into a seamless
+// loop. A banner uploaded in the Image Library replaces the film, and reduced motion keeps the still photo.
+const HEADER_FILMS = { 'data-explorer': 'explorer-header' };
 function pageHeader(slug, title, sub = '') {
   const style = slotBg('headers', slug) + (imgs.isCustom('headers', slug) ? ';background-position:center center' : '');
+  const film = HEADER_FILMS[slug] && !imgs.isCustom('headers', slug) ? HEADER_FILMS[slug] : '';
   return `<section class="page-header ph-${slug}" style="${style}">
+    ${film ? `<video class="ph-film" autoplay muted loop playsinline preload="auto" poster="/media/${film}-poster.jpg" aria-hidden="true">
+      <source src="/media/${film}-720.mp4" type="video/mp4" media="(max-width: 760px)">
+      <source src="/media/${film}.mp4" type="video/mp4">
+    </video>` : ''}
     <div class="ph-scrim"></div>
     <div class="wrap ph-inner">
       <h1>${esc(title)}</h1>

@@ -257,3 +257,14 @@
   .hk-native .cx-todo a { grid-template-columns: 44px minmax(0, 1fr) 18px; font-size: 14px; }
   .hk-native .cx-todo .n { inline-size: 44px; block-size: 44px; font-size: 20px; }
 }
+
+/* Submissions › Talent Pool registrations: one card per registration (owner, 3 Dec 2026) */
+.hk-native .cx-reg { margin: 0 0 18px; }
+.hk-native .cx-reg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
+.hk-native .cx-reg-head h3 { margin: 0 0 4px; }
+.hk-native .cx-reg-head p { margin: 0; overflow-wrap: anywhere; }
+.hk-native .cx-reg .cx-meta { margin-bottom: 22px; }
+.hk-native .cx-reg-actions { display: grid; gap: 12px; }
+.hk-native .cx-reg-edit { margin-top: 16px; }
+.hk-native .cx-reg-edit .cx-form { margin-top: 14px; }
+@media (max-width: 640px) { .hk-native .cx-reg-head { flex-direction: column; } }

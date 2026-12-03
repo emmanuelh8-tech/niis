@@ -76,6 +76,7 @@ const ACTION_LABEL = {
   'report.generate': 'generated', 'report.upload': 'uploaded', 'report.publish': 'published', 'report.hide': 'hid', 'report.delete': 'deleted', 'report.update': 'edited',
   'apikey.create': 'created the API key', 'apikey.revoke': 'revoked API key', 'settings.release_rule': 'set the release rule to', 'denominators.load': 'loaded denominators from',
   'denominator.delete': 'removed denominator row', 'source.delete': 'removed the linked source', 'application.status': 'updated application', 'application.cv': 'downloaded the CV for',
+  'registration.update': 'edited the Talent Pool registration of', 'registration.status': 'changed the status of the registration of', 'registration.delete': 'deleted the Talent Pool registration of',
 };
 const feed = (rows) => (rows.length ? `<ul class="cx-feed">${rows.map((r) => `<li><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} <span class="cx-target">${esc(r.target || '')}</span></span><time class="mono muted">${esc(fmtTs(r.created_at))}</time></li>`).join('')}</ul>` : empty('No activity yet.'));
 const batchTable = (batches) => (batches.length ? `<table class="data-table cx-table"><thead><tr><th>Batch</th><th>How it came in</th><th>Provider</th><th class="num">Rows</th><th>Status</th><th>Received</th></tr></thead><tbody>
@@ -540,6 +541,7 @@ exports.papers = (ctx, { papers, tab, notice }) => {
   ${tabs([['submitted', '?tab=submitted', 'To review', by.submitted.length], ['published', '?tab=published', 'Published', by.published.length], ['hidden', '?tab=hidden', 'Hidden', by.hidden.length], ['rejected', '?tab=rejected', 'Rejected', by.rejected.length], ['deleted', '?tab=deleted', 'Deleted', by.deleted.length]], t)}
   ${by[t].length ? `<table class="data-table cx-table"><thead><tr><th>Paper</th><th>Kind</th><th>Date</th><th></th></tr></thead><tbody>
     ${by[t].map((pp) => `<tr><td><b>${esc(pp.title)}</b><br><span class="muted">${esc(pp.authors || '')}</span>
+      <br><a href="/research/${pp.id}">Read it</a>${pp.file_path ? ` · <a href="/papers/${pp.id}/download">${icon('download')} The attached ${esc((pp.file_type || 'file').toUpperCase())} (${esc(kb(pp.file_size))})</a>` : ''}
       ${pp.status === 'submitted' ? `<br><span class="muted">Sent by ${esc(pp.submitter_name || 'a user')}${pp.submitter_org ? ', ' + esc(pp.submitter_org) : ''}${pp.submitter_email ? ` · <a href="mailto:${esc(pp.submitter_email)}">${esc(pp.submitter_email)}</a>` : ''}</span><details class="cx-abs"><summary>Abstract</summary><p>${esc(pp.abstract || '')}</p></details>` : ''}
       ${!pp.downloadable ? `<br>${pill('mute', 'Download locked')}` : ''}</td>
       <td>${esc(pp.tag || '')}</td><td class="mono muted">${esc(pp.published_on || String(pp.created_at || '').slice(0, 10))}</td>
@@ -557,11 +559,61 @@ exports.papers = (ctx, { papers, tab, notice }) => {
 };
 
 // ---------------------------------------------------------------- Submissions
+// Talent Pool registrations: everyone who used Get Started › Request access. Each one can be read, edited and
+// saved, approved (which creates the account, through /admin/requests/action), declined, set back to waiting, or
+// deleted. Waiting ones come first. Editing a registration never changes an account already created.
+const REG_STATUS = { pending: ['warn', 'Waiting for review'], approved: ['ok', 'Approved, account created'], rejected: ['mute', 'Declined'] };
+const ROLE_NAME = { public: 'Public user', researcher: 'Researcher', stakeholder: 'Stakeholder (data focal point)' };
+const regRoles = (ctx) => (ctx.roles || ['public', 'stakeholder']).filter((x) => x !== 'admin');
+const regCard = (ctx, r) => {
+  const opt = (list, sel, label = (x) => x) => list.map((x) => `<option value="${esc(x)}"${x === sel ? ' selected' : ''}>${esc(label(x))}</option>`).join('');
+  return `<article class="panel cx-reg" id="reg-${r.id}">
+    <div class="cx-reg-head"><div><h3>${esc(r.name)}</h3><p class="mono muted">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''}</p></div>${pill(...(REG_STATUS[r.status] || ['mute', r.status]))}</div>
+    ${kv([['Organisation', esc(r.organization || '-')], ['Access asked for', esc(ROLE_NAME[r.role_requested] || r.role_requested)], ['Registered', `<span class="mono">${esc(fmtTs(r.created_at))}</span>`],
+      r.reviewed_at && ['Last decision', `<span class="mono">${esc(fmtTs(r.reviewed_at))}</span>`], r.purpose && ['Data they need', esc(r.purpose)]])}
+    <div class="cx-reg-actions">
+      ${r.status === 'approved' ? '<p class="muted">The account exists. Change its role or suspend it under <a href="/admin/users">Users</a>.</p>' : `<form method="post" action="/admin/requests/action" class="cx-form cx-reg-approve">
+        <input type="hidden" name="id" value="${r.id}"><input type="hidden" name="action" value="approve"><input type="hidden" name="back" value="talent">
+        <label>Role<select name="role">${opt(regRoles(ctx), r.role_requested, (x) => ROLE_NAME[x] || x)}</select></label>
+        <label>Temporary password<input name="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
+        <div class="wide"><button class="btn btn-teal">Approve and create the account</button></div></form>`}
+      <div class="cx-row-actions">
+        ${r.status === 'pending' ? `<form method="post" action="/admin/requests/action" class="inline-form" data-confirm="Decline ${esc(r.name)}'s registration?"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="action" value="reject"><input type="hidden" name="back" value="talent"><button class="btn btn-sm btn-ghost">Decline</button></form>` : ''}
+        ${r.status === 'rejected' ? `<form method="post" action="/admin/registrations/${r.id}/status" class="inline-form"><input type="hidden" name="status" value="pending"><button class="btn btn-sm btn-ghost">Back to waiting</button></form>` : ''}
+        <form method="post" action="/admin/registrations/${r.id}/delete" class="inline-form" data-confirm="Delete ${esc(r.name)}'s registration? It cannot be undone. An account already created is not deleted."><button class="btn btn-sm btn-ghost">Delete</button></form>
+      </div>
+    </div>
+    <details class="cx-abs cx-reg-edit"><summary>Edit the details</summary>
+      <form method="post" action="/admin/registrations/${r.id}/update" class="cx-form">
+        <label>Full name<input name="name" required maxlength="120" value="${esc(r.name || '')}"></label>
+        <label>Email<input type="email" name="email" required maxlength="160" value="${esc(r.email || '')}"></label>
+        <label>Organisation<input name="organization" required maxlength="160" value="${esc(r.organization || '')}"></label>
+        <label>Phone<input name="phone" maxlength="40" value="${esc(r.phone || '')}"></label>
+        <label>Access asked for<select name="role_requested">${opt(regRoles(ctx), r.role_requested, (x) => ROLE_NAME[x] || x)}</select></label>
+        <label>Status<select name="status">${opt(['pending', 'approved', 'rejected'], r.status, (x) => REG_STATUS[x][1])}</select></label>
+        <label class="wide">Data they need<textarea name="purpose" rows="3" maxlength="1000">${esc(r.purpose || '')}</textarea></label>
+        <div class="wide"><button class="btn btn-teal">Save changes</button>${r.status === 'approved' ? ' <span class="muted">This changes the registration only, not the account already created.</span>' : ''}</div>
+      </form>
+    </details>
+  </article>`;
+};
+const regsHtml = (ctx, requests) => {
+  const group = (st, title) => {
+    const rows = requests.filter((r) => r.status === st);
+    return rows.length ? `<h3 class="cx-h3">${title} <span class="muted">(${rows.length})</span></h3>${rows.map((r) => regCard(ctx, r)).join('')}` : '';
+  };
+  return requests.length
+    ? `<p class="muted">Everyone who used Get Started to ask for an account. Review each one, edit and save its details, approve it to create the account, decline it, or delete it.</p>
+      ${group('pending', 'Waiting for review') || empty('No registrations are waiting for review.')}${group('approved', 'Approved')}${group('rejected', 'Declined')}`
+    : empty('No one has registered through Get Started yet.');
+};
+
 exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox, notice }) => {
   const pendingReq = requests.filter((r) => r.status === 'pending');
   const unread = inbox.filter((c) => c.unread).length;
   const newApps = apps ? apps.filter((a) => a.status === 'new').length : 0;
-  const t = ['data', 'papers', 'access', 'jobs', 'messages'].includes(tab) ? tab : 'data';
+  const t0 = tab === 'talent' ? 'access' : tab;
+  const t = ['data', 'papers', 'access', 'jobs', 'messages'].includes(t0) ? t0 : 'data';
   const AST = { new: ['info', 'New'], reviewing: ['info', 'Reviewing'], shortlisted: ['ok', 'Shortlisted'], declined: ['mute', 'Declined'], hired: ['ok', 'Hired'] };
   const body = {
     data: data.length ? `<p class="muted">Rows that data focal points sent from the provider portal. Waiting rows join the next run of Process new data; the provider sees the result when each value is released or rejected.</p>
@@ -569,11 +621,9 @@ exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox
       ${data.map((s) => `<tr><td>${esc(s.indicator_name)}</td><td>${esc(s.county_name)}</td><td class="num mono">${s.year}</td><td class="num mono">${fmt(s.value)}</td><td class="muted">${esc(String(s.source || '').replace(/^Focal point: /, ''))}</td>
         <td>${s.status === 'pending' ? (s.batch_id && batchRef.get(s.batch_id) ? `${pill('info', 'In processing')}<br><a class="mono cx-tiny" href="/admin/intake/batch/${s.batch_id}">${esc(batchRef.get(s.batch_id).ref)}</a>` : pill('warn', 'Waiting for the next run')) : pill(s.status === 'approved' ? 'ok' : 'fail', s.status === 'approved' ? 'Released' : 'Rejected')}</td>
         <td class="mono muted">${esc(fmtTs(s.created_at))}</td></tr>`).join('')}</tbody></table>` : empty('No data has been sent from the provider portal yet.'),
-    papers: papers.length ? `<ul class="cx-plain">${papers.map((pp) => `<li><b>${esc(pp.title)}</b> · ${esc(pp.submitter_name || pp.authors || '')}${pp.submitter_org ? ', ' + esc(pp.submitter_org) : ''} · <span class="mono muted">${esc(fmtTs(pp.created_at))}</span></li>`).join('')}</ul>
+    papers: papers.length ? `<ul class="cx-plain">${papers.map((pp) => `<li><b>${esc(pp.title)}</b> · ${esc(pp.submitter_name || pp.authors || '')}${pp.submitter_org ? ', ' + esc(pp.submitter_org) : ''} · <span class="mono muted">${esc(fmtTs(pp.created_at))}</span>${pp.file_path ? ` · <a href="/papers/${pp.id}/download">${icon('download')} ${esc((pp.file_type || 'file').toUpperCase())}, ${esc(kb(pp.file_size))}</a>` : ' · <span class="muted">text only</span>'}</li>`).join('')}</ul>
       <p><a class="btn btn-teal" href="/admin/papers?tab=submitted">Review them in Research Papers</a></p>` : empty('No research papers are waiting for review.'),
-    access: `${pendingReq.length ? require('../views').adminParts.requests(ctx, pendingReq) : empty('No access requests are waiting.')}
-      ${requests.filter((r) => r.status !== 'pending').length ? `<h3 class="cx-h3">Answered</h3><table class="data-table cx-table"><thead><tr><th>Applicant</th><th>Asked for</th><th>Decision</th><th>When</th></tr></thead><tbody>
-      ${requests.filter((r) => r.status !== 'pending').map((r) => `<tr><td>${esc(r.name)}<br><span class="muted mono">${esc(r.email)}</span></td><td>${esc(r.role_requested)}</td><td>${pill(r.status === 'approved' ? 'ok' : 'mute', r.status === 'approved' ? 'Account created' : 'Declined')}</td><td class="mono muted">${esc(fmtTs(r.reviewed_at || r.created_at))}</td></tr>`).join('')}</tbody></table>` : ''}`,
+    access: regsHtml(ctx, requests),
     jobs: apps == null ? empty('The job applications table is not available.') : apps.length ? `<table class="data-table cx-table"><thead><tr><th>Applicant</th><th>Position</th><th>County</th><th>Sent</th><th>CV</th><th>Status</th></tr></thead><tbody>
       ${apps.map((a) => `<tr><td><b>${esc(a.full_name)}</b><br><span class="muted mono">${esc(a.email)}${a.phone ? ' · ' + esc(a.phone) : ''}</span><br><span class="mono cx-tiny">${esc(a.reference)}</span>${a.cover_note ? `<details class="cx-abs"><summary>Cover note</summary><p>${esc(a.cover_note)}</p></details>` : ''}</td>
         <td>${esc(a.role_title)}</td><td>${esc(a.county)}</td><td class="mono muted">${esc(fmtTs(a.created_at))}</td>
@@ -585,9 +635,9 @@ exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox
       </tbody></table>` : empty('No messages yet.'),
   };
   return shell(ctx, { title: 'Submissions', active: 'submissions', body: `
-  ${head({ title: 'Submissions', lede: 'Everything people send in, in one place: data from providers, research papers, requests for access, job applications and messages.' })}
+  ${head({ title: 'Submissions', lede: 'Everything people send in, in one place: data from providers, research papers, Talent Pool registrations, job applications and messages.' })}
   ${noticeHtml(notice)}
-  ${tabs([['data', '?tab=data', 'Provider data', data.filter((s) => s.status === 'pending').length], ['papers', '?tab=papers', 'Research papers', papers.length], ['access', '?tab=access', 'Access requests', pendingReq.length], ['jobs', '?tab=jobs', 'Job applications', newApps], ['messages', '?tab=messages', 'Messages', unread]], t)}
+  ${tabs([['data', '?tab=data', 'Provider data', data.filter((s) => s.status === 'pending').length], ['papers', '?tab=papers', 'Research papers', papers.length], ['access', '?tab=access', 'Talent Pool registrations', pendingReq.length], ['jobs', '?tab=jobs', 'Job applications', newApps], ['messages', '?tab=messages', 'Messages', unread]], t)}
   ${body[t]}` });
 };
 

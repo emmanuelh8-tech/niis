@@ -840,7 +840,7 @@ module.exports = function createConsole(d) {
 
       // ===== Research Papers
       if (want('/admin/papers') && !isPost) {
-        const papers = await sdb.sel('papers?select=id,title,authors,tag,published_on,status,visible,deleted,downloadable,submitter_name,submitter_email,submitter_org,created_at,abstract&order=created_at.desc');
+        const papers = await sdb.sel('papers?select=id,title,authors,tag,published_on,status,visible,deleted,downloadable,submitter_name,submitter_email,submitter_org,created_at,abstract,file_path,file_name,file_type,file_size&order=created_at.desc');
         return page(res, 200, V.papers(ctx, { papers, tab: url.searchParams.get('tab') || '', notice }));
       }
 
@@ -849,7 +849,7 @@ module.exports = function createConsole(d) {
         const tab = url.searchParams.get('tab') || 'data';
         const [data0, papers, requests, apps, inbox] = await Promise.all([
           sdb.sel('data_submissions?select=*&order=created_at.desc&limit=300').catch(() => []),
-          sdb.sel('papers?select=id,title,authors,submitter_name,submitter_email,submitter_org,created_at,status&status=eq.submitted&deleted=eq.false&order=created_at.desc'),
+          sdb.sel('papers?select=id,title,authors,submitter_name,submitter_email,submitter_org,created_at,status,file_path,file_name,file_type,file_size&status=eq.submitted&deleted=eq.false&order=created_at.desc'),
           sdb.sel('access_requests?select=*&order=created_at.desc&limit=200'),
           sdb.sel('job_applications?select=id,created_at,reference,role_title,full_name,email,phone,county,cover_note,cv_original_name,status&order=created_at.desc&limit=300').catch(() => null),
           sdb.sel('admin_inbox?select=*&order=updated_at.desc&limit=200').catch(() => []),
@@ -859,6 +859,41 @@ module.exports = function createConsole(d) {
         const bRefs = batchIds.length ? await sdb.sel(`niis_batches?select=id,ref&id=in.(${batchIds.join(',')})`) : [];
         return page(res, 200, V.submissions(ctx, { tab, data, batchRef: new Map(bRefs.map((b) => [b.id, b])), papers, requests, apps, inbox, notice }));
       }
+      // ===== Talent Pool registrations (Get Started › Request access): edit and save, change the status, delete.
+      // Approving (which creates the account) goes through /admin/requests/action in server.js, with back=talent.
+      const regm = /^\/admin\/registrations\/(\d+)\/(update|status|delete)$/.exec(p);
+      if (regm && isPost) {
+        const [r] = await sdb.sel(`access_requests?select=*&id=eq.${Number(regm[1])}`);
+        if (!r) return back(res, '/admin/submissions?tab=access', 'That registration is no longer there.');
+        const f = parseForm(await readBody(req));
+        const STATUS = ['pending', 'approved', 'rejected'];
+        if (regm[2] === 'delete') {
+          await sdb.del('access_requests', `id=eq.${r.id}`);
+          audit(user, 'registration.delete', r.email, { name: r.name });
+          return back(res, '/admin/submissions?tab=access', `${r.name}'s registration was deleted.`);
+        }
+        if (regm[2] === 'status') {
+          if (!STATUS.includes(f.status)) return back(res, '/admin/submissions?tab=access', 'Choose a status.');
+          await sdb.upd('access_requests', `id=eq.${r.id}`, { status: f.status, reviewed_by: user.id, reviewed_at: nowIso() });
+          audit(user, 'registration.status', r.email, { status: f.status });
+          return back(res, '/admin/submissions?tab=access', `${r.name}: ${{ pending: 'back to waiting', approved: 'marked approved', rejected: 'declined' }[f.status]}.`);
+        }
+        const t = (k, n) => String(f[k] || '').trim().slice(0, n);
+        const email = t('email', 160).toLowerCase();
+        if (!t('name', 120) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !t('organization', 160)) {
+          return back(res, '/admin/submissions?tab=access#reg-' + r.id, 'A name, a valid email and an organisation are required.');
+        }
+        const roles = (ctx.roles || ['public', 'stakeholder']).filter((x) => x !== 'admin');
+        const patch = {
+          name: t('name', 120), email, organization: t('organization', 160), phone: t('phone', 40) || null,
+          role_requested: roles.includes(f.role_requested) ? f.role_requested : r.role_requested, purpose: t('purpose', 1000) || null,
+        };
+        if (STATUS.includes(f.status) && f.status !== r.status) Object.assign(patch, { status: f.status, reviewed_by: user.id, reviewed_at: nowIso() });
+        await sdb.upd('access_requests', `id=eq.${r.id}`, patch);
+        audit(user, 'registration.update', email, { fields: Object.keys(patch).filter((k) => !['reviewed_by', 'reviewed_at'].includes(k)) });
+        return back(res, '/admin/submissions?tab=access', `${patch.name}'s registration was updated.`);
+      }
+
       const am = /^\/admin\/applications\/([0-9a-f-]{36})\/(status|cv)$/.exec(p);
       if (am) {
         const [a] = await sdb.sel(`job_applications?select=*&id=eq.${am[1]}`);

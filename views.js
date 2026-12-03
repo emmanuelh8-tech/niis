@@ -2093,15 +2093,28 @@ exports.submitPaper = (ctx, { errors = [], values = {}, done = false } = {}) => 
         ${errors.length ? `<div class="sp2-alert" role="alert"><b>A few things need fixing before this can be sent.</b>
           <ul>${errors.map((e) => `<li>${esc(e.message)}</li>`).join('')}</ul></div>` : ''}
 
-        <form method="post" action="/research/submit" class="sp2" id="sp2" novalidate>
+        <form method="post" action="/research/submit" class="sp2" id="sp2" enctype="multipart/form-data" novalidate>
           <div class="sp2-sheet">
             <section class="sp2-sec" data-sec="all" aria-label="Your paper">
               <div class="sp2-grid">
                 ${field('sp-name', 'Full name', ctl('sp-name', `name="sub_name" required maxlength="120" autocomplete="name" value="${v('sub_name')}"`), { req: true, err: 'Enter your full name.', name: 'sub_name' })}
                 ${field('sp-email', 'Email address', ctl('sp-email', `type="email" name="sub_email" required maxlength="180" autocomplete="email" inputmode="email" value="${v('sub_email')}"`), { req: true, help: 'Where the review outcome is sent.', err: 'Enter an email address like name@domain.org.', name: 'sub_email' })}
                 ${field('sp-org', 'Institution', ctl('sp-org', `name="sub_org" maxlength="160" autocomplete="organization" value="${v('sub_org')}"`), { help: 'Optional.' })}
+                ${field('sp-title', 'Paper title', ctl('sp-title', `name="title" required maxlength="240" value="${v('title')}"`), { req: true, help: 'As it appears on the paper.', err: 'Give the paper its title.', name: 'title' })}
                 ${field('sp-abstract', 'Paper summary', `<textarea id="sp-abstract" name="abstract" rows="4" required maxlength="1200" data-grow aria-describedby="sp-abstract-help sp-abstract-err">${v('abstract')}</textarea>`, { req: true, wide: true, count: 1200, help: 'A short summary of what the paper covers.', err: 'Add a short summary.', name: 'abstract' })}
-                ${field('sp-body', 'Your paper', `<textarea id="sp-body" name="body" rows="8" required maxlength="20000" data-grow aria-describedby="sp-body-help sp-body-err">${v('body')}</textarea>`, { req: true, wide: true, count: 20000, help: 'Paste the full paper here. Its first line is taken as the title.', err: 'Paste your paper.', name: 'body' })}
+                <div class="sp2-field is-wide${errors.some((e) => e.field === 'paper_file') ? ' is-invalid is-touched' : ''}" data-file-field>
+                  <span class="sp2-flabel" id="sp-file-l">Attach your paper</span>
+                  <label class="sp2-drop" data-drop>
+                    <input class="sr-only" id="sp-file" type="file" name="paper_file" aria-labelledby="sp-file-l" aria-describedby="sp-file-help sp-file-err" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                    <span class="sp2-drop-ic" aria-hidden="true">${icon('upload')}</span>
+                    <span class="sp2-drop-t"><strong data-file-name>Drop your paper here, or choose a file</strong><span data-file-meta>PDF or Word (.pdf, .doc, .docx), up to 4 MB</span></span>
+                  </label>
+                  <button type="button" class="sp2-drop-clear" data-file-clear hidden>Remove file</button>
+                  <p class="sp2-help" id="sp-file-help">${values.file_lost ? '<b>Choose your file again:</b> a browser does not keep it after a page reloads.' : 'Attach the paper, or paste its text below. One of the two is enough.'}</p>
+                  <p class="sp2-err" id="sp-file-err">${esc((errors.find((e) => e.field === 'paper_file') || {}).message || 'Attach your paper as a PDF or Word file, or paste its text below.')}</p>
+                </div>
+                ${field('sp-body', 'Or paste the paper’s text', `<textarea id="sp-body" name="body" rows="6" maxlength="20000" data-grow aria-describedby="sp-body-help sp-body-err">${v('body')}</textarea>`, { wide: true, count: 20000, help: 'Optional when you attach a file.', name: 'body' })}
+                <div class="sr-only" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
               </div>
             </section>
             <div class="sp2-actions">
@@ -2180,14 +2193,52 @@ const submitPaperScript = `
   if(bar && 'IntersectionObserver' in window){
     new IntersectionObserver(function(es){ bar.classList.toggle('is-on', es[0].isIntersecting); },{ threshold:0 }).observe(f);
   }
+  // the paper itself: a PDF or Word file (shown by name once chosen or dropped), or its pasted text
+  var ff=f.querySelector('[data-file-field]'), fin=f.querySelector('#sp-file'), drop=f.querySelector('[data-drop]');
+  var fname=f.querySelector('[data-file-name]'), fmeta=f.querySelector('[data-file-meta]'), fclear=f.querySelector('[data-file-clear]');
+  var pasted=f.querySelector('#sp-body'), ferr=f.querySelector('#sp-file-err');
+  var MAXB=4*1024*1024, OKX=/\\.(pdf|docx?)$/i;
+  function fileProblem(){
+    var file=fin&&fin.files&&fin.files[0];
+    if(file){
+      if(!OKX.test(file.name)) return 'The paper must be a PDF or Word document (.pdf, .doc or .docx).';
+      if(file.size>MAXB) return 'That file is larger than 4 MB. Please send a smaller file, or paste the text instead.';
+      return '';
+    }
+    return pasted && pasted.value.trim() ? '' : 'Attach your paper as a PDF or Word file, or paste its text below.';
+  }
+  function paintFile(show){
+    if(!ff) return;
+    var p=fileProblem(); if(p) ferr.textContent=p;
+    if(show) ff.classList.add('is-touched');
+    ff.classList.toggle('is-invalid', !!p && ff.classList.contains('is-touched'));
+  }
+  function showFile(){
+    var file=fin.files&&fin.files[0];
+    drop.classList.toggle('has-file', !!file);
+    fname.textContent=file ? file.name : 'Drop your paper here, or choose a file';
+    fmeta.textContent=file ? (file.size<1048576 ? Math.max(1,Math.round(file.size/1024))+' KB' : (file.size/1048576).toFixed(1)+' MB') : 'PDF or Word (.pdf, .doc, .docx), up to 4 MB';
+    fclear.hidden=!file; paintFile(true);
+  }
+  if(fin){
+    fin.addEventListener('change', showFile);
+    ['dragenter','dragover'].forEach(function(t){ drop.addEventListener(t,function(e){ e.preventDefault(); drop.classList.add('is-over'); }); });
+    ['dragleave','drop'].forEach(function(t){ drop.addEventListener(t,function(e){ e.preventDefault(); drop.classList.remove('is-over'); }); });
+    drop.addEventListener('drop',function(e){ if(e.dataTransfer&&e.dataTransfer.files.length){ try{ fin.files=e.dataTransfer.files; }catch(_){} showFile(); } });
+    fclear.addEventListener('click',function(){ fin.value=''; showFile(); fin.focus(); });
+    if(pasted) pasted.addEventListener('input',function(){ paintFile(false); });
+  }
   var sending=false;
   f.addEventListener('submit',function(e){
     if(sending){ e.preventDefault(); return; }
     var bad=req.filter(function(fd){ return !ok(fd); });
-    if(bad.length){
+    var fp=fin ? fileProblem() : '';
+    if(bad.length || fp){
       e.preventDefault();
       bad.forEach(function(fd){ fd.classList.add('is-touched'); paint(fd); });
-      var first=ctrl(bad[0]); bad[0].scrollIntoView({ behavior: reduce?'auto':'smooth', block:'center' });
+      if(fp) paintFile(true);
+      var at=bad.length ? bad[0] : ff, first=bad.length ? ctrl(bad[0]) : fin;
+      at.scrollIntoView({ behavior: reduce?'auto':'smooth', block:'center' });
       setTimeout(function(){ first.focus({ preventScroll:true }); }, reduce?0:350);
       if(!reduce){ f.classList.remove('is-shaking'); void f.offsetWidth; f.classList.add('is-shaking'); }
       return;
@@ -3415,15 +3466,8 @@ exports.research = (ctx, { papers = [], canManage = false, canSubmit = false, no
   <div class="wrap section page-black">
     ${canSubmit ? `<div class="panel" style="margin-top:2rem">
       <h2>Submit your research</h2>
-      <p class="muted">Submit a paper or report for the NIIP team to review. Approved submissions are published to this library.</p>
-      <form method="post" action="/research/submit" class="grid-form">
-        <label>Title *<input name="title" required maxlength="240"></label>
-        <label>Author(s) *<input name="authors" required maxlength="200" placeholder="Your name / institution"></label>
-        <label>Category<select name="tag"><option>Report</option><option>Working Paper</option><option>Policy Brief</option><option>Dataset Note</option><option>Article</option></select></label>
-        <label style="grid-column:1/-1">Abstract *<textarea name="abstract" rows="3" required maxlength="1200"></textarea></label>
-        <label style="grid-column:1/-1">Full text (optional)<textarea name="body" rows="5" maxlength="20000"></textarea></label>
-        <button class="btn btn-teal">Submit for review</button>
-      </form>
+      <p class="muted">Send a paper or report for the NIIP team to review: attach it as a PDF or Word file, or paste its text. Approved submissions are published to this library.</p>
+      <a class="btn btn-teal" href="/research/submit">${icon('upload')} Submit a paper</a>
     </div>` : ''}
   </div>
   <script>${videoHeroScript}${researchPromoScript}</script>`,
@@ -3515,12 +3559,13 @@ exports.paper = (ctx, p, canManage = false) => shell(ctx, {
       <div>
         <h1>${esc(p.title)}</h1>
         <p class="authors">${esc(p.authors)} · <span class="mono">${esc(p.published_on)}</span></p>
-        ${p.downloadable ? `<a class="btn btn-teal" href="/papers/${p.id}/download">${icon('download')} Download</a>` : '<span class="muted">This paper is read-only, download is not available.</span>'}
+        ${p.downloadable ? `<a class="btn btn-teal" href="/papers/${p.id}/download">${icon('download')} Download${p.file_path ? ` (${esc((p.file_type || '').toUpperCase())})` : ''}</a>` : '<span class="muted">This paper is read-only, download is not available.</span>'}
         ${shareBar(ctx, '/research/' + p.id, p.title)}
       </div>
     </div>
     <h2>Abstract</h2><p class="muted">${esc(p.abstract)}</p>
-    ${pdfViewer({ url: '', title: p.title, note: 'The PDF of this paper is not on the platform yet.' })}
+    ${pdfViewer({ url: p.file_path && p.file_type === 'pdf' ? `/papers/${p.id}/file` : '', title: p.title, note: 'The PDF of this paper is not on the platform yet.' })}
+    ${p.file_path && p.file_type !== 'pdf' && p.downloadable ? `<p class="muted">The paper is attached as a Word document: use Download to read it.</p>` : ''}
     ${p.body ? `<h2>Report</h2><p class="muted">${esc(p.body)}</p>` : ''}
   </div>`,
 });

@@ -4087,6 +4087,20 @@ html { -webkit-text-size-adjust: 100%; }
 .sp2-count.is-near { color: #C8102E; }
 .sp2-err { display: none; margin: 0; font-size: .86rem; font-weight: 600; color: #B00E2A; }
 .sp2-field.is-invalid .sp2-err { display: block; animation: sp2In .3s cubic-bezier(.16,1,.3,1); }
+/* the paper's file (owner, 3 Dec 2026): a drop zone in the fields' own look; it shows the file's name once chosen */
+.sp2-flabel { display: block; font: 600 .92rem/1.3 var(--sans); color: #17233A; text-align: left; }
+.sp2-drop { display: flex; align-items: center; gap: 1rem; padding: 1.1rem 1.1rem; border: 1.5px dashed #B9C6DA; border-radius: 12px; background: #F8FAFD;
+  cursor: pointer; text-align: left; text-transform: none; letter-spacing: 0; transition: border-color .2s ease, background .2s ease; }
+.sp2-drop:hover, .sp2-drop.is-over { border-color: #0B2C63; background: #EEF3FA; }
+.sp2-drop:focus-within { border-color: #0B2C63; box-shadow: 0 0 0 4px rgba(11,44,99,.12); }
+.sp2-drop.has-file { border-style: solid; border-color: #0B2C63; background: #fff; }
+.sp2-field.is-invalid .sp2-drop { border-color: #C8102E; background: #FFF6F7; }
+.sp2-drop-ic { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 10px; background: #0B2C63; color: #fff; }
+.sp2-drop-ic .icn { width: 1.15rem; height: 1.15rem; }
+.sp2-drop-t { display: grid; gap: .2rem; min-width: 0; }
+.sp2-drop-t strong { font-size: .95rem; font-weight: 600; color: #17233A; overflow-wrap: anywhere; }
+.sp2-drop-t span { font-size: .84rem; color: #5A6A85; }
+.sp2-drop-clear { justify-self: start; padding: 0; border: 0; background: none; color: #0B2C63; cursor: pointer; font: 600 .82rem/1 var(--sans); text-decoration: underline; text-underline-offset: 3px; }
 .sp2-field.is-invalid .sp2-control input, .sp2-field.is-invalid .sp2-control textarea, .sp2-field.is-invalid .sp2-control select { border-color: #C8102E; box-shadow: 0 0 0 4px rgba(200,16,46,.1); }
 /* category: chips you tap */
 .sp2-chiprow { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -5538,6 +5552,10 @@ section.rp::after { content: ''; position: absolute; inset: 0; z-index: -1; poin
 .rp-shelf .rp-search-row .fbar { margin: 0; }
 /* the consent line stays a sentence beside its checkbox (it is a label too, so it opts out) */
 .sp-lg .sp2-field > label.sp2-check { display: flex; width: auto; font: 400 .95rem/1.55 var(--sans); letter-spacing: 0; text-transform: none; text-align: left; color: #17233A; }
+/* the paper's file: its heading is lettered like the other field labels, and the drop zone (a label
+   too, so the file picker opens on a click anywhere in it) opts out of that lettering */
+.sp-lg .sp2-flabel { font-family: var(--font-label); font-weight: 400; font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: #2B2F36; }
+.sp2-field > label.sp2-drop, .sp-lg .sp2-field > label.sp2-drop { display: flex; width: auto; font: 400 .95rem/1.4 var(--sans); letter-spacing: 0; text-transform: none; text-align: left; color: #17233A; border-radius: 10px; }
 
 /* ============ REQUEST ACCESS, IN THE LOG IN STYLE ============
    Log In's fields carry the select and the note box too; the done state is a short line and the

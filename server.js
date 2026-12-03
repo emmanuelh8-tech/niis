@@ -176,6 +176,15 @@ const APPLY_DIR = path.join(__dirname, 'data', 'applications');
 const CV_MAX = 4 * 1024 * 1024;   // under the 4.5 MB request limit of a hosted function (Vercel)
 const CV_TYPES = { pdf: 'application/pdf', doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' };
 const applyLog = new Map();   // ip -> recent submission times, a light brake on repeat sends
+// A submitted paper's file (owner, 3 Dec 2026): PDF or Word, the same 4 MB ceiling as a CV. Hosted, it is
+// kept in the private "applications" bucket under papers/; locally, in data/papers/ (never served as is).
+const PAPER_DIR = path.join(__dirname, 'data', 'papers');
+const PAPER_MAX = CV_MAX;
+const paperLog = new Map();   // ip -> recent paper submissions
+const readPaperFile = (paper) => (sdb.remoteFiles
+  ? sdb.storageGet('applications', 'papers/' + paper.file_path)
+  : Promise.resolve(fs.readFileSync(path.join(PAPER_DIR, path.basename(paper.file_path)))));
+const fileLabel = (name, fallback) => (String(name || '').replace(/[^\w.\- ]+/g, '_').trim().slice(0, 120) || fallback);
 const APPLY_LOG = path.join(APPLY_DIR, 'applications.jsonl');
 // The reference an applicant keeps: the date sent and four random hex digits, e.g. NIIP-261003-7F3A
 const applicationRef = () => 'NIIP-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + crypto.randomBytes(2).toString('hex').toUpperCase();
@@ -649,6 +658,18 @@ async function handler(req, res) {
         logEvent('page_view', p, user);
         return send(res, 200, views.paper(ctx, paper, canManage));
       }
+      // a paper's attached PDF, shown in the page's PDF viewer: live papers for everyone, any paper for admins
+      const pfM = p.match(/^\/papers\/(\d+)\/file$/);
+      if (pfM) {
+        const canManage = hasPerm(user, 'manage_content');
+        const [paper] = await sdb.sel(`papers?select=*&id=eq.${Number(pfM[1])}`);
+        if (!paper || !paper.file_path || paper.file_type !== 'pdf') return send(res, 404, views.notFound(ctx));
+        if (!canManage && (paper.status !== 'published' || !paper.visible || paper.deleted)) return send(res, 404, views.notFound(ctx));
+        let buf;
+        try { buf = await readPaperFile(paper); } catch (e) { console.error('[papers] file missing:', e.message); return send(res, 404, views.notFound(ctx)); }
+        return send(res, 200, buf, { 'Content-Type': 'application/pdf', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline',
+          'Cache-Control': canManage ? 'private, no-store' : 'public, max-age=3600' });
+      }
       const dlM = p.match(/^\/papers\/(\d+)\/download$/);
       if (dlM) {
         const canManage = hasPerm(user, 'manage_content');
@@ -658,6 +679,15 @@ async function handler(req, res) {
         // gate downloads: must be downloadable & live (admins may always fetch)
         if (!canManage && (!paper.downloadable || paper.status !== 'published' || !paper.visible || paper.deleted)) return send(res, 403, views.forbidden(ctx));
         logEvent('download', p, user);
+        // a paper sent with its file downloads as that file, under the name it was sent with
+        if (paper.file_path) {
+          let buf;
+          try { buf = await readPaperFile(paper); } catch (e) { console.error('[papers] file missing:', e.message); return send(res, 404, views.notFound(ctx)); }
+          const ext = paper.file_type || 'pdf';
+          const name = fileLabel(paper.file_name, `paper-${paper.id}.${ext}`);
+          return send(res, 200, buf, { 'Content-Type': CV_TYPES[ext] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff',
+            'Content-Disposition': `attachment; filename="${/\.[a-z]{3,4}$/i.test(name) ? name : name + '.' + ext}"` });
+        }
         const md = `# ${paper.title}\n\n**Authors:** ${paper.authors}\n**Published:** ${paper.published_on}\n\n## Abstract\n\n${paper.abstract}\n\n## Report\n\n${paper.body || ''}\n\n---\nNIIP, National ICT Intelligence Program of Liberia (demonstration document)\n`;
         return send(res, 200, md, { 'Content-Type': 'text/markdown; charset=utf-8', 'Content-Disposition': `attachment; filename="paper-${paper.id}.md"` });
       }
@@ -820,37 +850,80 @@ async function handler(req, res) {
     // Public paper submission: submitter bio data + contact email, then the paper.
     // Lands in `papers` with status 'submitted' so it joins the existing admin review queue.
     if (p === '/research/submit' && req.method === 'POST') {
-      const f = parseForm(await readBody(req));
+      // The form (multipart since 3 Dec 2026): name, email, institution, the paper's title, a summary, and the
+      // paper itself, attached as a PDF or Word file and/or pasted as text. One of the two is enough. A plain
+      // form post (no file) still works, and then the paper's first line can stand in for its title.
+      const ct = String(req.headers['content-type'] || '');
+      const fail = (status, errors, values = {}) => send(res, status, views.submitPaper(ctx, { errors, values }));
+      const tooBig = () => fail(413, [{ field: 'paper_file', message: 'That file is larger than 4 MB. Please send a smaller file, or paste the text instead.' }], { file_lost: true });
+      let f = {};
+      let file = null;
+      if (ct.startsWith('multipart/form-data')) {
+        if ((+req.headers['content-length'] || 0) > PAPER_MAX + 256 * 1024) { req.resume(); return tooBig(); }
+        let parts;
+        try { parts = imagestore.parseMultipart(await readBodyBuffer(req, PAPER_MAX + 256 * 1024), ct) || []; } catch { return tooBig(); }
+        for (const q of parts) if (q.filename == null) f[q.name] = q.data.toString('utf8');
+        file = parts.find((x) => x.name === 'paper_file' && x.filename != null && x.data.length) || null;
+      } else {
+        f = parseForm(await readBody(req));
+      }
       const t = (k, n) => (f[k] || '').trim().slice(0, n);
+      // a bot that fills the hidden field is told it worked, and nothing is kept
+      if (t('website', 200)) return redirect(res, '/research/submit?done=1');
       const errors = [];
-      // The form is short: name, email, institution, a summary and the paper itself (pasted). The
-      // paper's first line becomes its title and the submitter its author, for the review queue.
       const name = t('sub_name', 120);
       const email = t('sub_email', 180);
       const abstract = t('abstract', 1200);
       const body = (f.body || '').trim().slice(0, 20000);
-      const title = (body.split(/\r?\n/).map((l) => l.trim()).find(Boolean) || abstract).slice(0, 240);
-      const authors = name.slice(0, 200);
+      const title = (t('title', 240) || body.split(/\r?\n/).map((l) => l.trim()).find(Boolean) || '').slice(0, 240);
+      const kind = file && cvKind(file.filename, file.data);
 
       if (!name) errors.push({ field: 'sub_name', message: 'Your full name is required.' });
       if (!email) errors.push({ field: 'sub_email', message: 'An email address is required.' });
       else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.push({ field: 'sub_email', message: 'That email address does not look valid.' });
+      if (!title) errors.push({ field: 'title', message: 'Give the paper its title.' });
       if (!abstract) errors.push({ field: 'abstract', message: 'A short summary of the paper is required.' });
-      if (!body) errors.push({ field: 'body', message: 'Paste your paper.' });
+      if (file && file.data.length > PAPER_MAX) errors.push({ field: 'paper_file', message: 'That file is larger than 4 MB. Please send a smaller file, or paste the text instead.' });
+      else if (file && !kind) errors.push({ field: 'paper_file', message: 'The paper must be a PDF or Word document (.pdf, .doc or .docx).' });
+      if (!file && !body) errors.push({ field: 'paper_file', message: 'Attach your paper as a PDF or Word file, or paste its text.' });
+      if (errors.length) return fail(400, errors, { ...f, file_lost: !!file });
 
-      if (errors.length) {
-        return send(res, 400, views.submitPaper(ctx, { errors, values: f }));
+      const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      const now = Date.now();
+      const recent = (paperLog.get(ip) || []).filter((x) => now - x < 3600e3);
+      if (recent.length >= 5) return fail(429, [{ field: 'paper_file', message: 'Several papers were just sent from this connection. Please wait an hour and try again.' }], { ...f, file_lost: !!file });
+
+      let stored = null;
+      if (file) {
+        stored = crypto.randomBytes(16).toString('hex') + '.' + kind;
+        try {
+          if (sdb.remoteFiles) await sdb.storagePut('applications', 'papers/' + stored, file.data, CV_TYPES[kind]);
+          else { fs.mkdirSync(PAPER_DIR, { recursive: true }); fs.writeFileSync(path.join(PAPER_DIR, stored), file.data, { flag: 'wx' }); }
+        } catch (e) {
+          console.error('[papers] file not stored:', e.message);
+          return fail(503, [{ field: 'paper_file', message: 'The file could not be saved just now. Please try again in a few minutes.' }], { ...f, file_lost: true });
+        }
       }
-
-      await sdb.ins('papers', [{
-        title, authors, abstract, body,
-        tag: 'Report',
-        published_on: new Date().toISOString().slice(0, 10),
-        status: 'submitted', visible: false, deleted: false, downloadable: true,
-        submitted_by: user ? user.id : null, submitter_name: name,
-        submitter_email: email,
-        submitter_org: t('sub_org', 160) || null,
-      }]);
+      try {
+        await sdb.ins('papers', [{
+          title, authors: name.slice(0, 200), abstract, body,
+          tag: 'Report',
+          published_on: new Date().toISOString().slice(0, 10),
+          status: 'submitted', visible: false, deleted: false, downloadable: true,
+          submitted_by: user ? user.id : null, submitter_name: name,
+          submitter_email: email,
+          submitter_org: t('sub_org', 160) || null,
+          ...(file ? { file_path: stored, file_name: path.basename(String(file.filename)).slice(0, 200) || null, file_type: kind, file_size: file.data.length } : {}),
+        }]);
+      } catch (e) {
+        if (stored) {
+          if (sdb.remoteFiles) await sdb.storageDel('applications', 'papers/' + stored).catch(() => {});
+          else { try { fs.unlinkSync(path.join(PAPER_DIR, stored)); } catch {} }
+        }
+        console.error('[papers] submission not stored:', e.message);
+        return fail(503, [{ field: 'paper_file', message: 'Your paper could not be saved just now. Please try again in a few minutes.' }], { ...f, file_lost: !!file });
+      }
+      recent.push(now); paperLog.set(ip, recent);
       logEvent('paper_submitted', p, user);
       return redirect(res, '/research/submit?done=1');
     }
@@ -1253,22 +1326,29 @@ async function handler(req, res) {
           return redirect(res, '/admin/users');
         }
         // access requests: approve -> create account; reject -> close
+        // From Submissions › Talent Pool registrations (back=talent) the answer returns there, and a registration
+        // declined earlier may still be approved; from Users only a waiting one, as before.
         if (p === '/admin/requests/action') {
-          const reqs = await sdb.sel(`access_requests?select=*&id=eq.${Number(f.id)}&status=eq.pending`);
+          const toTalent = f.back === 'talent';
+          const done = (msg) => redirect(res, toTalent
+            ? '/admin/submissions?tab=access' + (msg ? '&notice=' + encodeURIComponent(msg) : '')
+            : '/admin/users' + (msg ? '?notice=' + encodeURIComponent(msg) : '') + '#requests');
+          const reqs = await sdb.sel(`access_requests?select=*&id=eq.${Number(f.id)}&status=${toTalent ? 'in.(pending,rejected)' : 'eq.pending'}`);
           const ar = reqs[0];
           if (ar) {
             if (f.action === 'approve') {
-              if (!f.password || f.password.length < 8) return redirect(res, '/admin/users?notice=' + encodeURIComponent('Temporary password must be at least 8 characters.') + '#requests');
+              if (!f.password || f.password.length < 8) return done('Temporary password must be at least 8 characters.');
               const existing = await sdb.sel(`users?select=id&email=eq.${sdb.enc(ar.email)}`);
-              if (existing.length) return redirect(res, '/admin/users?notice=' + encodeURIComponent('A user with that email already exists.') + '#requests');
+              if (existing.length) return done('A user with that email already exists.');
               const role = ctx.roles.filter((r) => r !== 'admin').includes(f.role) ? f.role : ar.role_requested;
               await sdb.ins('users', [{ email: ar.email, name: ar.name, organization: ar.organization, password_hash: hashPassword(f.password), role, status: 'active' }]);
               await sdb.upd('access_requests', `id=eq.${ar.id}`, { status: 'approved', reviewed_by: user.id, reviewed_at: new Date().toISOString() });
-              return redirect(res, '/admin/users?notice=' + encodeURIComponent(`Account created for ${ar.email} (${role}). Share the temporary password with the applicant.`) + '#requests');
+              return done(`Account created for ${ar.email} (${role}). Share the temporary password with the applicant.`);
             }
             await sdb.upd('access_requests', `id=eq.${ar.id}`, { status: 'rejected', reviewed_by: user.id, reviewed_at: new Date().toISOString() });
+            return done(`${ar.name}: declined.`);
           }
-          return redirect(res, '/admin/users#requests');
+          return done('');
         }
         if (p === '/admin/review') {
           const subs = await sdb.sel(`data_submissions?select=*&id=eq.${Number(f.id)}&status=eq.pending`);

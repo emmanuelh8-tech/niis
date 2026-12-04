@@ -1467,7 +1467,7 @@ exports.dataExplorer = (ctx, { indicators, indicatorsByDomain, domainOrder, doma
         <div class="dx-geo-sticky">
         <header class="dx-view-head">
           <span class="dx-view-num">View 01 &middot; Geography</span>
-          <h2>Where does it stand across the country?</h2>
+          <h2>National Overview</h2>
           <p class="dx-view-sub" id="geo-sub">&nbsp;</p>
         </header>
         <div class="dx-map-stage">
@@ -1503,7 +1503,7 @@ exports.dataExplorer = (ctx, { indicators, indicatorsByDomain, domainOrder, doma
       <section class="dx-sec dx-view" id="dx-rank-sec">
         <header class="dx-view-head">
           <span class="dx-view-num">View 02 &middot; Ranking</span>
-          <h2>Which counties lead?</h2>
+          <h2>County by County</h2>
           <p class="dx-view-sub" id="rank-sub">&nbsp;</p>
         </header>
         ${vizSize('viz-ranking')}
@@ -1514,7 +1514,7 @@ exports.dataExplorer = (ctx, { indicators, indicatorsByDomain, domainOrder, doma
       <section class="dx-sec dx-view" id="dx-trend">
         <header class="dx-view-head">
           <span class="dx-view-num">View 03 &middot; Trend</span>
-          <h2>How has it changed over time?</h2>
+          <h2>National Data Trends</h2>
           <p class="dx-view-sub" id="trend-sub">&nbsp;</p>
         </header>
         ${vizSize('explorer-trend')}
@@ -1526,7 +1526,7 @@ exports.dataExplorer = (ctx, { indicators, indicatorsByDomain, domainOrder, doma
       <section class="dx-sec dx-view" id="dx-change">
         <header class="dx-view-head">
           <span class="dx-view-num">View 04 &middot; Change</span>
-          <h2>Where is it rising, and where is it slipping?</h2>
+          <h2>Historical Changes</h2>
           <p class="dx-view-sub" id="change-sub">&nbsp;</p>
         </header>
         ${vizSize('viz-change')}

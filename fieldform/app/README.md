@@ -4,16 +4,19 @@ The field officers' own app for the NIIS Field Interview Form. It runs in the ta
 `/field/` (for example `https://www.niiplr.org/field/`), installs to the home screen and works with no
 signal. ODK Collect stays as the backup: both are built from the same `fieldform/data.js`.
 
-Stage 1 (this build): sign-in, the full form, saving on the tablet, sending with receipts, and the console
-page where the administrator manages officers and reads the visits. Stage 2 adds GPS checks, checks on the
-phone and supervisor review (accept or flag). Stage 3 packages it as an Android app, encrypts what the tablet
-keeps, and runs the pilot.
+Stage 1: sign-in, the full form, saving on the tablet, sending with receipts, and the console page where
+the administrator manages officers and reads the visits. Stage 2: county supervisors accept or flag visits,
+the administrator sends flagged visits back to the officer, and the tablet checks the answers and the
+location (see Checks below). Stage 3 packages it as an Android app, encrypts what the tablet keeps, and runs
+the pilot.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `fieldform/app/build.js` | Builds the app into `public/field/`: `form.js` (the questions, county list and icons), the fonts, the seal icons and `sw.js`. |
+| `fieldform/app/build.js` | Builds the app into `public/field/`: `form.js` (the questions, county list and icons), `geo.js` (the location check), the fonts, the seal icons and `sw.js`. |
+| `fieldform/geo.js` | The location check, one copy for the tablet and the server: is the GPS point in the county chosen, and in Liberia? Uses the county outlines in `public/liberia-counties.js`. |
+| `field/geo.js` | Loads that check on the server, for the console's Checks panel. |
 | `fieldform/app/sw.src.js` | The service worker source (keeps the app on the tablet). Edit this, never `public/field/sw.js`. |
 | `public/field/index.html`, `app.css`, `app.js` | The app itself. `app.js` is hand-written; `form.js` and `sw.js` are built. |
 | `field/api.js` | The app's server side: `/field/api/signin`, `me`, `photo`, `visits`, `signout`. |
@@ -21,6 +24,7 @@ keeps, and runs the pilot.
 | `field/store.js` | Where officers, tablets, visits and photos are kept (Supabase, or a test store on this computer). |
 | `field/seed-test.js` | Adds a test officer to the test store on this computer. |
 | `docs/sql/field-app.sql` | The tables and the private photo bucket. The owner runs it in Supabase. |
+| `docs/sql/field-review.sql` | Stage 2: county supervisors and the review columns (status, notes, version, history). |
 
 ## Build
 
@@ -70,6 +74,24 @@ The PIN goes into `data/field/test-officer.txt`; it is never printed. Start the 
   counted.
 - The console: every visit is in the Field Vault (`field_visits`), with its photos in the private
   `field-photos` bucket. Nothing there is published; only accepted visits will feed NIIS (stage 2).
+
+## Checks
+
+All of them come from `fieldform/data.js`, next to the question they belong to.
+
+- Hard limits (`min`, `hi`, `max` and the `limit` message): the answer cannot be used, so Next stays off
+  until it is fixed. For example: a home has at least 1 person; female teachers cannot be more than
+  teachers. The ODK form gets the same limits, with the same message, from `xlsform/build_xlsform.py`.
+- Warnings (`warn`): the answer is possible but odd, such as more devices than pupils, a price that looks
+  like the wrong currency, or 0 pupils. The officer sees the warning and Next reads "Checked, next"; they
+  can keep the answer after checking it with the person. These are in the app only (ODK has no
+  "warn but allow").
+- Location: if the GPS point is more than 5 km outside the county chosen at the start, or more than 10 km
+  outside Liberia, the location question warns, and the GPS box no longer says Good.
+- Duplicates: at the end, if this tablet already has a visit of the same kind for the same place in the
+  same EA, the officer is asked to make sure it is a different one.
+- The console: each visit page has a Checks panel with the same location and answer warnings, so the
+  supervisor and administrator see what the officer saw. Warnings never stop a visit from being sent.
 
 ## Limits of stage 1
 

@@ -17,6 +17,20 @@ FORM.visits = [
 ];
 
 const YN = ['Yes', 'No'];
+
+// Checks on the tablet. "min", "hi" and "max" are hard limits: the officer cannot go on until the answer fits, and
+// the ODK form has the same constraints (fieldform/xlsform/build_xlsform.py reads them from here). "limit" is what
+// the officer is told. "warn" is a soft check: an unusual answer the officer confirms with the respondent before
+// going on (the NIIS Field app only; ODK has no soft checks). Supervisors see the same warnings on the visit.
+// A warn function gets (answers, this answer, person number) and returns the message, or '' when all is well.
+const num = (x) => (x && !x.na && x.v !== '' ? Number(x.v) : null);
+const priceCheck = (range) => (a, v) => {
+  const n = num(v); if (n == null) return '';
+  if (n === 0) return 'A price of 0: if it is not sold here, tap Not sold here.';
+  const [lo, hi] = range[v.cur] || [0, Infinity];
+  return n < lo ? 'This price looks too low for ' + v.cur + '. Check the price and the currency (L$ or US$).'
+    : n > hi ? 'This price looks too high for ' + v.cur + '. Check the price and the currency (L$ or US$).' : '';
+};
 const YND = ['Yes', 'No', "Don't know"];
 
 FORM.questions = [
@@ -26,21 +40,26 @@ FORM.questions = [
     role: 'A cross-check. Coverage figures come from the operators through the portal; this shows where they differ from what people find on the ground.' },
   { id: 'N2', v: 'sig', type: 'numbers', q: 'Run the speed test app, then type its three results.', help: 'Stand outside if you can, and wait for the test to finish.',
     fields: [['Download', 'Mbit/s'], ['Upload', 'Mbit/s'], ['Latency', 'ms']],
+    warn: (a) => { const v = a.N2 || []; return Number(v[0]) > 1000 || Number(v[1]) > 1000 ? 'A speed above 1000 Mbit/s is very unusual here. Copy the results in Mbit/s, as the speed test app shows them.' : Number(v[2]) > 3000 ? 'A latency above 3000 ms is very unusual. Check the result.' : ''; },
     feeds: ['average_download_speed', 'average_upload_speed', 'network_latency'], showIf: (a) => a.N1 !== undefined && a.N1 !== 0 },
   { id: 'N3', v: 'sig', type: 'photo', q: 'Take a screenshot of the speed test result.', help: 'The screenshot is the evidence for the three numbers.',
     role: 'Evidence. It stays with the entry, and NIIS records its fingerprint (SHA-256) when it arrives.', showIf: (a) => a.N1 !== undefined && a.N1 !== 0 },
 
   // Home: the household
   { id: 'H1', v: 'home', part: 'The home', type: 'count', q: 'How many people live in this home, including children?',
+    min: 1, hi: 50, limit: 'A home has at least 1 person. More than 50 is probably a typing slip: check with them.',
+    warn: (a) => (a.H1 > 20 ? 'More than 20 people in one home is unusual. Check the number with them.' : ''),
     role: 'Used with the sample weights to turn answers into county and national figures.' },
   { id: 'H2', v: 'home', part: 'The home', type: 'count', q: 'How many of them are aged 15 or older?',
-    role: 'Sets how many times the person questions repeat.', max: (a) => a.H1 },
+    role: 'Sets how many times the person questions repeat.', max: (a) => a.H1,
+    min: 1, limit: 'The person answering is 15 or older, so this is at least 1. It cannot be more than the number of people in the home.' },
   { id: 'H3', v: 'home', part: 'The home', type: 'number', cur: true, na: "Don't know",
     q: 'Last month, about how much did this home spend on phone credit, data and internet?', help: 'An estimate is fine.',
     feeds: ['ict_expenditure_as_pct_of_household_income'] },
   { id: 'H4', v: 'home', part: 'The home', type: 'number', cur: true, na: 'Prefer not to say',
     q: 'Last month, about how much money came into this home from all work, sales and support?', help: 'An estimate is fine. If they would rather not say, tap Prefer not to say.',
-    feeds: ['ict_expenditure_as_pct_of_household_income', 'low_income_access'], calc: ['device_affordability_gap'] },
+    feeds: ['ict_expenditure_as_pct_of_household_income', 'low_income_access'], calc: ['device_affordability_gap'],
+    warn: (a) => { const s = num(a.H3), i = num(a.H4); return s != null && i > 0 && a.H3.cur === a.H4.cur && s > i ? 'The phone spending (H3) is more than all the money that came in (H4). Check both answers.' : ''; } },
   { id: 'H5', v: 'home', part: 'Farming', type: 'choice', q: 'Does anyone in this home farm, fish or keep animals?', opts: YN,
     role: 'Marks a farming home. The farming questions follow only if the answer is Yes.' },
   { id: 'H6', v: 'home', part: 'Farming', type: 'choice', opts: YND, showIf: (a) => a.H5 === 0,
@@ -65,7 +84,8 @@ FORM.questions = [
     role: 'Not counted. The name only makes the next questions easier to ask.' },
   { id: 'P2', v: 'home', loop: true, type: 'choice', q: 'Is {name} female or male?', opts: ['Female', 'Male'],
     feeds: ['female_internet_usage', 'male_internet_usage', 'ict_employment_by_gender'], calc: ['gender_access_gap'] },
-  { id: 'P3', v: 'home', loop: true, type: 'number', unit: 'years', na: "Don't know", range: [15, 110], q: 'How old is {name}?', feeds: ['youth_access'] },
+  { id: 'P3', v: 'home', loop: true, type: 'number', unit: 'years', na: "Don't know", range: [15, 110], q: 'How old is {name}?', feeds: ['youth_access'],
+    warn: (a, v) => (num(v) > 100 ? 'Over 100 years old. Check the age.' : '') },
   { id: 'P4', v: 'home', loop: true, type: 'choice', q: 'Does {name} have difficulty seeing, hearing, walking, remembering, washing or dressing, or communicating?',
     help: 'On the full form these are the six Washington Group questions, one per screen.',
     opts: ['No difficulty', 'Some difficulty', 'A lot of difficulty', 'Cannot do at all'], feeds: ['digital_disability_inclusion'] },
@@ -104,15 +124,19 @@ FORM.questions = [
 
   // School
   { id: 'S1', v: 'school', type: 'photo', q: 'Take a photo of the school sign.', role: 'Evidence that the visit took place. NIIS records its fingerprint (SHA-256) when it arrives.' },
-  { id: 'S2', v: 'school', type: 'count', q: 'How many pupils are enrolled this year?', feeds: ['student_device_ratio'] },
-  { id: 'S3', v: 'school', type: 'count', q: 'How many teachers teach here?', feeds: ['teachers_using_digital_learning_tools', 'teachers_with_digital_skills'] },
+  { id: 'S2', v: 'school', type: 'count', q: 'How many pupils are enrolled this year?', feeds: ['student_device_ratio'],
+    warn: (a) => (a.S2 === 0 ? 'No pupils enrolled. Check that the school is open this year.' : '') },
+  { id: 'S3', v: 'school', type: 'count', q: 'How many teachers teach here?', feeds: ['teachers_using_digital_learning_tools', 'teachers_with_digital_skills'],
+    min: 1, limit: 'A school has at least 1 teacher.',
+    warn: (a) => (a.S2 > 0 && a.S3 > 0 && a.S2 / a.S3 > 150 ? 'More than 150 pupils for each teacher. Check the pupils (S2) and the teachers (S3).' : '') },
   { id: 'S4', v: 'school', type: 'count', q: 'How many working computers, laptops or tablets can pupils use for learning?',
-    feeds: ['schools_with_computers', 'student_device_ratio'] },
+    feeds: ['schools_with_computers', 'student_device_ratio'],
+    warn: (a) => (a.S4 > 0 && a.S2 > 0 && a.S4 > a.S2 ? 'More devices for pupils than pupils. Check the pupils (S2) and the devices (S4).' : '') },
   { id: 'S5', v: 'school', type: 'choice', q: 'Does the school have internet that is used for teaching or school work?',
     opts: ['Yes, a fixed line or Wi-Fi box', 'Yes, mobile data only', 'No'], feeds: ['school_connectivity', 'schools_with_broadband'] },
   { id: 'S6', v: 'school', type: 'count', q: 'How many teachers used a computer, tablet, projector or phone app to teach in the last month?',
-    feeds: ['teachers_using_digital_learning_tools'], max: (a) => a.S3 },
-  { id: 'S7', v: 'school', type: 'count', q: 'How many teachers have been trained to use computers in teaching?', feeds: ['teachers_with_digital_skills'], max: (a) => a.S3 },
+    feeds: ['teachers_using_digital_learning_tools'], max: (a) => a.S3, limit: 'This cannot be more than the number of teachers.' },
+  { id: 'S7', v: 'school', type: 'count', q: 'How many teachers have been trained to use computers in teaching?', feeds: ['teachers_with_digital_skills'], max: (a) => a.S3, limit: 'This cannot be more than the number of teachers.' },
   { id: 'S8', v: 'school', type: 'photo', q: "Take a photo of the computers or the ICT room. Keep children's faces out of it.", showIf: (a) => a.S4 > 0,
     role: 'Evidence for the device count.' },
 
@@ -128,7 +152,8 @@ FORM.questions = [
   { id: 'B1', v: 'business', type: 'photo', q: 'Take a photo of the business sign.', role: 'Evidence that the visit took place.' },
   { id: 'B2', v: 'business', type: 'choice', q: 'What kind of business is this?', opts: ['Shop or trader', 'Services', 'Workshop or manufacturing', 'Farm business', 'Other'],
     role: 'Used to weight the business answers so they represent each kind of business.' },
-  { id: 'B3', v: 'business', type: 'count', q: 'How many people work here, including the owner?', role: 'Used to weight the answers by business size.' },
+  { id: 'B3', v: 'business', type: 'count', q: 'How many people work here, including the owner?', role: 'Used to weight the answers by business size.',
+    min: 1, limit: 'Count the owner too, so this is at least 1.' },
   { id: 'B4', v: 'business', type: 'multi', q: 'Which of these does the business use?',
     opts: ['The internet', 'Its own website', 'Social media pages', 'Paid online adverts', 'None of these'], none: 4,
     feeds: ['businesses_with_internet', 'businesses_with_websites', 'businesses_using_social_media', 'businesses_using_digital_marketing'] },
@@ -148,13 +173,17 @@ FORM.questions = [
   { id: 'M1', v: 'prices', type: 'choice', q: 'Whose prices are you checking?', opts: ['Orange', 'Lonestar Cell MTN', 'A home internet provider', 'A phone shop'],
     role: 'Groups the prices by seller.' },
   { id: 'M2', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest bundle with at least 1 GB of data',
-    help: 'Write the price as shown, with its currency.', feeds: ['cost_of_1gb_mobile_data'], showIf: (a) => a.M1 === 0 || a.M1 === 1 },
+    help: 'Write the price as shown, with its currency.', feeds: ['cost_of_1gb_mobile_data'], showIf: (a) => a.M1 === 0 || a.M1 === 1,
+    warn: priceCheck({ 'L$': [0, 20000], 'US$': [0, 100] }) },
   { id: 'M3', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest monthly bundle with at least 70 minutes, 20 SMS and 500 MB of data',
-    help: "This is ITU's low-use basket. Check that the bundle lasts 30 days.", feeds: ['mobile_basket_price'], showIf: (a) => a.M1 === 0 || a.M1 === 1 },
+    help: "This is ITU's low-use basket. Check that the bundle lasts 30 days.", feeds: ['mobile_basket_price'], showIf: (a) => a.M1 === 0 || a.M1 === 1,
+    warn: priceCheck({ 'L$': [0, 20000], 'US$': [0, 100] }) },
   { id: 'M4', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest home internet plan with at least 5 GB a month',
-    feeds: ['broadband_basket_price'], showIf: (a) => a.M1 === 2 },
+    feeds: ['broadband_basket_price'], showIf: (a) => a.M1 === 2,
+    warn: priceCheck({ 'L$': [0, 200000], 'US$': [0, 1000] }) },
   { id: 'M5', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest new smartphone on sale',
-    feeds: ['device_affordability'], calc: ['device_affordability_gap'], showIf: (a) => a.M1 === 3 || a.M1 === 0 || a.M1 === 1 },
+    feeds: ['device_affordability'], calc: ['device_affordability_gap'], showIf: (a) => a.M1 === 3 || a.M1 === 0 || a.M1 === 1,
+    warn: priceCheck({ 'L$': [1000, 1000000], 'US$': [10, 5000] }) },
   { id: 'M6', v: 'prices', type: 'photo', q: 'Take a photo of the price list or price tags.', role: 'Evidence for the prices.' }
 ];
 

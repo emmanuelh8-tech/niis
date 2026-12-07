@@ -16,6 +16,31 @@ const { FORM, COUNTIES } = require('./meta');
 
 const QBY = {}; FORM.questions.forEach((q) => { QBY[q.id] = q; });
 const VIS = {}; FORM.visits.forEach((v) => { VIS[v.id] = v; });
+const GEO = require('./geo');
+// The warnings the tablet shows the officer (the "warn" checks in fieldform/data.js and the location check),
+// worked out again from the visit as sent, and any answer outside the form's hard limits. Each is [where, message].
+function checksOf(v) {
+  const a = v.answers || {}, out = [];
+  if (v.lat != null && v.lon != null) {
+    const g = GEO.check(v.county, { lat: v.lat, lon: v.lon });
+    if (g) out.push(['Location', g]);
+    if (v.accuracy_m > 100) out.push(['Location', `The GPS reading was only accurate to ${Math.round(v.accuracy_m)} m.`]);
+  }
+  for (const [k, val] of Object.entries(a)) {
+    const [id, pn] = k.split('#'), q = QBY[id];
+    if (!q || (q.v !== 'sig' && q.v !== v.visit)) continue;
+    let msg = '';
+    try {
+      if (q.type === 'count' && typeof val === 'number') {
+        const m = q.max ? q.max(a) : null;
+        if ((m != null && val > m) || val < (q.min || 0) || (q.hi && val > q.hi)) msg = 'Outside the form’s limits. ' + (q.limit || 'Type a number of zero or more.');
+      }
+      if (!msg && q.warn) msg = q.warn(a, val, pn == null ? null : Number(pn)) || '';
+    } catch { msg = ''; }
+    if (msg) out.push([pn == null ? id : `${id} · person ${Number(pn) + 1}`, msg]);
+  }
+  return out;
+}
 const OFFICER_ID = /^[A-Z0-9-]{2,20}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // a PIN anyone would guess first: one digit four times, or a run such as 1234 or 9876
@@ -94,6 +119,13 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
   }
 
   // the visit itself, as the tablet sent it: shared by the administrator's and the supervisor's pages
+  // the checks, for the supervisor and the administrator: the observation only, without the advice to the officer
+  function checksPanel(v) {
+    const list = checksOf(v), first = (m) => m.split(/(?<=[.!?])\s+/)[0];
+    return `<section class="panel"><h3>Checks</h3>${list.length
+      ? `<p class="muted" style="margin:0 0 6px">The tablet shows the officer these warnings before they go on. Look at them before you decide.</p><ul class="cx-feed">${list.map(([k, m]) => `<li><span><b class="mono" style="white-space:nowrap">${esc(k)}</b> ${esc(m.startsWith('Outside') ? m : first(m))}</span></li>`).join('')}</ul>`
+      : '<p class="muted" style="margin:0">Nothing unusual in the answers or the location.</p>'}</section>`;
+  }
   function visitBody(v, officer, photoBase) {
     const a = v.answers || {};
     const photoUrl = (key) => `${photoBase}/${encodeURIComponent(v.client_id)}/${encodeURIComponent(key)}`;
@@ -125,6 +157,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         ['Started', esc(fmtTs(v.started_at))], ['Finished', esc(fmtTs(v.finished_at))], ['Received', esc(fmtTs(v.received_at))],
         ['Form version', `<span class="mono">${esc(v.form_version)}</span>`], ['Tablet', `<span class="mono">${esc(v.device || '')}</span>`],
       ])}</section>
+      ${checksPanel(v)}
       ${rows ? `<section class="panel"><h3>${v.visit === 'home' ? 'Signal check and the home' : 'Answers'}</h3><table class="data-table cx-table" style="table-layout:fixed"><colgroup><col style="width:64px"><col style="width:56%"><col></colgroup><tbody>${rows}</tbody></table></section>` : ''}
       ${people}`;
   }

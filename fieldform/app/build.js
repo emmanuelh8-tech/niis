@@ -1,5 +1,6 @@
 // Builds the NIIS Field app's generated files in public/field/ from the form source.
 //   form.js   the questions (fieldform/data.js, verbatim), the form version and counties, indicator names, icons
+//   geo.js    the location check (fieldform/geo.js) with the county outlines
 //   sw.js     the service worker (fieldform/app/sw.src.js), stamped so tablets pick up each new build
 //   fonts/    Figtree, so the app reads well with no signal
 //   icons/    the NIIP seal at the sizes a phone asks for
@@ -43,6 +44,17 @@ const ICON = ${JSON.stringify(ICON)};
 ${data}`;
   fs.writeFileSync(path.join(OUT, 'form.js'), form);
 
+  // 1b. geo.js: the location check (fieldform/geo.js) with the county outlines the website maps use
+  const box = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'public', 'liberia-counties.js'), 'utf8'), box);
+  const geoSrc = fs.readFileSync(path.join(ROOT, 'fieldform', 'geo.js'), 'utf8').replace(/^if \(typeof module[^\n]*\n?/m, '').replace(/^'use strict';\n/m, '');
+  fs.writeFileSync(path.join(OUT, 'geo.js'), `// NIIS Field app: is the visit in its county? Built by fieldform/app/build.js from fieldform/geo.js; do not edit by hand.
+const GEO = (function () {
+${geoSrc}
+return makeGeo(${JSON.stringify(box.window.LIBERIA_COUNTIES.map((c) => ({ name: c.name, d: c.d })))});
+})();
+`);
+
   // 2. fonts
   for (const f of ['Figtree-Regular.ttf', 'Figtree-SemiBold.ttf', 'Figtree-Bold.ttf']) fs.copyFileSync(path.join(ROOT, 'letters', 'fonts', f), path.join(OUT, 'fonts', f));
 
@@ -55,7 +67,7 @@ ${data}`;
   await sharp({ create: { width: 512, height: 512, channels: 4, background: '#0B2C63' } }).composite([{ input: inner, gravity: 'center' }]).png().toFile(path.join(OUT, 'icons', 'maskable-512.png'));
 
   // 4. sw.js, stamped with a hash of everything it keeps
-  const shell = ['index.html', 'app.css', 'app.js', 'form.js', 'manifest.webmanifest', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
+  const shell = ['index.html', 'app.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
     'icons/seal-256.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
   const h = crypto.createHash('sha256');
   shell.forEach((f) => h.update(fs.readFileSync(path.join(OUT, f))));

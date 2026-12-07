@@ -105,6 +105,8 @@ button { cursor: pointer; }
 .shot { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
 .shot img { max-height: 220px; max-width: 100%; border-radius: 12px; border: 1px solid var(--line); }
 .warn { color: var(--warn); font-weight: 600; font-size: 14.5px; margin: 12px 0 0; }
+.caution { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--blue-soft); color: var(--blue-ink); font-weight: 600; font-size: 14.5px; line-height: 1.45; }
+.caution[hidden] { display: none; }
 
 /* location */
 .gps { display: grid; gap: 12px; justify-items: start; }

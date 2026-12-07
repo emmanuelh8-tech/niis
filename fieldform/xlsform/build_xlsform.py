@@ -81,15 +81,15 @@ RELEVANT = {
     'M5': "${M1} = 'phone_shop' or ${M1} = 'orange' or ${M1} = 'lonestar'",
 }
 MAXOF = {'H2': 'H1', 'S6': 'S3', 'S7': 'S3'}
-# Lower limits for counts, with the reason shown to the enumerator. Upper guards stop typing slips.
-COUNT_LIMITS = {
-    'H1': ('. >= 1 and . <= 50', 'A home has at least 1 person. More than 50 is probably a typing slip: check with them.'),
-    'H2': ('. >= 1 and . <= ${H1}', 'The person answering is 15 or older, so this is at least 1. It cannot be more than the number of people in the home.'),
-    'S3': ('. >= 1', 'A school has at least 1 teacher.'),
-    'S6': ('. >= 0 and . <= ${S3}', 'This cannot be more than the number of teachers.'),
-    'S7': ('. >= 0 and . <= ${S3}', 'This cannot be more than the number of teachers.'),
-    'B3': ('. >= 1', 'Count the owner too, so this is at least 1.'),
-}
+# Limits for counts come from data.js ("min", "hi" and "max", with "limit" as the message), the same limits the
+# NIIS Field app applies, so the two forms refuse the same answers. data.js's soft checks ("warn") stay in the app.
+def count_limit(qid, q):
+    parts = ['. >= %d' % q.get('min', 0)]
+    if q.get('hi'): parts.append('. <= %d' % q['hi'])
+    if qid in MAXOF: parts.append('. <= ${%s}' % MAXOF[qid])
+    c = ' and '.join(parts)
+    assert c == '. >= 0' or q.get('limit'), f'{qid}: a limit in data.js needs its "limit" message'
+    return c, q.get('limit') or 'Type a number of zero or more.'
 # Camera only for proof-of-visit photos; the speed test screenshot is picked from the tablet's pictures.
 CAMERA_ONLY = {'S1', 'S8', 'F1', 'B1', 'M6'}
 # The six Washington Group questions replace the single summary question P4 of the prototype.
@@ -169,7 +169,7 @@ def question(qid, relevant=None):
         survey.append(r)
     elif t == 'count':
         r = dict(base, type='integer', required='yes', required_message=REQ_MSG, appearance='thousands-sep', **tags(q))
-        c, m = COUNT_LIMITS.get(qid, ('. >= 0', 'Type a number of zero or more.'))
+        c, m = count_limit(qid, q)
         r['constraint'], r['constraint_message'] = c, m
         survey.append(r)
     elif t == 'photo':

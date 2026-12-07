@@ -34,7 +34,7 @@
     { id: 'county', type: 'choice', q: 'Which county?', opts: COUNTIES, tight: true, part: 'Start' },
     { id: 'area', type: 'choice', q: 'Is this place rural or urban?', help: 'As written on your assignment sheet.', opts: ['Rural', 'Urban'], part: 'Start' },
     { id: 'ea', type: 'text', q: 'Enumeration area code', help: 'Copy it from your assignment sheet.', ph: 'EA code', part: 'Start' },
-    { id: 'home_no', type: 'count', q: 'Home number on your assignment sheet', min: 1, only: ['home'], part: 'Start' },
+    { id: 'home_no', type: 'count', q: 'Home number on your assignment sheet', min: 1, limit: 'Home numbers start at 1.', only: ['home'], part: 'Start' },
     { id: 'place_name', type: 'text', q: 'What is the name of the {place}?', ph: 'Name of the place', not: ['home'], part: 'Start' },
     { id: 'location', type: 'gps', q: 'Record the location.', help: 'Stand at the entrance and wait for the tablet to find the location.', part: 'Start' },
     { id: 'consent', type: 'choice', q: 'Read this aloud:', read: '“Hello. I work for the National ICT Intelligence Program (NIIP). We are asking people across Liberia how they use phones and the internet. The answers are used only to make statistics, and no name is ever published. You can stop at any time. May we begin?”',
@@ -115,12 +115,24 @@
   const fill = (s, it) => s.replace(/\{name\}/g, it.p == null ? 'this person' : nameOf(it.p)).replace(/\{place\}/g, PLACE_WORD[S.visit] || 'place').replace(/\{who\}/g, ((VIS[S.visit] || {}).who || '').replace(/^./, (c) => c.toLowerCase()));
   function problem(it) {
     const q = it.q, v = S.ans[key(it)];
+    // hard limits, the same as the ODK form's (fieldform/data.js: min, hi, max and the "limit" message)
     if (q.type === 'count' && v != null && q.max) { const m = q.max(S.ans); if (m != null && v > m) return 'This cannot be more than ' + m + ', the answer to ' + (q.id === 'H2' ? 'H1' : 'S3') + '.'; }
-    if (q.type === 'count' && v != null && q.min && v < q.min) return 'Home numbers start at ' + q.min + '.';
+    if (q.type === 'count' && v != null && (v < (q.min || 0) || (q.hi && v > q.hi))) return q.limit || 'Type a number of zero or more.';
     if (q.type === 'number' && v && !v.na && v.v !== '') { const n = Number(v.v); if (!isFinite(n) || n < 0) return 'Type a number of zero or more.'; if (q.range && (n < q.range[0] || n > q.range[1])) return 'These questions are for people aged ' + q.range[0] + ' or older. Check the age.'; }
     if (q.type === 'numbers' && v && v.some((x) => x !== '' && !(Number(x) >= 0))) return 'Type each result as a number of zero or more.';
     return '';
   }
+  // a soft check: an unusual answer the officer confirms before going on ('' when there is none)
+  function caution(it) {
+    const q = it.q, k = key(it);
+    let w = '';
+    try { if (q.warn) w = q.warn(S.ans, S.ans[k], it.p) || ''; if (!w && q.type === 'gps' && typeof GEO !== 'undefined') w = GEO.check(COUNTIES[S.ans.county], S.ans[k]); } catch { w = ''; }
+    return w;
+  }
+  // the same place visited twice: the visit, its EA and its home number or place name, on this tablet
+  const dupKey = (r) => { const a = r.ans || {}, ea = String(a.ea || '').trim().toUpperCase(), l = recLabel(r).trim().toLowerCase(); return ea && l ? r.visit + '|' + ea + '|' + l : ''; };
+  const eaText = (ea) => { const e = String(ea || '').trim().toUpperCase(); return /^EA[-\s\d]/.test(e) ? e : 'EA ' + e; };
+  const dupOf = (r) => { const k = dupKey(r); return k ? recs().find((x) => x.cid !== r.cid && x.dupKey === k) || null : null; };
   function answered(it) {
     const q = it.q, v = S.ans[key(it)];
     if (q.type === 'choice') return v !== undefined;
@@ -173,7 +185,7 @@
     // keep only what the visit still asks: an earlier change can hide questions answered before it
     Object.keys(r.ans).forEach((k) => { if (!keep.has(k)) delete r.ans[k]; });
     for (const k of Object.keys(r.photos)) if (!keep.has(k)) { delete r.photos[k]; await db.del('photos', r.cid + '|' + k); }
-    tally(r); r.refused = refused(); r.fed = r.refused ? 0 : fedOf().size; r.label = recLabel(r);
+    tally(r); r.refused = refused(); r.fed = r.refused ? 0 : fedOf().size; r.label = recLabel(r); r.dupKey = dupKey(r);
     r.status = 'ready'; r.doneAt = nowIso(); r.pos = S.pos; r.touched = true;
     await saveNow(r);
     S.screen = 'saved'; rerender(); sync(false);
@@ -430,7 +442,7 @@
     if (q.type === 'gps') {
       const g = S.gps && S.gps.k === k ? S.gps : null;
       if (v && v.lat != null) {
-        const good = v.accuracy <= 30;
+        const off = typeof GEO !== 'undefined' && GEO.check(COUNTIES[S.ans.county], v), good = v.accuracy <= 30 && !off; // precise, and in the county
         return '<div class="ans gps"><div class="fix' + (good ? ' good' : '') + '"><b>' + v.lat.toFixed(5) + ', ' + v.lon.toFixed(5) + '</b><span>Within ' + v.accuracy + ' m' + (v.accuracy > 100 ? '. Not precise yet: wait a moment outside, then find it again.' : good ? '. Good.' : '') + '</span></div>' +
           '<button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Find it again</button></div>';
       }
@@ -555,8 +567,9 @@
           '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">End the visit</button></div>';
         return;
       }
-      const fed = fedOf(), n = seq().length;
-      view.innerHTML = '<div class="qa"><div class="qk">End of the questions</div><h1 class="q">Finish this visit?</h1><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and can no longer be changed.</p>' +
+      const fed = fedOf(), n = seq().length, d = dupOf(S.rec);
+      const dup = d ? '<p class="caution" role="status">You already have a ' + esc(VIS[S.visit].name.toLowerCase()) + ' visit for ' + esc(d.label) + ' in ' + esc(eaText(S.ans.ea)) + ' on this tablet (' + (d.status === 'sent' ? 'sent ' + dayHm(d.sentAt) : d.status === 'ready' ? 'waiting to send' : 'a draft') + '). Make sure this is a different one before you finish.</p>' : '';
+      view.innerHTML = '<div class="qa"><div class="qk">End of the questions</div><h1 class="q">Finish this visit?</h1><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and can no longer be changed.</p>' + dup +
         '<p class="sub"><b style="color:var(--ink)">These answers feed ' + plural(fed.size, 'indicator', 'indicators') + '.</b> You never had to choose one.</p><div class="fed">' + [...fed].map((c) => '<span>' + esc(IND[c] || c) + '</span>').join('') + '</div></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">' + ic('check') + 'Finish visit</button></div>';
       return;
@@ -578,11 +591,11 @@
     el.where.textContent = VIS[S.visit].name; el.prog.style.width = Math.round(S.pos / list.length * 100) + '%';
     const part = q.part && !q.v ? q.part : q.v === 'sig' ? 'Signal check' : q.loop ? 'Each person' : q.part;
     const right = q.loop ? 'Person ' + (it.p + 1) + ' of ' + n + (String(S.ans['P1#' + it.p] || '').trim() && q.id !== 'P1' ? ' · ' + esc(nameOf(it.p)) : '') : '';
-    const pb = problem(it), ok = answered(it) && !pb;
+    const pb = problem(it), ok = answered(it) && !pb, cw = ok ? caution(it) : '';
     view.innerHTML = '<div class="meta"><span>Question ' + (S.pos + 1) + ' of ' + list.length + (agreed() ? '' : '+') + '</span><span>' + right + '</span></div>' +
       '<div class="qa">' + flashHtml() + '<div class="qk">' + esc(VIS[S.visit].name) + (part ? ' · ' + esc(part) : '') + '</div><h1 class="q" id="qtext">' + esc(fill(q.q, it)) + '</h1>' + (q.read ? '<p class="read">' + esc(q.read) + '</p>' : '') + (q.help ? '<p class="help">' + esc(fill(q.help, it)) + '</p>' : '') +
-      answerUI(it) + '<p class="warn" id="warn" role="alert"' + (pb ? '' : ' hidden') + '>' + esc(pb) + '</p></div>' +
-      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><span class="note">' + esc(TYPE[q.type]) + '</span><button type="button" class="btn" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>Next</button></div>';
+      answerUI(it) + '<p class="warn" id="warn" role="alert"' + (pb ? '' : ' hidden') + '>' + esc(pb) + '</p><p class="caution" id="caution" role="status"' + (cw ? '' : ' hidden') + '>' + esc(cw) + '</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><span class="note">' + esc(TYPE[q.type]) + '</span><button type="button" class="btn" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>' + (cw ? 'Checked, next' : 'Next') + '</button></div>';
   }
 
   let lastScreen = '';
@@ -607,9 +620,11 @@
   }
   function refreshNext() {
     const it = seq()[S.pos]; if (!it) return;
-    const pb = problem(it), w = document.getElementById('warn'), n = document.getElementById('next');
+    const pb = problem(it), ok = answered(it) && !pb, cw = ok ? caution(it) : '';
+    const w = document.getElementById('warn'), c = document.getElementById('caution'), n = document.getElementById('next');
     if (w) { w.textContent = pb; w.hidden = !pb; }
-    if (n) n.disabled = !(answered(it) && !pb);
+    if (c) { c.textContent = cw; c.hidden = !cw; }
+    if (n) { n.disabled = !ok; n.textContent = cw ? 'Checked, next' : 'Next'; }
   }
 
   // ---------------------------------------------------------------- events

@@ -223,7 +223,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         </td></tr>`;
     }).join('');
     return shell(ctx, { title: 'Field officers', active: 'field', body: `
-      ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline.' })}
+      ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline. Officers install the app from www.niiplr.org/app.', actions: '<a class="btn btn-ghost" href="/field/install.html" target="_blank" rel="noopener">App install page</a>' })}
       ${noticeHtml(notice)}${localNote(S)}
       ${sectionTabs('officers', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
       <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}</style>

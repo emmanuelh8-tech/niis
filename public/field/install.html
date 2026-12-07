@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2C63">
+<title>NIIS Field · Install the App</title>
+<link rel="icon" type="image/png" href="/field/icons/icon-192.png">
+<style>
+@font-face { font-family: 'Figtree'; src: url('/field/fonts/Figtree-Regular.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/field/fonts/Figtree-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/field/fonts/Figtree-Bold.ttf') format('truetype'); font-weight: 700 800; font-display: swap; }
+:root { --navy: #0B2C63; --blue: #1F4FB2; --ink: #14213D; --muted: #4A5872; --line: #DCE3EE; --bg: #F5F7FB; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+header img { width: 44px; height: 44px; }
+header b { font-size: 18px; letter-spacing: .01em; }
+header a { margin-left: auto; color: #fff; font-weight: 600; text-decoration: none; border: 1.5px solid rgba(255,255,255,.55); border-radius: 999px; padding: 6px 14px; font-size: 15px; white-space: nowrap; }
+main { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; }
+h1 { font-size: 32px; line-height: 1.15; margin: 0 0 8px; color: var(--navy); }
+.lede { margin: 0 0 24px; color: var(--muted); }
+h2 { font-size: 20px; margin: 36px 0 10px; color: var(--navy); }
+p, li { text-align: justify; hyphens: manual; -webkit-hyphens: manual; }
+a { color: var(--blue); }
+.get { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.get img { width: 72px; height: 72px; border-radius: 16px; }
+.get .who { flex: 1 1 220px; }
+.get .who b { display: block; font-size: 20px; color: var(--navy); }
+.get .who span { color: var(--muted); font-size: 15px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: var(--navy); color: #fff; font-weight: 700; font-size: 18px; text-decoration: none; border-radius: 12px; padding: 14px 22px; min-height: 52px; white-space: nowrap; }
+.btn:active { transform: translateY(1px); }
+.btn svg { width: 22px; height: 22px; flex: none; }
+@media (max-width: 560px) { .get .btn { width: 100%; } }
+ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 12px 0 0; }
+ol.steps li { counter-increment: s; position: relative; padding: 2px 0 14px 48px; margin: 0; }
+ol.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 50%; background: #E6ECF7; color: var(--navy); font-weight: 800; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.quiet { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.sum { font-size: 13px; color: var(--muted); word-break: break-all; text-align: left; }
+.sum code { font-size: 12.5px; color: var(--ink); }
+</style>
+</head>
+<body>
+<header><img src="/field/icons/seal-256.png" alt="NIIP seal"><b>NIIS Field</b><a href="/field/">Open the app</a></header>
+<main>
+<h1>Install NIIS Field</h1>
+<p class="lede">The interview app for NIIP field officers, for Android tablets and phones. You sign in with the officer number and the PIN your supervisor gave you.</p>
+
+<div class="get">
+  <img src="/field/icons/maskable-512.png" alt="">
+  <div class="who"><b>NIIS Field for Android</b><span id="meta">Android 7.0 or newer</span></div>
+  <a class="btn" id="dl" href="/download/NIIS-Field.apk" download="NIIS-Field.apk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Download</a>
+</div>
+
+<h2>How to Install It</h2>
+<ol class="steps">
+<li>Tap <b>Download</b> on this page, on the tablet or phone itself.</li>
+<li>When the download ends, open the file: tap the notification, or open the Files app and look in <b>Download</b>.</li>
+<li>If Android says it cannot install apps from this source, tap <b>Settings</b>, turn on <b>Allow from this source</b>, and go back.</li>
+<li>If Google Play Protect says the app is unknown, tap <b>More details</b>, then <b>Install anyway</b>. It says this because NIIS Field is not on Google Play yet.</li>
+<li>Open <b>NIIS Field</b> from the home screen and sign in. The first sign-in needs signal; after that the app works without it.</li>
+</ol>
+
+<h2>No Download? Use It From Chrome</h2>
+<p class="quiet">Open <a href="/field/">www.niiplr.org/field</a> in Chrome on the tablet, tap the <b>⋮</b> menu, then <b>Install app</b> (on some tablets it says <b>Add to Home screen</b>). It is the same app, with the same offline work and encryption.</p>
+
+<h2>For the IT Team</h2>
+<p class="sum" id="sums">The app’s package name is <code>org.niiplr.field</code>, and www.niiplr.org lists its signing certificate in <a href="/.well-known/assetlinks.json">assetlinks.json</a>.</p>
+
+<p>Read how the app handles data in the <a href="/field/privacy.html">privacy policy</a>. Questions: <a href="mailto:info@niiplr.org">info@niiplr.org</a>.</p>
+</main>
+<script>
+// the release script writes /download/niis-field.json with the version, size and checksums of the file
+fetch('/download/niis-field.json', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((m) => {
+  if (!m) return;
+  const mb = (m.bytes / 1048576).toFixed(1);
+  document.getElementById('meta').textContent = 'Version ' + m.version + ' · ' + mb + ' MB · Android 7.0 or newer';
+  const s = document.getElementById('sums');
+  const add = (label, v) => { const d = document.createElement('div'); d.innerHTML = label + ': <code></code>'; d.querySelector('code').textContent = v; s.appendChild(d); };
+  s.appendChild(document.createElement('br'));
+  add('SHA-256 of the file', m.sha256);
+  add('SHA-256 of the signing certificate', m.cert);
+}).catch(() => {});
+</script>
+</body>
+</html>

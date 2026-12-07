@@ -27,6 +27,8 @@ The first run makes the upload key. Every run builds and signs the app, reads th
 - `NIIS-Field-<version>.aab`: the file to upload to Google Play.
 - `NIIS-Field-<version>.apk`: the file to install on a tablet by hand, for testing.
 
+It also puts the APK on the website as `public/download/NIIS-Field.apk`, with `niis-field.json` (version, size, checksums). Officers download it from the install page, https://www.niiplr.org/app (`public/field/install.html`), after the next push.
+
 Every later upload to Google Play needs a higher version:
 
 ```powershell

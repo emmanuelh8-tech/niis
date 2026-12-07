@@ -371,7 +371,7 @@ function parseBulkCsv(text) {
 if (!REVIEW) setInterval(() => { setSetting('last_etl_sync', new Date().toISOString()).catch(() => {}); }, 5 * 60 * 1000).unref();
 
 // ---------- static files ----------
-const MIME = { '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.otf': 'font/otf', '.ttf': 'font/ttf', '.mjs': 'text/javascript', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
+const MIME = { '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.otf': 'font/otf', '.ttf': 'font/ttf', '.mjs': 'text/javascript', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive' };
 function serveStatic(res, relPath) {
   const full = path.join(__dirname, 'public', path.normalize(relPath).replace(/^([.][.][\\/])+/, ''));
   if (!full.startsWith(path.join(__dirname, 'public'))) return send(res, 403, 'Forbidden');
@@ -429,6 +429,10 @@ async function handler(req, res) {
     if (p.startsWith('/field/api/')) { await fieldApi(req, res, p, url); return; }
     if (p === '/field') return redirect(res, '/field/');
     if (p.startsWith('/field/') && req.method === 'GET') return serveFieldApp(res, p);
+    if (p === '/app') return redirect(res, '/field/install.html'); // short address for officers: the NIIS Field install page
+    // the Android app's download and its link to the site (Vercel serves these from public/ before this handler)
+    if (/^\/download\/[\w.-]+\.(apk|json)$/.test(p)) return serveStatic(res, p.slice(1));
+    if (p === '/.well-known/assetlinks.json') return serveStatic(res, p.slice(1));
 
     // ----- static -----
     if (p.startsWith('/assets/')) return serveStatic(res, p.slice('/assets/'.length));

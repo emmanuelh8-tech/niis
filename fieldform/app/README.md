@@ -20,6 +20,7 @@ alone, adds a privacy policy, and packages the app for Google Play (`android/`, 
 | `fieldform/app/sw.src.js` | The service worker source (keeps the app on the tablet). Edit this, never `public/field/sw.js`. |
 | `public/field/index.html`, `app.css`, `app.js` | The app itself. `app.js` is hand-written; `form.js` and `sw.js` are built. |
 | `public/field/privacy.html` | The app's privacy policy, linked from sign-in, Settings and the Google Play listing. |
+| `public/field/install.html` | The install page (short address www.niiplr.org/app): downloads `public/download/NIIS-Field.apk`, which `android/release.ps1` puts there. Linked from sign-in (not inside the installed app) and from the console's Field officers page. |
 | `field/api.js` | The app's server side: `/field/api/signin`, `me`, `photo`, `visits`, `signout`. |
 | `field/admin.js` | The console pages: `/admin/field` (visits received) and `/admin/field/officers`. |
 | `field/store.js` | Where officers, tablets, visits and photos are kept (Supabase, or a test store on this computer). |

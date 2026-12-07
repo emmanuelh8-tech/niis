@@ -9,6 +9,7 @@
 #   deliverables\NIIS-Field-Play-Store\NIIS-Field-<version>.aab   upload this one to Google Play
 #   deliverables\NIIS-Field-Play-Store\NIIS-Field-<version>.apk   install this one on a tablet by hand, for testing
 #   public\.well-known\assetlinks.json                             the website's proof that the app belongs to it
+#   public\download\NIIS-Field.apk and niis-field.json             the download on www.niiplr.org/field/install.html
 param(
   [string]$Version,
   [string]$PlayFingerprint
@@ -133,10 +134,20 @@ try {
   Copy-Item 'app-release-bundle.aab' (Join-Path $Out "NIIS-Field-$ver.aab") -Force
   Copy-Item 'app-release-signed.apk' (Join-Path $Out "NIIS-Field-$ver.apk") -Force
 
+  # 5. The website's download (www.niiplr.org/field/install.html): the APK, and its version, size and checksums
+  $Dl = Join-Path $Repo 'public\download'
+  New-Item -ItemType Directory -Force $Dl | Out-Null
+  Copy-Item 'app-release-signed.apk' (Join-Path $Dl 'NIIS-Field.apk') -Force
+  $code = & node -e "console.log(require('./twa-manifest.json').appVersionCode)"
+  Invoke-Step 'Describe the download' {
+    & node -e "const fs=require('fs'),c=require('crypto'),[f,out,ver,code,cert]=process.argv.slice(1),b=fs.readFileSync(f);fs.writeFileSync(out,JSON.stringify({version:ver,versionCode:+code,bytes:b.length,sha256:c.createHash('sha256').update(b).digest('hex'),cert,date:new Date().toISOString().slice(0,10)},null,2)+'\n')" (Join-Path $Dl 'NIIS-Field.apk') (Join-Path $Dl 'niis-field.json') $ver $code $fp
+  }
+
   Write-Host ''
   Write-Host "Done: NIIS Field $ver" -ForegroundColor Green
   Write-Host "  For Google Play:   deliverables\NIIS-Field-Play-Store\NIIS-Field-$ver.aab"
   Write-Host "  For a test tablet: deliverables\NIIS-Field-Play-Store\NIIS-Field-$ver.apk"
+  Write-Host "  On the website:    public\download\NIIS-Field.apk (live at www.niiplr.org/app after the next push)"
   Write-Host "  Upload key SHA-256: $fp"
   if ($first) {
     Write-Host ''

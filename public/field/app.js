@@ -321,6 +321,8 @@
       body: JSON.stringify({ officer: id, pin, tablet, device: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' }) });
   }
   const tokenOk = (o) => !!o.token && (!o.expires || new Date(o.expires) > new Date());
+  // running as the Android app, or installed to the home screen: no need to offer the install page
+  const installed = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true || document.referrer.startsWith('android-app://');
 
   // Signing in opens the officer's key: with the PIN, on the tablet; or, when the PIN lock does not open (a new
   // PIN from the console, five wrong PINs, the first sign-in on this tablet), with the recovery key the server
@@ -575,7 +577,8 @@
         '<label for="lg-id">Officer number<input id="lg-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Your number" value="' + esc(S.prefill) + '"></label>' +
         '<label for="lg-pin">PIN<input id="lg-pin" class="pin" type="text" inputmode="numeric" autocomplete="off" placeholder="····" maxlength="4"></label>' +
         '<button type="submit" class="btn" id="lg-go" disabled>' + (S.busy ? 'Signing in…' : 'Sign in') + '</button></form>' +
-        '<p class="fine">The first sign-in on a tablet needs signal; after that it works offline. Forgot your PIN? Ask your supervisor for a new one. <a href="/field/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>';
+        '<p class="fine">The first sign-in on a tablet needs signal; after that it works offline. Forgot your PIN? Ask your supervisor for a new one. <a href="/field/privacy.html" target="_blank" rel="noopener">Privacy policy</a>' +
+        (installed() ? '' : ' · <a href="/field/install.html">Install the Android app</a>') + '</p></div>';
       return;
     }
     if (sc === 'menu') {

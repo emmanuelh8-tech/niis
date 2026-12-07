@@ -76,6 +76,8 @@ const ACTION_LABEL = {
   'report.generate': 'generated', 'report.upload': 'uploaded', 'report.publish': 'published', 'report.hide': 'hid', 'report.delete': 'deleted', 'report.update': 'edited',
   'apikey.create': 'created the API key', 'apikey.revoke': 'revoked API key', 'settings.release_rule': 'set the release rule to', 'denominators.load': 'loaded denominators from',
   'denominator.delete': 'removed denominator row', 'source.delete': 'removed the linked source', 'application.status': 'updated application', 'application.cv': 'downloaded the CV for',
+  'field.officer_add': 'added the field officer', 'field.officer_pin': 'set a new PIN for field officer', 'field.officer_suspend': 'suspended field officer',
+  'field.officer_reactivate': 'reactivated field officer', 'field.officer_signout': 'signed out of every tablet: field officer',
   'registration.update': 'edited the Talent Pool registration of', 'registration.status': 'changed the status of the registration of', 'registration.delete': 'deleted the Talent Pool registration of',
 };
 const feed = (rows) => (rows.length ? `<ul class="cx-feed">${rows.map((r) => `<li><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} <span class="cx-target">${esc(r.target || '')}</span></span><time class="mono muted">${esc(fmtTs(r.created_at))}</time></li>`).join('')}</ul>` : empty('No activity yet.'));
@@ -689,3 +691,6 @@ exports.audit = (ctx, { rows }) => shell(ctx, { title: 'Audit log', active: 'set
     ${rows.map((r) => `<tr><td class="mono muted">${esc(fmtTs(r.created_at))}</td><td>${esc(r.user_name || 'System')}</td><td>${esc(ACTION_LABEL[r.action] || r.action)} <b>${esc(r.target || '')}</b></td>
     <td class="muted cx-notes">${r.detail ? esc(Object.entries(r.detail).filter(([k]) => k !== 'ids').map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : typeof v === 'object' && v ? JSON.stringify(v) : v}`).join(' · ').slice(0, 300)) : ''}</td></tr>`).join('')}
   </tbody></table>` : empty('No actions recorded yet.')}` });
+
+// the page parts, for console pages built outside this file (field/admin.js, the NIIS Field app)
+exports._parts = { shell, head, tabs, empty, pill, kv, kpis, noticeHtml };

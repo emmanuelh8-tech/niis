@@ -332,6 +332,7 @@ ${extraHead}
       ${has('manage_users') ? `<span class="sb-section-label">NIIS System</span>
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
         ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
+        ${item('/admin/field', 'field', 'pin', 'Field Teams')}
         ${item('/admin/process', 'process', 'funnel', 'Process &amp; Publish', ctx.reviewBadge || 0)}
         ${item('/admin/analytics', 'niisanalytics', 'pie', 'Data Analytics')}
         ${item('/admin/reports', 'adminreports', 'chart', 'ICT Reports')}

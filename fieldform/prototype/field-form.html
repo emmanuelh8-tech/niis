@@ -1,0 +1,924 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIIS Field Interview Form</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,0..1,0&icon_names=assignment,check_circle,cloud_upload,edit,folder_open,home,lock,logout,qr_code_scanner,schedule,settings&display=block">
+<style>
+/* Layout: a tablet-sized interview screen on the left, "how NIIS reads this answer" beside it; a second view maps all 168 indicators. */
+:root{
+  --bg:#EDF1F7; --surface:#FFFFFF; --surface2:#F4F6FA; --ink:#13213F; --muted:#56647F; --line:#D3DBE8;
+  --navy:#0B2C63; --bar:#0B2C63; --blue:#3A5FA0; --blue-ink:#2C4F8F; --blue-soft:#E2E9F5; --red:#C81E2A; --red-soft:#FBE8EA;
+  --sel:#0B2C63; --sel-ink:#FFFFFF; --warn:#A3141F; --seg-f:#0B2C63; --seg-f-ink:#FFFFFF; --seg-p:#3A5FA0; --seg-p-ink:#FFFFFF; --seg-c:#D9E2F2; --seg-c-ink:#2C4F8F; --danger:#C81E2A; --danger-ink:#FFFFFF; --shadow:0 1px 2px rgba(11,44,99,.06),0 12px 32px rgba(11,44,99,.08);
+  --display:'Big Shoulders','Arial Narrow',sans-serif; --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,'Cascadia Mono','Consolas',monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#08122A; --surface:#0F1C38; --surface2:#132446; --ink:#E8EEF9; --muted:#9FB1CF; --line:#263B64;
+  --navy:#C9D8F4; --bar:#0B2C63; --blue:#7EA2E4; --blue-ink:#A9C2F0; --blue-soft:#1A2D55; --red:#EE6B74; --red-soft:#3B1822;
+  --sel:#3A5FA0; --sel-ink:#FFFFFF; --warn:#F48A92; --seg-f:#7EA2E4; --seg-f-ink:#08122A; --seg-p:#2D4E8C; --seg-p-ink:#FFFFFF; --seg-c:#1A2D55; --seg-c-ink:#A9C2F0; --danger:#EE6B74; --danger-ink:#08122A; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08122A; --surface:#0F1C38; --surface2:#132446; --ink:#E8EEF9; --muted:#9FB1CF; --line:#263B64;
+  --navy:#C9D8F4; --bar:#0B2C63; --blue:#7EA2E4; --blue-ink:#A9C2F0; --blue-soft:#1A2D55; --red:#EE6B74; --red-soft:#3B1822;
+  --sel:#3A5FA0; --sel-ink:#FFFFFF; --warn:#F48A92; --seg-f:#7EA2E4; --seg-f-ink:#08122A; --seg-p:#2D4E8C; --seg-p-ink:#FFFFFF; --seg-c:#1A2D55; --seg-c-ink:#A9C2F0; --danger:#EE6B74; --danger-ink:#08122A; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+code{overflow-wrap:anywhere}
+.row,.ind,.legend span{overflow-wrap:anywhere}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+
+/* page header */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px;margin-bottom:24px}
+.kick{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(38px,6vw,56px);line-height:.95;text-transform:uppercase;color:var(--navy);margin:8px 0 0;text-wrap:balance}
+h1 .mk{background:#C81E2A;color:#fff;padding:2px 10px 0;display:inline-block}
+.lead{color:var(--muted);max-width:60ch;margin:12px 0 0;font-size:16.5px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:9px 18px;font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--sel);color:var(--sel-ink)}
+
+/* interview layout */
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.dev{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);min-width:0}
+.bar{background:var(--bar);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-size:14px}
+.bar b{font-weight:700}
+.bar .where{opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.off{display:inline-flex;align-items:center;gap:7px;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap;background:transparent;color:#fff;flex:none}
+.off i{width:8px;height:8px;border-radius:50%;border:1.5px solid #fff;display:block}
+.off[aria-pressed="true"]{background:rgba(255,255,255,.16);border-color:#fff}
+.off[aria-pressed="true"] i{background:#fff}
+.bl{display:flex;align-items:center;min-width:0;flex:none}
+.home{display:inline-flex;align-items:center;gap:4px;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 12px 4px 7px;font-size:13.5px;font-weight:700}
+.home:hover{background:rgba(255,255,255,.24)}
+.home .ms{font-size:19px}
+.ms{font-family:'Material Symbols Rounded';font-weight:500;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;display:inline-block;width:1em;height:1em;overflow:hidden;flex:none;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'opsz' 24;user-select:none}
+.ms.f{font-variation-settings:'FILL' 1,'opsz' 24}
+.dev[data-size="l"]{--k:1.12}
+.dev[data-size="xl"]{--k:1.25}
+.lg input.pin{-webkit-text-security:disc}
+.prog{height:4px;background:var(--blue-soft)}
+.prog i{display:block;height:100%;background:var(--blue);transition:width .25s ease}
+.meta{display:flex;justify-content:space-between;gap:12px;padding:14px 28px 0;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qa{padding:16px 28px 28px;min-height:470px}
+@media (max-width:560px){.qa{padding:14px 18px 22px;min-height:0}.meta{padding:12px 18px 0}}
+.qk{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-ink)}
+.q{font-size:calc(clamp(22px,2.6vw,27px) * var(--k,1));line-height:1.25;font-weight:700;margin:8px 0 0;text-wrap:balance;color:var(--ink)}
+.help{color:var(--muted);margin:8px 0 0;font-size:calc(15.5px * var(--k,1));max-width:60ch}
+.ans{margin-top:22px;display:grid;gap:10px}
+.ans.many{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;font-size:calc(16.5px * var(--k,1));line-height:1.3;transition:background .12s,border-color .12s}
+.opt:hover{border-color:var(--blue)}
+.opt .l{flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue-soft);color:var(--blue-ink);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.opt .t{flex:1;min-width:0}
+.opt .tick{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}
+.opt[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.opt[aria-pressed="true"] .l{background:rgba(255,255,255,.18);color:#fff}
+.opt[aria-pressed="true"] .tick{border-color:#fff;background:#fff}
+.opt[aria-pressed="true"] .tick svg{display:block}
+.opt .tick svg{display:none}
+.field{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.big{flex:1;min-width:0;font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;border:2px solid var(--line);border-radius:12px;padding:10px 16px;background:var(--surface);width:100%}
+.big:focus{border-color:var(--blue);outline:none}
+.txt{font-size:22px;font-weight:500}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--surface);padding:0 16px;font-weight:700;font-size:16px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink)}
+.unit{align-self:center;color:var(--muted);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14.5px;font-weight:600;color:var(--muted);justify-self:start}
+.chip[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:64px;height:64px;border-radius:14px;border:2px solid var(--line);background:var(--surface2);font-size:30px;font-weight:600;line-height:1;flex:none}
+.step input{width:150px;text-align:center;font-family:var(--display);font-weight:800;font-size:46px;border:2px solid var(--line);border-radius:14px;padding:4px 8px;background:var(--surface);font-variant-numeric:tabular-nums}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.trio label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.trio input{font-size:26px;padding:8px 12px}
+@media (max-width:520px){.trio{grid-template-columns:minmax(0,1fr)}}
+.drop{display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:34px 16px;background:var(--surface2);cursor:pointer}
+.drop:hover{border-color:var(--blue)}
+.drop b{font-size:18px}
+.drop span{color:var(--muted);font-size:14px}
+.shot{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.shot img{max-height:200px;border-radius:12px;border:1px solid var(--line)}
+.warn{color:var(--warn);font-weight:600;font-size:14.5px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:14px 20px;background:var(--surface2)}
+.btn{border:0;border-radius:12px;padding:12px 22px;font-weight:700;font-size:16px;background:var(--sel);color:var(--sel-ink);white-space:nowrap}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.foot .note{font-size:13px;color:var(--muted);text-align:center}
+.foot .note.l{text-align:left}
+
+/* start and end screens */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:22px}
+.tile{display:flex;flex-direction:column;gap:4px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:16px 18px}
+.tile:hover{border-color:var(--blue)}
+.tile b{font-size:19px;color:var(--ink)}
+.tile .w{color:var(--muted);font-size:14.5px}
+.tile .c{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)}
+.tile .c strong{font-family:var(--display);font-weight:800;font-size:22px;color:var(--blue-ink);margin-right:4px;line-height:1}
+.sub{color:var(--muted);font-size:14.5px;margin:18px 0 0}
+.fed{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.fed span{background:var(--blue-soft);color:var(--blue-ink);border-radius:999px;padding:4px 11px;font-size:13.5px;font-weight:600}
+.btn.danger{background:var(--danger);color:var(--danger-ink)}
+.btn.alt{background:var(--blue-soft);color:var(--blue-ink);display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.flash{margin:0 0 16px;background:var(--blue-soft);color:var(--blue-ink);border-radius:12px;padding:10px 14px;font-size:14.5px;font-weight:600}
+
+/* sign in */
+.signin{display:grid;justify-items:center;align-content:start;text-align:center;padding:34px 28px 30px;min-height:470px}
+.signin img{width:96px;height:96px;display:block}
+.signin .qk{margin-top:18px}
+.signin h2{font-family:var(--display);font-weight:800;font-size:clamp(34px,4.6vw,46px);line-height:.95;text-transform:uppercase;color:var(--navy);margin:6px 0 0;text-wrap:balance}
+.signin .help{margin:10px auto 0}
+.lg{display:grid;gap:14px;width:min(360px,100%);margin-top:24px;text-align:left}
+.lg label{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--muted)}
+.lg input{font-size:20px;font-weight:600;border:2px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface);width:100%}
+.lg input:focus{border-color:var(--blue);outline:none}
+.lg input.pin{font-family:var(--mono);letter-spacing:.6em;font-size:24px;padding-block:9px}
+.lg .btn{width:100%;padding:14px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fine{font-size:13.5px;color:var(--muted);margin:18px 0 0;max-width:46ch}
+
+/* home menu */
+.hello{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+.hello .q{margin:6px 0 0}
+.stat{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:14px;color:var(--muted)}
+.stat b{color:var(--ink);font-weight:700}
+.go{display:flex;align-items:center;gap:18px;width:100%;margin-top:22px;text-align:left;border:0;border-radius:16px;background:var(--sel);color:var(--sel-ink);padding:22px}
+.go:hover{filter:brightness(1.08)}
+.go .ic{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.go .ic .ms{font-size:32px}
+.go .tx{display:grid;gap:2px;min-width:0}
+.go b{font-family:var(--display);font-weight:800;font-size:38px;line-height:1;text-transform:uppercase}
+.go .w{font-size:15px;opacity:.88}
+.mtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.mtile{display:flex;flex-direction:column;align-items:flex-start;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:16px;min-width:0}
+.mtile:hover{border-color:var(--blue)}
+.mtile .ic{width:44px;height:44px;border-radius:50%;background:var(--blue-soft);color:var(--blue-ink);display:grid;place-items:center;flex:none}
+.mtile .tx{display:grid;gap:2px;min-width:0}
+.mtile b{font-size:18px;color:var(--ink)}
+.mtile .w{font-size:13.5px;color:var(--muted);line-height:1.35}
+.mtile.out .ic{background:var(--red-soft);color:var(--red)}
+@media (max-width:560px){.mtiles{grid-template-columns:minmax(0,1fr);gap:8px}.mtile{flex-direction:row;align-items:center;gap:14px;padding:12px 14px}.go{padding:18px;gap:14px}.go b{font-size:32px}.go .ic{width:50px;height:50px}}
+
+/* records */
+.rgrp{margin-top:22px}
+.rgrp h3{display:flex;align-items:baseline;gap:10px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-ink);margin:0 0 6px}
+.rgrp h3 span{font-family:var(--display);font-size:22px;letter-spacing:0;color:var(--navy);line-height:1}
+.rec{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.rec .ic{width:38px;height:38px;border-radius:50%;background:var(--surface2);color:var(--muted);display:grid;place-items:center;flex:none}
+.rec .ic .ms{font-size:20px}
+.rec.ready .ic{background:var(--blue-soft);color:var(--blue-ink)}
+.rec.sent .ic{background:var(--sel);color:var(--sel-ink)}
+.rec .tx{flex:1;min-width:0;display:grid}
+.rec .tx b{font-size:16.5px;color:var(--ink)}
+.rec .tx span{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rec .btn{padding:9px 16px;font-size:14.5px;flex:none}
+.rec .st{font-size:13px;font-weight:700;color:var(--muted);flex:none;text-align:right}
+.none{color:var(--muted);font-size:14.5px;padding:11px 0;border-top:1px solid var(--line);margin:0}
+
+/* settings */
+.sgrp{margin-top:22px}
+.sgrp h3{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-ink);margin:0 0 6px}
+.srow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:13px 0;border-top:1px solid var(--line)}
+.srow .tx{display:grid;min-width:0;flex:1 1 200px}
+.srow .tx b{font-size:16px;color:var(--ink)}
+.srow .tx span{font-size:13.5px;color:var(--muted)}
+.srow .val{font-weight:700;font-size:15px;color:var(--ink);text-align:right}
+.seg.sm button{padding:8px 14px;font-size:14.5px}
+.lockd{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.lockd .ms{font-size:18px}
+
+/* side panel */
+.side{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px;min-width:0;position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+@media (max-width:920px){.side{position:static}}
+.side h2{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;color:var(--navy);margin:0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:3px 8px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.tag.code{font-family:var(--mono);color:var(--ink)}
+.lbl{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:20px 0 4px}
+.ind{padding:11px 0;border-top:1px solid var(--line)}
+.ind:first-of-type{border-top:0}
+.ind b{display:block;font-size:15.5px;font-weight:700;color:var(--ink)}
+.ind .m{font-size:12.5px;color:var(--muted)}
+.ind .m code{font-family:var(--mono);font-size:12px}
+.ind p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.45}
+.role{font-size:15px;color:var(--ink);margin:14px 0 0}
+.goes{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--surface2);font-size:14px;color:var(--muted)}
+.goes b{color:var(--ink)}
+.goes.vault{background:var(--red-soft)}
+.goes.vault b{color:var(--red)}
+.split{display:flex;height:34px;border-radius:9px;overflow:hidden;margin-top:16px;font-family:var(--display);font-weight:800;font-size:19px}
+.split span{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.s-f{background:var(--seg-f);color:var(--seg-f-ink)}
+.s-p{background:var(--seg-p);color:var(--seg-p-ink)}
+.s-c{background:var(--seg-c);color:var(--seg-c-ink)}
+.legend{display:grid;gap:10px;margin-top:14px}
+.legend div{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;color:var(--muted)}
+.legend i{width:14px;height:14px;border-radius:4px;margin-top:4px}
+.legend b{color:var(--ink)}
+.link{background:none;border:0;padding:0;color:var(--blue-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-top:16px}
+
+/* coverage view */
+.cov-head{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.cov-head h2{font-family:var(--display);font-weight:800;font-size:40px;line-height:1;text-transform:uppercase;color:var(--navy);margin:0}
+.cov-head p{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.search{width:min(320px,100%);border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 14px;font-size:15.5px}
+.bigsplit{height:56px;font-size:28px;margin-top:22px;border-radius:12px}
+.bigsplit span{padding:0 16px;gap:10px}
+.bigsplit em{font-family:var(--body);font-style:normal;font-weight:600;font-size:14px;opacity:.9}
+.route{margin-top:34px}
+.rh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.rh .n{font-family:var(--display);font-weight:800;font-size:44px;line-height:.9;color:var(--navy)}
+.rh h3{font-size:21px;margin:0;color:var(--ink)}
+.rh p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:15px;max-width:80ch}
+.grp{margin-top:18px}
+.grp h4{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-ink);margin:0 0 6px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));column-gap:28px}
+.row{padding:10px 0;border-top:1px solid var(--line);min-width:0}
+.row b{display:block;font-size:15px;font-weight:600}
+.row .m{font-size:12.5px;color:var(--muted)}
+.row .m code{font-family:var(--mono);font-size:12px}
+.row .refs{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.row .refs span{font-family:var(--mono);font-size:11.5px;font-weight:700;background:var(--blue-soft);color:var(--blue-ink);border-radius:5px;padding:1px 6px}
+.row p{margin:4px 0 0;font-size:13.5px;color:var(--muted);line-height:1.4}
+.empty{color:var(--muted);margin-top:18px}
+.draft{margin-top:36px;font-size:14px;color:var(--muted);max-width:80ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="kick">NIIP · NIIS · Draft for discussion</div>
+      <h1>Field <span class="mk">Interview</span> Form</h1>
+      <p class="lead">Enumerators ask plain questions and never pick an indicator. Every answer is tagged when the form is designed, so NIIS knows which indicators it feeds. Institutions send their figures through their focal points' portal accounts.</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" id="tab-interview" data-act="tab" data-v="interview">Interview</button>
+      <button role="tab" id="tab-coverage" data-act="tab" data-v="coverage">All 168 indicators</button>
+    </nav>
+  </header>
+
+  <section id="v-interview" class="grid">
+    <div class="dev" id="dev" aria-label="Tablet screen">
+      <div class="bar"><span class="bl" id="bl"><b>NIIS Field Form</b></span><span class="where" id="where">Sign in</span><button type="button" class="off" id="net" data-act="net" aria-pressed="false" title="Prototype only: tap to pretend the tablet has signal"><i></i><span id="net-t">Offline</span></button></div>
+      <div class="prog"><i id="prog" style="width:0"></i></div>
+      <div id="screen"></div>
+    </div>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </section>
+
+  <section id="v-coverage" hidden></section>
+</div>
+
+<script>
+const SEAL = 'data:image/webp;base64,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', FORM_VERSION = '2026120601';
+const CAT = [["5g_base_stations","5G base stations","sites","access","Liberia Telecommunications Authority (LTA)"],["call_drop_rate","Call-drop rate","% of calls","access","Liberia Telecommunications Authority (LTA)"],["cell_towers","Cell tower density","towers per 1,000 km²","access","Liberia Telecommunications Authority (LTA)"],["data_center_capacity","Data-center capacity","racks","access","Liberia Telecommunications Authority (LTA)"],["data_center_uptime","Data-center uptime","% of period","access","Liberia Telecommunications Authority (LTA)"],["fiber_coverage","Fiber backbone coverage","% of districts","access","Liberia Telecommunications Authority (LTA)"],["fiber_utilization","Fiber utilization","% of lit capacity","access","Liberia Telecommunications Authority (LTA)"],["fiber_to_premises_coverage","Fiber-to-premises coverage","% of premises","access","Liberia Telecommunications Authority (LTA)"],["broadband_points","Fixed broadband access points","access points","access","Liberia Telecommunications Authority (LTA)"],["internet_exchange_point_capacity","Internet Exchange Point capacity","Gbit/s","access","Liberia Telecommunications Authority (LTA)"],["network_availability","Network availability","% of period","access","Liberia Telecommunications Authority (LTA)"],["network_congestion","Network congestion","% of cells","access","Liberia Telecommunications Authority (LTA)"],["network_downtime","Network downtime","hours per year","access","Liberia Telecommunications Authority (LTA)"],["mobile_network_coverage","Population covered by 4G","% of population","access","Liberia Telecommunications Authority (LTA)"],["public_wi_fi_hotspots","Public Wi-Fi hotspots","hotspots","access","Liberia Telecommunications Authority (LTA)"],["cost_of_1gb_mobile_data","Cost of 1GB mobile data","US$","affordability","LTA jointly with LISGIS"],["device_affordability","Device affordability","% of GNI per capita","affordability","LTA jointly with LISGIS"],["device_affordability_gap","Device affordability gap","percentage points","affordability","LTA jointly with LISGIS"],["broadband_basket_price","Fixed-broadband basket","% of GNI per capita","affordability","LISGIS / ICT Statistics & Policy Unit"],["ict_expenditure_as_pct_of_household_income","ICT expenditure as % of household income","% of household income","affordability","LTA jointly with LISGIS"],["mobile_basket_price","Mobile data-and-voice basket","% of GNI per capita","affordability","LISGIS / ICT Statistics & Policy Unit"],["smartphone_ownership","Smartphone ownership","% of adults","affordability","LISGIS / ICT Statistics & Policy Unit"],["digital_agricultural_extension","Digital agricultural extension","% of farming households","agriculture","Ministry of Agriculture with LISGIS"],["digital_agricultural_payments","Digital agricultural payments","% of transactions","agriculture","Ministry of Agriculture with LISGIS"],["digital_agriculture_platforms","Digital agriculture platforms","platforms","agriculture","Ministry of Agriculture with LISGIS"],["digital_market_price_services","Digital market-price services","% of farming households","agriculture","Ministry of Agriculture with LISGIS"],["farmers_using_internet_services","Farmers using Internet services","% of farming households","agriculture","Ministry of Agriculture with LISGIS"],["farmers_using_mobile_technology","Farmers using mobile technology","% of farming households","agriculture","Ministry of Agriculture with LISGIS"],["businesses_accepting_digital_payments","Businesses accepting digital payments","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_selling_online","Businesses selling online","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_using_ai","Businesses using AI","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_using_cloud_services","Businesses using cloud services","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_using_data_analytics","Businesses using data analytics","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_using_digital_marketing","Businesses using digital marketing","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_using_social_media","Businesses using social media","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_with_internet","Businesses with Internet","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["businesses_with_websites","Businesses with websites","% of businesses","business","LISGIS with the Ministry of Commerce and Industry"],["5g_population_coverage","5G population coverage","% of population","connectivity","Liberia Telecommunications Authority (LTA)"],["mobile_broadband_subs","Active mobile-broadband subscriptions","per 100 people","connectivity","Liberia Telecommunications Authority (LTA)"],["data_consumption","Average data consumption","GB / user / month","connectivity","LISGIS / ICT Statistics & Policy Unit"],["average_download_speed","Average download speed","Mbit/s","connectivity","Liberia Telecommunications Authority (LTA)"],["average_upload_speed","Average upload speed","Mbit/s","connectivity","Liberia Telecommunications Authority (LTA)"],["fixed_broadband_subs","Fixed broadband subscriptions","per 100 people","connectivity","Liberia Telecommunications Authority (LTA)"],["gender_access_gap","Gender access gap","percentage points","connectivity","Liberia Telecommunications Authority (LTA)"],["international_bandwidth_per_user","International bandwidth per user","kbit/s per user","connectivity","Liberia Telecommunications Authority (LTA)"],["internet_penetration","Internet penetration","% of population","connectivity","Liberia Telecommunications Authority (LTA)"],["mobile_subscriptions","Mobile-cellular subscriptions","per 100 people","connectivity","Liberia Telecommunications Authority (LTA)"],["network_latency","Network latency","milliseconds","connectivity","Liberia Telecommunications Authority (LTA)"],["population_without_internet_access","Population without Internet access","persons","connectivity","Liberia Telecommunications Authority (LTA)"],["rural_connectivity","Rural connectivity","% of rural population","connectivity","Liberia Telecommunications Authority (LTA)"],["sim_penetration","SIM penetration","per 100 people","connectivity","Liberia Telecommunications Authority (LTA)"],["urban_connectivity","Urban connectivity","% of urban population","connectivity","Liberia Telecommunications Authority (LTA)"],["digital_classrooms","Digital classrooms","classrooms","education","Ministry of Education"],["e_learning_users","E-learning users","learners per year","education","Ministry of Education"],["ict_laboratories","ICT laboratories","laboratories","education","Ministry of Education"],["school_connectivity","Schools connected to the internet","% of schools","education","Liberia Telecommunications Authority (LTA)"],["schools_with_broadband","Schools with broadband","% of schools","education","Ministry of Education"],["schools_with_computers","Schools with computers","% of schools","education","Ministry of Education"],["student_device_ratio","Students per learning device","students per device","education","Liberia Telecommunications Authority (LTA)"],["teachers_using_digital_learning_tools","Teachers using digital learning tools","% of teachers","education","Ministry of Education"],["teachers_with_digital_skills","Teachers with digital skills","% of teachers","education","Ministry of Education"],["active_mobile_money_accounts","Active mobile money accounts","per 100 adults","finance","Central Bank of Liberia (CBL)"],["digital_banking_users","Digital banking users","per 100 adults","finance","Central Bank of Liberia (CBL)"],["digital_financial_inclusion","Digital financial inclusion","% of adults","finance","Central Bank of Liberia (CBL)"],["digital_payment_adoption","Digital payment adoption","% of adults","finance","Central Bank of Liberia (CBL)"],["mobile_money_agents","Mobile money agents","agents per 100,000 adults","finance","Central Bank of Liberia (CBL)"],["mobile_money_transaction_value","Mobile money transaction value","US$ millions per year","finance","Central Bank of Liberia (CBL)"],["mobile_money_transaction_volume","Mobile money transaction volume","transactions per year","finance","Central Bank of Liberia (CBL)"],["pos_terminal_density","POS terminal density","terminals per 100,000 adults","finance","Central Bank of Liberia (CBL)"],["mobile_money_accounts","Registered mobile money accounts","per 100 adults","finance","Ministry of Posts & Telecommunications"],["digital_government_users","Digital government users","users per year","government","Ministry of Posts and Telecommunications, e-Government unit"],["digital_signatures","Digital signatures","% of eligible transactions","government","Ministry of Posts and Telecommunications, e-Government unit"],["digitized_government_services","Digitized government services","% of services","government","Ministry of Posts and Telecommunications, e-Government unit"],["egov_services_index","E-government services score","index (0-100)","government","ICT Statistics & Policy Unit, MoPT"],["government_data_availability","Government data availability","% of datasets","government","Ministry of Posts and Telecommunications, e-Government unit"],["government_databases","Government databases","databases","government","Ministry of Posts and Telecommunications, e-Government unit"],["government_digital_platforms","Government digital platforms","platforms","government","Ministry of Posts and Telecommunications, e-Government unit"],["government_ict_expenditure","Government ICT expenditure","US$ millions per year","government","Ministry of Posts and Telecommunications, e-Government unit"],["government_services_online","Government services online","services","government","Ministry of Posts and Telecommunications, e-Government unit"],["government_system_interoperability","Government system interoperability","% of platforms","government","Ministry of Posts and Telecommunications, e-Government unit"],["open_government_datasets","Open government datasets","datasets","government","Ministry of Posts and Telecommunications, e-Government unit"],["digital_health_platforms","Digital health platforms","platforms","health","Ministry of Health"],["digital_health_workforce","Digital health workforce","persons","health","Ministry of Health"],["electronic_medical_record_adoption","Electronic medical record adoption","% of facilities","health","Ministry of Health"],["health_facilities_with_computers","Health facilities with computers","% of facilities","health","Ministry of Health"],["health_facilities_with_internet","Health facilities with Internet","% of facilities","health","Ministry of Health"],["telemedicine_facilities","Telemedicine facilities","facilities","health","Ministry of Health"],["telemedicine_users","Telemedicine users","patients per year","health","Ministry of Health"],["citizens_using_digital_government","Citizens using digital government","% of adults","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["digital_business_revenue","Digital business revenue","US$ millions per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["digital_development_investment","Digital development investment","US$ millions per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["digital_exports","Digital exports","US$ millions per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["digital_jobs_created","Digital jobs created","jobs per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["farmers_reached_through_digital_agriculture","Farmers reached through digital agriculture","farming households per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["ict_development_score","ICT development score","index 0 to 100","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["ict_investment_per_capita","ICT investment per capita","US$ per person","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["patients_reached_through_digital_health","Patients reached through digital health","patients per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["students_reached_through_digital_education","Students reached through digital education","learners per year","impact","ICT Statistics and Policy Unit, Ministry of Posts and Telecommunications"],["low_income_access","Access, lowest income band","% of band","inclusion","LISGIS / ICT Statistics & Policy Unit"],["digital_disability_inclusion","Digital disability inclusion","% of persons with disability","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["digital_inclusion_rate","Digital inclusion rate","index 0 to 100","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["digital_poverty","Digital poverty","% of population","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["female_internet_usage","Female Internet usage","% of females","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["ict_access_by_county","ICT access by county","% of county population","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["male_internet_usage","Male Internet usage","% of males","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["rural_urban_digital_divide","Rural–urban digital divide","percentage points","inclusion","Liberia Institute of Statistics and Geo-Information Services (LISGIS)"],["youth_access","Youth access (15-24)","% of age group","inclusion","Liberia Telecommunications Authority (LTA)"],["ai_adoption","AI adoption","% of enterprises","innovation","Ministry of Posts and Telecommunications with universities"],["ai_skilled_workforce","AI-skilled workforce","persons","innovation","Ministry of Posts and Telecommunications with universities"],["cloud_adoption","Cloud adoption","% of enterprises","innovation","Ministry of Posts and Telecommunications with universities"],["digital_analytics_adoption","Digital analytics adoption","% of enterprises","innovation","Ministry of Posts and Telecommunications with universities"],["ict_patents","ICT patents","patents per year","innovation","Ministry of Posts and Telecommunications with universities"],["ict_r_and_d_expenditure","ICT R&D expenditure","US$ millions per year","innovation","Ministry of Posts and Telecommunications with universities"],["ict_research_papers","ICT research papers","papers per year","innovation","Ministry of Posts and Telecommunications with universities"],["innovation_hubs","Innovation hubs","hubs","innovation","Ministry of Posts and Telecommunications with universities"],["iot_adoption","IoT adoption","% of enterprises","innovation","Ministry of Posts and Telecommunications with universities"],["technology_accelerators_incubators","Technology accelerators/incubators","programmes","innovation","Ministry of Posts and Telecommunications with universities"],["digital_businesses","Digital businesses","businesses","market","Ministry of Posts and Telecommunications with LRA and NIC"],["e_commerce_businesses","E-commerce businesses","businesses","market","Ministry of Posts and Telecommunications with LRA and NIC"],["e_commerce_transaction_value","E-commerce transaction value","US$ millions per year","market","Ministry of Posts and Telecommunications with LRA and NIC"],["foreign_ict_investment","Foreign ICT investment","US$ millions per year","market","Ministry of Posts and Telecommunications with LRA and NIC"],["ict_exports","ICT exports","US$ millions per year","market","Ministry of Posts and Telecommunications with LRA and NIC"],["ict_market_concentration","ICT market concentration","HHI 0 to 10,000","market","Ministry of Posts and Telecommunications with LRA and NIC"],["ict_employment","ICT sector employment","jobs","market","Ministry of Posts & Telecommunications"],["ict_sector_gdp_contribution","ICT sector GDP contribution","% of GDP","market","Ministry of Posts and Telecommunications with LRA and NIC"],["ict_sector_growth_rate","ICT sector growth rate","% per year","market","Ministry of Posts and Telecommunications with LRA and NIC"],["sector_investment","ICT sector investment","US$ millions / yr","market","Ministry of Posts & Telecommunications"],["ict_businesses","Registered ICT businesses","businesses","market","Ministry of Posts & Telecommunications"],["startup_funding","Startup funding","US$ millions per year","market","Ministry of Posts and Telecommunications with LRA and NIC"],["startup_survival_rate","Startup survival rate","% of cohort","market","Ministry of Posts and Telecommunications with LRA and NIC"],["technology_startups","Technology startups","startups","market","Ministry of Posts and Telecommunications with LRA and NIC"],["advanced_digital_skills","Advanced digital skills","% of adults","skills","Ministry of Education with LISGIS"],["basic_digital_literacy","Basic digital literacy","% of adults","skills","Ministry of Education with LISGIS"],["computer_literacy_rate","Computer literacy rate","% of adults","skills","Ministry of Education with LISGIS"],["cybersecurity_awareness","Cybersecurity awareness","% of adults","skills","Ministry of Education with LISGIS"],["digital_financial_literacy","Digital financial literacy","% of adults","skills","Ministry of Education with LISGIS"],["ict_graduates","ICT graduates","graduates per year","skills","Ministry of Education with LISGIS"],["ict_professionals","ICT professionals","persons","skills","Ministry of Education with LISGIS"],["ict_professionals_by_gender","ICT professionals by gender","% female","skills","Ministry of Education with LISGIS"],["ict_training_enrollment","ICT training enrollment","enrolments per year","skills","Ministry of Education with LISGIS"],["ict_workforce_gap","ICT workforce gap","persons","skills","Ministry of Education with LISGIS"],["intermediate_digital_skills","Intermediate digital skills","% of adults","skills","Ministry of Education with LISGIS"],["stem_graduates","STEM graduates","graduates per year","skills","Ministry of Education with LISGIS"],["ewaste_collection_rate","E-waste formally collected","% of e-waste generated","sustainability","Environmental Protection Agency / MoPT"],["ewaste_generated","E-waste generated","kg per capita","sustainability","Environmental Protection Agency / MoPT"],["e_waste_recycling_facilities","E-waste recycling facilities","facilities","sustainability","Environmental Protection Agency with the Ministry of Posts and Telecommunications"],["e_waste_recycling_rate","E-waste recycling rate","% of e-waste collected","sustainability","Environmental Protection Agency with the Ministry of Posts and Telecommunications"],["ict_carbon_emissions","ICT carbon emissions","tCO2e per year","sustainability","Environmental Protection Agency with the Ministry of Posts and Telecommunications"],["ict_energy_consumption","ICT energy consumption","GWh per year","sustainability","Environmental Protection Agency with the Ministry of Posts and Telecommunications"],["ict_renewable_energy","ICT sector renewable electricity","% of ICT electricity use","sustainability","Environmental Protection Agency / MoPT"],["solar_powered_telecom_towers","Solar-powered telecom towers","% of tower sites","sustainability","Environmental Protection Agency with the Ministry of Posts and Telecommunications"],["cyber_incidents_reported","Cybersecurity incidents reported","incidents / yr","trust","ICT Statistics & Policy Unit, MoPT"],["cybersecurity_professionals","Cybersecurity professionals","persons","trust","Ministry of Posts and Telecommunications with the national identification authority"],["cybersecurity_readiness","Cybersecurity readiness","index 0 to 100","trust","Ministry of Posts and Telecommunications with the national identification authority"],["cybersecurity_training_participation","Cybersecurity training participation","participants per year","trust","Ministry of Posts and Telecommunications with the national identification authority"],["data_breaches","Data breaches","breaches per year","trust","Ministry of Posts and Telecommunications with the national identification authority"],["data_governance_maturity","Data governance maturity","index 0 to 5","trust","Ministry of Posts and Telecommunications with the national identification authority"],["data_protection_index","Data protection framework score","index (0-100)","trust","ICT Statistics & Policy Unit, MoPT"],["digital_id_coverage","Digital ID coverage","% of adults","trust","ICT Statistics & Policy Unit, MoPT"],["multi_factor_authentication_adoption","Multi-factor authentication adoption","% of organisations","trust","Ministry of Posts and Telecommunications with the national identification authority"],["organizations_with_cybersecurity_policies","Organizations with cybersecurity policies","% of organisations","trust","Ministry of Posts and Telecommunications with the national identification authority"],["digital_entrepreneurs","Digital entrepreneurs","persons","workforce","LISGIS with the Ministry of Labour"],["freelancers_digital_workers","Freelancers/digital workers","persons","workforce","LISGIS with the Ministry of Labour"],["ict_employment_by_county","ICT employment by county","jobs","workforce","LISGIS with the Ministry of Labour"],["ict_employment_by_gender","ICT employment by gender","% female","workforce","LISGIS with the Ministry of Labour"],["ict_job_vacancies","ICT job vacancies","vacancies","workforce","LISGIS with the Ministry of Labour"],["ict_unemployment","ICT unemployment","% of ICT labour force","workforce","LISGIS with the Ministry of Labour"],["remote_workers","Remote workers","persons","workforce","LISGIS with the Ministry of Labour"]];
+// NIIS Field Interview Form: question bank, indicator rules and routing (draft for the statistician to confirm).
+// Questions never name an indicator. Each question carries the indicator codes it feeds ("feeds"), the ones NIIS
+// works out from it later ("calc") and, for the signal check, the portal figures it cross-checks ("checks").
+const FORM = {};
+
+FORM.visits = [
+  { id: 'home', name: 'Home', who: 'An adult who lives here', note: '10 about the home, then 15 for each person aged 15 or older', vault: true },
+  { id: 'school', name: 'School', who: 'The head teacher or deputy', note: 'Pupils, teachers, devices and internet' },
+  { id: 'health', name: 'Health facility', who: 'The officer in charge', note: 'Computers, internet and patient records' },
+  { id: 'business', name: 'Business', who: 'The owner or manager', note: 'How the business goes online and gets paid' },
+  { id: 'prices', name: 'Shop or agent', who: 'Prices on display', note: 'Data bundles, home internet and phones' }
+];
+
+const YN = ['Yes', 'No'];
+const YND = ['Yes', 'No', "Don't know"];
+
+FORM.questions = [
+  // Signal check: the first three questions at every visit
+  { id: 'N1', v: 'sig', type: 'choice', q: 'What network does the tablet show here right now?', help: 'Look at the signal icon at the top of the tablet screen.',
+    opts: ['No signal', '2G', '3G', '4G', '5G'], checks: ['mobile_network_coverage', '5g_population_coverage'],
+    role: 'A cross-check. Coverage figures come from the operators through the portal; this shows where they differ from what people find on the ground.' },
+  { id: 'N2', v: 'sig', type: 'numbers', q: 'Run the speed test app, then type its three results.', help: 'Stand outside if you can, and wait for the test to finish.',
+    fields: [['Download', 'Mbit/s'], ['Upload', 'Mbit/s'], ['Latency', 'ms']],
+    feeds: ['average_download_speed', 'average_upload_speed', 'network_latency'], showIf: (a) => a.N1 !== undefined && a.N1 !== 0 },
+  { id: 'N3', v: 'sig', type: 'photo', q: 'Take a screenshot of the speed test result.', help: 'The screenshot is the evidence for the three numbers.',
+    role: 'Evidence. It stays with the entry, and NIIS records its fingerprint (SHA-256) when it arrives.', showIf: (a) => a.N1 !== undefined && a.N1 !== 0 },
+
+  // Home: the household
+  { id: 'H1', v: 'home', part: 'The home', type: 'count', q: 'How many people live in this home, including children?',
+    role: 'Used with the sample weights to turn answers into county and national figures.' },
+  { id: 'H2', v: 'home', part: 'The home', type: 'count', q: 'How many of them are aged 15 or older?',
+    role: 'Sets how many times the person questions repeat.', max: (a) => a.H1 },
+  { id: 'H3', v: 'home', part: 'The home', type: 'number', cur: true, na: "Don't know",
+    q: 'Last month, about how much did this home spend on phone credit, data and internet?', help: 'An estimate is fine.',
+    feeds: ['ict_expenditure_as_pct_of_household_income'] },
+  { id: 'H4', v: 'home', part: 'The home', type: 'number', cur: true, na: 'Prefer not to say',
+    q: 'Last month, about how much money came into this home from all work, sales and support?', help: 'An estimate is fine. If they would rather not say, tap Prefer not to say.',
+    feeds: ['ict_expenditure_as_pct_of_household_income', 'low_income_access'], calc: ['device_affordability_gap'] },
+  { id: 'H5', v: 'home', part: 'Farming', type: 'choice', q: 'Does anyone in this home farm, fish or keep animals?', opts: YN,
+    role: 'Marks a farming home. The farming questions follow only if the answer is Yes.' },
+  { id: 'H6', v: 'home', part: 'Farming', type: 'choice', opts: YND, showIf: (a) => a.H5 === 0,
+    q: 'In the last 12 months, did anyone here use a mobile phone for farming?', help: 'For example, to call buyers or to get advice.',
+    feeds: ['farmers_using_mobile_technology'] },
+  { id: 'H7', v: 'home', part: 'Farming', type: 'choice', opts: YND, showIf: (a) => a.H5 === 0,
+    q: 'In the last 12 months, did anyone here use the internet for farming?', help: 'For example, a WhatsApp farmer group or a farming app.',
+    feeds: ['farmers_using_internet_services'] },
+  { id: 'H8', v: 'home', part: 'Farming', type: 'choice', opts: YND, showIf: (a) => a.H5 === 0,
+    q: 'In the last 12 months, did anyone here get farming advice by phone call, SMS or an app?',
+    feeds: ['digital_agricultural_extension', 'farmers_reached_through_digital_agriculture'] },
+  { id: 'H9', v: 'home', part: 'Farming', type: 'choice', opts: YND, showIf: (a) => a.H5 === 0,
+    q: 'In the last 12 months, did anyone here check crop or market prices on a phone?',
+    feeds: ['digital_market_price_services', 'farmers_reached_through_digital_agriculture'] },
+  { id: 'H10', v: 'home', part: 'Farming', type: 'choice', showIf: (a) => a.H5 === 0,
+    q: 'The last time this home sold farm produce, how were they paid?', opts: ['Cash', 'Mobile money', 'Bank transfer', 'Has not sold in the last 12 months'],
+    feeds: ['digital_agricultural_payments'] },
+
+  // Home: each person aged 15 or older (repeats H2 times)
+  { id: 'P1', v: 'home', loop: true, type: 'text', q: "What is this person's first name?",
+    help: 'Only used on this tablet to ask the questions. It is removed in the Field Vault and never reaches NIIS Core.',
+    role: 'Not counted. The name only makes the next questions easier to ask.' },
+  { id: 'P2', v: 'home', loop: true, type: 'choice', q: 'Is {name} female or male?', opts: ['Female', 'Male'],
+    feeds: ['female_internet_usage', 'male_internet_usage', 'ict_employment_by_gender'], calc: ['gender_access_gap'] },
+  { id: 'P3', v: 'home', loop: true, type: 'number', unit: 'years', na: "Don't know", range: [15, 110], q: 'How old is {name}?', feeds: ['youth_access'] },
+  { id: 'P4', v: 'home', loop: true, type: 'choice', q: 'Does {name} have difficulty seeing, hearing, walking, remembering, washing or dressing, or communicating?',
+    help: 'On the full form these are the six Washington Group questions, one per screen.',
+    opts: ['No difficulty', 'Some difficulty', 'A lot of difficulty', 'Cannot do at all'], feeds: ['digital_disability_inclusion'] },
+  { id: 'P5', v: 'home', loop: true, type: 'choice', q: 'Does {name} have a mobile phone of their own?',
+    opts: ['Yes, a smartphone', 'Yes, a basic phone', 'No phone'], feeds: ['smartphone_ownership'], calc: ['digital_poverty'] },
+  { id: 'P6', v: 'home', loop: true, type: 'choice', q: 'When did {name} last use the internet, on any device, in any place?',
+    opts: ['In the last 3 months', '3 to 12 months ago', 'More than 12 months ago', 'Never'],
+    feeds: ['internet_penetration', 'rural_connectivity', 'urban_connectivity', 'female_internet_usage', 'male_internet_usage', 'youth_access',
+      'ict_access_by_county', 'low_income_access', 'digital_disability_inclusion'],
+    calc: ['gender_access_gap', 'rural_urban_digital_divide', 'population_without_internet_access', 'digital_poverty', 'digital_inclusion_rate'] },
+  { id: 'P7', v: 'home', loop: true, type: 'multi', q: 'In the last 3 months, which of these has {name} done on a phone, tablet or computer?',
+    opts: ['Sent a photo or file in a message', 'Copied and pasted text', 'Moved a file to another folder or device', 'Installed an app',
+      'Used a formula in a spreadsheet', 'Made a slide presentation', 'Wrote computer code', 'Used a computer or laptop', 'None of these'], none: 8,
+    feeds: ['basic_digital_literacy', 'intermediate_digital_skills', 'advanced_digital_skills', 'computer_literacy_rate'], calc: ['digital_inclusion_rate'] },
+  { id: 'P8', v: 'home', loop: true, type: 'multi', q: 'Which of these does {name} do to stay safe?',
+    opts: ['Locks the phone with a PIN or pattern', 'Never shares a mobile money PIN', 'Ignores messages from strangers asking for money or codes', 'None of these'], none: 3,
+    feeds: ['cybersecurity_awareness'] },
+  { id: 'P9', v: 'home', loop: true, type: 'choice', q: 'Someone calls {name}, says they won a prize and asks for the mobile money PIN. What should {name} do?',
+    help: 'Read all the choices aloud. Do not hint at the answer.',
+    opts: ['Give the PIN', 'Refuse and end the call', 'Send a small amount first', "Don't know"], feeds: ['digital_financial_literacy'] },
+  { id: 'P10', v: 'home', loop: true, type: 'choice', q: 'Does {name} have a mobile money account or a bank app?',
+    opts: ['Mobile money', 'A bank app or internet banking', 'Both', 'Neither'], feeds: ['digital_financial_inclusion'] },
+  { id: 'P11', v: 'home', loop: true, type: 'choice', q: 'In the last 12 months, did {name} send, receive or pay money by phone, card or bank app?',
+    opts: YN, feeds: ['digital_payment_adoption'] },
+  { id: 'P12', v: 'home', loop: true, type: 'choice', q: 'Does {name} have a national ID card?', help: 'The card issued by the National Identification Registry.',
+    opts: ['Yes', 'Applied, not received yet', 'No'], feeds: ['digital_id_coverage'] },
+  { id: 'P13', v: 'home', loop: true, type: 'choice', q: 'In the last 12 months, did {name} use a government service online or through a phone app?',
+    help: 'For example, paying a fee or applying for a document.', opts: YN, feeds: ['citizens_using_digital_government'] },
+  { id: 'P14', v: 'home', loop: true, type: 'choice', q: "What is {name}'s main work?",
+    opts: ['Works for someone in phones, computers, internet or software', 'Runs their own business in phones, computers, internet or software',
+      'Works in another field', 'Looking for work in phones, computers, internet or software', 'Not working'],
+    feeds: ['ict_employment_by_county', 'ict_employment_by_gender', 'ict_unemployment', 'digital_entrepreneurs'] },
+  { id: 'P15', v: 'home', loop: true, type: 'choice', q: 'Does {name} earn money from online work?',
+    opts: ['Yes, freelancing on online platforms', 'Yes, working remotely for an employer elsewhere', 'Both', 'No'],
+    feeds: ['freelancers_digital_workers', 'remote_workers'] },
+
+  // School
+  { id: 'S1', v: 'school', type: 'photo', q: 'Take a photo of the school sign.', role: 'Evidence that the visit took place. NIIS records its fingerprint (SHA-256) when it arrives.' },
+  { id: 'S2', v: 'school', type: 'count', q: 'How many pupils are enrolled this year?', feeds: ['student_device_ratio'] },
+  { id: 'S3', v: 'school', type: 'count', q: 'How many teachers teach here?', feeds: ['teachers_using_digital_learning_tools', 'teachers_with_digital_skills'] },
+  { id: 'S4', v: 'school', type: 'count', q: 'How many working computers, laptops or tablets can pupils use for learning?',
+    feeds: ['schools_with_computers', 'student_device_ratio'] },
+  { id: 'S5', v: 'school', type: 'choice', q: 'Does the school have internet that is used for teaching or school work?',
+    opts: ['Yes, a fixed line or Wi-Fi box', 'Yes, mobile data only', 'No'], feeds: ['school_connectivity', 'schools_with_broadband'] },
+  { id: 'S6', v: 'school', type: 'count', q: 'How many teachers used a computer, tablet, projector or phone app to teach in the last month?',
+    feeds: ['teachers_using_digital_learning_tools'], max: (a) => a.S3 },
+  { id: 'S7', v: 'school', type: 'count', q: 'How many teachers have been trained to use computers in teaching?', feeds: ['teachers_with_digital_skills'], max: (a) => a.S3 },
+  { id: 'S8', v: 'school', type: 'photo', q: "Take a photo of the computers or the ICT room. Keep children's faces out of it.", showIf: (a) => a.S4 > 0,
+    role: 'Evidence for the device count.' },
+
+  // Health facility
+  { id: 'F1', v: 'health', type: 'photo', q: 'Take a photo of the facility sign.', help: 'Never photograph a patient or a patient record.',
+    role: 'Evidence that the visit took place.' },
+  { id: 'F2', v: 'health', type: 'choice', q: 'Does the facility have a working computer?', opts: YN, feeds: ['health_facilities_with_computers'] },
+  { id: 'F3', v: 'health', type: 'choice', q: 'Does the facility have internet that staff use for work?', opts: YN, feeds: ['health_facilities_with_internet'] },
+  { id: 'F4', v: 'health', type: 'choice', q: 'How are patient records kept?',
+    opts: ['On a computer or tablet system', 'Partly on computer, partly on paper', 'On paper only'], feeds: ['electronic_medical_record_adoption'] },
+
+  // Business
+  { id: 'B1', v: 'business', type: 'photo', q: 'Take a photo of the business sign.', role: 'Evidence that the visit took place.' },
+  { id: 'B2', v: 'business', type: 'choice', q: 'What kind of business is this?', opts: ['Shop or trader', 'Services', 'Workshop or manufacturing', 'Farm business', 'Other'],
+    role: 'Used to weight the business answers so they represent each kind of business.' },
+  { id: 'B3', v: 'business', type: 'count', q: 'How many people work here, including the owner?', role: 'Used to weight the answers by business size.' },
+  { id: 'B4', v: 'business', type: 'multi', q: 'Which of these does the business use?',
+    opts: ['The internet', 'Its own website', 'Social media pages', 'Paid online adverts', 'None of these'], none: 4,
+    feeds: ['businesses_with_internet', 'businesses_with_websites', 'businesses_using_social_media', 'businesses_using_digital_marketing'] },
+  { id: 'B5', v: 'business', type: 'multi', q: 'How does the business sell and get paid?',
+    opts: ['Takes orders online, on WhatsApp or Facebook', 'Accepts mobile money', 'Accepts card payments', 'Cash only'], none: 3,
+    feeds: ['businesses_selling_online', 'businesses_accepting_digital_payments'] },
+  { id: 'B6', v: 'business', type: 'multi', q: 'Which of these tools does the business use?',
+    opts: ['Files or software online, such as Google Drive or online accounting', 'AI tools, such as ChatGPT', 'A computer to study its sales or customers',
+      'Connected devices, such as GPS trackers, smart meters or sensors', 'None of these'], none: 4,
+    feeds: ['businesses_using_cloud_services', 'cloud_adoption', 'businesses_using_ai', 'ai_adoption', 'businesses_using_data_analytics',
+      'digital_analytics_adoption', 'iot_adoption'] },
+  { id: 'B7', v: 'business', type: 'multi', q: 'Which of these security steps does the business take?',
+    opts: ['Written rules on passwords and data', 'A code sent to the phone when logging in, as well as a password', 'None of these'], none: 2,
+    feeds: ['organizations_with_cybersecurity_policies', 'multi_factor_authentication_adoption'] },
+
+  // Shop or agent: prices
+  { id: 'M1', v: 'prices', type: 'choice', q: 'Whose prices are you checking?', opts: ['Orange', 'Lonestar Cell MTN', 'A home internet provider', 'A phone shop'],
+    role: 'Groups the prices by seller.' },
+  { id: 'M2', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest bundle with at least 1 GB of data',
+    help: 'Write the price as shown, with its currency.', feeds: ['cost_of_1gb_mobile_data'], showIf: (a) => a.M1 === 0 || a.M1 === 1 },
+  { id: 'M3', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest monthly bundle with at least 70 minutes, 20 SMS and 500 MB of data',
+    help: "This is ITU's low-use basket. Check that the bundle lasts 30 days.", feeds: ['mobile_basket_price'], showIf: (a) => a.M1 === 0 || a.M1 === 1 },
+  { id: 'M4', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest home internet plan with at least 5 GB a month',
+    feeds: ['broadband_basket_price'], showIf: (a) => a.M1 === 2 },
+  { id: 'M5', v: 'prices', type: 'number', cur: true, na: 'Not sold here', q: 'Price of the cheapest new smartphone on sale',
+    feeds: ['device_affordability'], calc: ['device_affordability_gap'], showIf: (a) => a.M1 === 3 || a.M1 === 0 || a.M1 === 1 },
+  { id: 'M6', v: 'prices', type: 'photo', q: 'Take a photo of the price list or price tags.', role: 'Evidence for the prices.' }
+];
+
+// How NIIS turns answers into each indicator. Field rules are weighted with the sample design.
+FORM.rules = {
+  average_download_speed: 'Average of the download results from every signal check, by county and network.',
+  average_upload_speed: 'Average of the upload results from every signal check, by county and network.',
+  network_latency: 'Average of the latency results from every signal check, in milliseconds.',
+  ict_expenditure_as_pct_of_household_income: 'Spending (H3) ÷ income (H4) for each home, averaged with the sample weights. Homes that preferred not to say are left out.',
+  low_income_access: 'People aged 15+ in the poorest fifth of homes (by H4) who used the internet in the last 3 months (P6 = A) ÷ all people aged 15+ in those homes.',
+  farmers_using_mobile_technology: 'Farming homes (H5 = Yes) answering Yes to H6 ÷ all farming homes.',
+  farmers_using_internet_services: 'Farming homes answering Yes to H7 ÷ all farming homes.',
+  digital_agricultural_extension: 'Farming homes answering Yes to H8 ÷ all farming homes.',
+  digital_market_price_services: 'Farming homes answering Yes to H9 ÷ all farming homes.',
+  farmers_reached_through_digital_agriculture: 'Farming homes answering Yes to H8 or H9, weighted up to a national count.',
+  digital_agricultural_payments: 'Homes paid by mobile money or bank transfer at their last sale (H10 = B or C) ÷ homes that sold produce.',
+  internet_penetration: 'People aged 15+ who used the internet in the last 3 months (P6 = A) ÷ all people aged 15+.',
+  rural_connectivity: 'The same as internet penetration, for homes in rural areas. The tablet knows the area from the assignment.',
+  urban_connectivity: 'The same as internet penetration, for homes in urban areas.',
+  ict_access_by_county: 'The same as internet penetration, for each county.',
+  female_internet_usage: 'Women aged 15+ with P6 = A ÷ all women aged 15+ (P2 = Female).',
+  male_internet_usage: 'Men aged 15+ with P6 = A ÷ all men aged 15+ (P2 = Male).',
+  youth_access: 'People aged 15 to 24 (P3) with P6 = A ÷ all people aged 15 to 24.',
+  digital_disability_inclusion: 'People with a lot of difficulty, or who cannot do an activity at all (P4 = C or D), with P6 = A ÷ all such people.',
+  smartphone_ownership: 'People aged 15+ with their own smartphone (P5 = A) ÷ all people aged 15+.',
+  basic_digital_literacy: 'People aged 15+ who did at least one of P7 A, B or C ÷ all people aged 15+.',
+  intermediate_digital_skills: 'People aged 15+ who did at least one of P7 D, E or F ÷ all people aged 15+.',
+  advanced_digital_skills: 'People aged 15+ who wrote computer code (P7 G) ÷ all people aged 15+.',
+  computer_literacy_rate: 'People aged 15+ who used a computer or laptop (P7 H) ÷ all people aged 15+.',
+  cybersecurity_awareness: 'People aged 15+ who keep at least two of the three safe habits in P8 ÷ all people aged 15+.',
+  digital_financial_literacy: 'People aged 15+ who chose "Refuse and end the call" (P9 = B) ÷ all people aged 15+.',
+  digital_financial_inclusion: 'People aged 15+ with mobile money, a bank app or both (P10 = A, B or C) ÷ all people aged 15+.',
+  digital_payment_adoption: 'People aged 15+ who paid or received money digitally in the last 12 months (P11 = Yes) ÷ all people aged 15+.',
+  digital_id_coverage: 'People aged 15+ with a national ID card (P12 = Yes) ÷ all people aged 15+.',
+  citizens_using_digital_government: 'People aged 15+ who used a government service online in the last 12 months (P13 = Yes) ÷ all people aged 15+.',
+  ict_employment_by_county: 'People working in phones, computers, internet or software (P14 = A or B), weighted up to a count for each county.',
+  ict_employment_by_gender: 'Women\'s share of the people working in ICT (P14 = A or B).',
+  ict_unemployment: 'People looking for ICT work (P14 = D) ÷ everyone working in or looking for ICT work (P14 = A, B or D).',
+  digital_entrepreneurs: 'People running their own ICT business (P14 = B), weighted up to a national count.',
+  freelancers_digital_workers: 'People freelancing online (P15 = A or C), weighted up to a national count.',
+  remote_workers: 'People working remotely for an employer elsewhere (P15 = B or C), weighted up to a national count.',
+  schools_with_computers: 'Schools with at least one learning device (S4 > 0) ÷ schools visited.',
+  school_connectivity: 'Schools with internet of either kind (S5 = A or B) ÷ schools visited.',
+  schools_with_broadband: 'Schools with a fixed line or Wi-Fi box (S5 = A) ÷ schools visited. The speed threshold is for the statistician to set.',
+  student_device_ratio: 'All pupils (S2) ÷ all learning devices (S4) across the schools visited.',
+  teachers_using_digital_learning_tools: 'Teachers who used digital tools (S6) ÷ all teachers (S3).',
+  teachers_with_digital_skills: 'Teachers trained to use computers (S7) ÷ all teachers (S3).',
+  health_facilities_with_computers: 'Facilities with a working computer (F2 = Yes) ÷ facilities visited.',
+  health_facilities_with_internet: 'Facilities with internet for work (F3 = Yes) ÷ facilities visited.',
+  electronic_medical_record_adoption: 'Facilities keeping records on a computer or tablet system (F4 = A) ÷ facilities visited. Partly digital (B) is shown beside it.',
+  businesses_with_internet: 'Businesses that use the internet (B4 A) ÷ businesses visited, weighted by kind and size (B2, B3).',
+  businesses_with_websites: 'Businesses with their own website (B4 B) ÷ businesses visited.',
+  businesses_using_social_media: 'Businesses with social media pages (B4 C) ÷ businesses visited.',
+  businesses_using_digital_marketing: 'Businesses paying for online adverts (B4 D) ÷ businesses visited.',
+  businesses_selling_online: 'Businesses taking orders online (B5 A) ÷ businesses visited.',
+  businesses_accepting_digital_payments: 'Businesses accepting mobile money or cards (B5 B or C) ÷ businesses visited.',
+  businesses_using_cloud_services: 'Businesses keeping files or software online (B6 A) ÷ businesses visited.',
+  cloud_adoption: 'The same answer as businesses using cloud services (B6 A). The catalogue lists both; one question fills both.',
+  businesses_using_ai: 'Businesses using AI tools (B6 B) ÷ businesses visited.',
+  ai_adoption: 'The same answer as businesses using AI (B6 B).',
+  businesses_using_data_analytics: 'Businesses using a computer to study sales or customers (B6 C) ÷ businesses visited.',
+  digital_analytics_adoption: 'The same answer as businesses using data analytics (B6 C).',
+  iot_adoption: 'Businesses using connected devices (B6 D) ÷ businesses visited.',
+  organizations_with_cybersecurity_policies: 'Businesses with written password and data rules (B7 A) ÷ businesses visited.',
+  multi_factor_authentication_adoption: 'Businesses using a phone code as well as a password (B7 B) ÷ businesses visited.',
+  cost_of_1gb_mobile_data: 'The lowest 1 GB price found for each network (M2), converted to US$ at the official rate.',
+  mobile_basket_price: 'The cheapest basket price (M3) × 12 ÷ GNI per capita × 100. GNI per capita is the World Bank\'s published figure.',
+  broadband_basket_price: 'The cheapest home internet price (M4) × 12 ÷ GNI per capita × 100.',
+  device_affordability: 'The cheapest smartphone price (M5) ÷ GNI per capita × 100.',
+
+  // Worked out by NIIS from other results
+  gender_access_gap: 'Male internet usage minus female internet usage, in percentage points.',
+  rural_urban_digital_divide: 'Urban connectivity minus rural connectivity, in percentage points.',
+  population_without_internet_access: 'The LISGIS population × (100 − internet penetration) ÷ 100.',
+  digital_poverty: 'People with no phone of their own (P5 = C) who have not used the internet in the last 12 months (P6 = C or D), as a share of the population. Definition to confirm.',
+  digital_inclusion_rate: 'An index of access, skills and use from the person questions. Method to set.',
+  device_affordability_gap: 'Smartphone price as a share of income in the poorest fifth of homes, minus the same for all homes, in percentage points.',
+  ict_development_score: "An index built from NIIS indicators, in the style of ITU's ICT Development Index. Method to set.",
+  egov_services_index: 'Scored from the government services the ministries report through the portal. Method to set.',
+  cybersecurity_readiness: 'Scored from the incident response, policy and trained-staff figures. Method to set.',
+  data_protection_index: "Scored from Liberia's data protection law and its regulator. Method to set.",
+  data_governance_maturity: 'Scored 0 to 5 against a data governance maturity model. Method to set.'
+};
+
+FORM.computed = ['gender_access_gap', 'rural_urban_digital_divide', 'population_without_internet_access', 'digital_poverty', 'digital_inclusion_rate',
+  'device_affordability_gap', 'ict_development_score', 'egov_services_index', 'cybersecurity_readiness', 'data_protection_index', 'data_governance_maturity'];
+
+if (typeof module !== 'undefined') module.exports = FORM;
+
+const BY = {}; CAT.forEach((r) => { BY[r[0]] = { code: r[0], name: r[1], unit: r[2], domain: r[3], agency: r[4] }; });
+const QS = FORM.questions, QBY = {}; QS.forEach((q) => { QBY[q.id] = q; });
+const VIS = {}; FORM.visits.forEach((v) => { VIS[v.id] = v; });
+const LET = 'ABCDEFGHIJ';
+const TYPE = { choice: 'Pick one', multi: 'Tick all that apply', number: 'Number', numbers: 'Three numbers', count: 'Count', photo: 'Photo', text: 'Short text' };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// routing of the 168 indicators
+const FIELD = new Set(), COMP = new Set(FORM.computed), REFS = {};
+QS.forEach((q) => (q.feeds || []).forEach((c) => { FIELD.add(c); (REFS[c] = REFS[c] || []).push(q.id); }));
+const PORTAL = CAT.filter((r) => !FIELD.has(r[0]) && !COMP.has(r[0])).map((r) => r[0]);
+const feedsOf = (v) => { const s = new Set(); QS.filter((q) => q.v === v).forEach((q) => (q.feeds || []).forEach((c) => s.add(c))); return s; };
+const lead = (a) => /Telecommunications Authority/.test(a) ? 'Liberia Telecommunications Authority (LTA)' : /^Central Bank/.test(a) ? 'Central Bank of Liberia (CBL)'
+  : /^Ministry of Education/.test(a) ? 'Ministry of Education' : /^Ministry of Health/.test(a) ? 'Ministry of Health' : /^Ministry of Agriculture/.test(a) ? 'Ministry of Agriculture'
+  : /^Environmental Protection/.test(a) ? 'Environmental Protection Agency (EPA)' : /^LISGIS/.test(a) ? 'LISGIS' : 'Ministry of Posts and Telecommunications (MoPT)';
+
+// app state. screen: login, menu, start (pick the place), q (a question), end (finish?), saved, records, settings, logout.
+// book holds each enumerator's visits, so the next person to sign in sees only their own.
+const S = { screen: 'login', user: null, visit: null, pos: 0, ans: {}, photos: {}, rec: null, book: {}, online: false, flash: '',
+  set: { size: 'm', theme: 'auto', autosend: true } };
+let nextId = 1, lastScreen = '';
+const recs = () => (S.book[S.user] = S.book[S.user] || []);
+const allRecs = () => Object.values(S.book).flat();
+const hm = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const ic = (n, f) => '<span class="ms' + (f ? ' f' : '') + '" aria-hidden="true">' + n + '</span>';
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const HOST_THEME = document.documentElement.getAttribute('data-theme');
+
+// visits as records: a draft until finished, then waiting to send, then sent
+function load(r) { S.rec = r; S.visit = r.visit; S.ans = r.ans; S.photos = r.photos; S.pos = r.pos; }
+function openNew(v) { const r = { id: nextId++, visit: v, started: new Date(), ans: {}, photos: {}, pos: 0, status: 'draft' }; recs().push(r); load(r); S.screen = 'q'; }
+function tally(r) { const list = seq(); r.total = list.length; r.done = list.filter(answered).length; }
+function fedOf() { const fed = new Set(); seq().forEach((it) => { if (answered(it)) (it.q.feeds || []).forEach((c) => fed.add(c)); }); return fed; }
+function leave(to) {
+  const r = S.rec;
+  if (r && r.status === 'draft') {
+    r.pos = S.pos; tally(r);
+    if (!r.done) recs().splice(recs().indexOf(r), 1);
+    else S.flash = 'Your ' + VIS[r.visit].name.toLowerCase() + ' visit is saved as a draft. Carry on from Records.';
+  }
+  S.rec = null; S.visit = null; S.pos = 0; S.ans = {}; S.photos = {}; S.screen = to;
+}
+function finish() { const r = S.rec; tally(r); r.fed = fedOf().size; r.status = 'ready'; r.doneAt = new Date(); S.screen = 'saved'; send(false); }
+// prototype only: "sending" just waits a moment while the bar says Online
+function send(force) {
+  if (!S.online || (!force && !S.set.autosend)) return;
+  const list = allRecs().filter((r) => r.status === 'ready'); if (!list.length) return;
+  list.forEach((r) => { r.status = 'sending'; }); soft();
+  setTimeout(() => { list.forEach((r) => { if (r.status === 'sending') { r.status = 'sent'; r.sentAt = new Date(); } }); soft(); }, 1200);
+}
+function signIn(id) { S.user = id; S.screen = 'menu'; S.flash = ''; rerender(); }
+function applySet() {
+  const root = document.documentElement;
+  if (S.set.theme !== 'auto') root.setAttribute('data-theme', S.set.theme);
+  else if (HOST_THEME) root.setAttribute('data-theme', HOST_THEME); else root.removeAttribute('data-theme');
+}
+function seq() {
+  const a = S.ans, out = [];
+  QS.filter((q) => q.v === 'sig').forEach((q) => { if (!q.showIf || q.showIf(a)) out.push({ q, p: null }); });
+  const vq = QS.filter((q) => q.v === S.visit);
+  vq.filter((q) => !q.loop).forEach((q) => { if (!q.showIf || q.showIf(a)) out.push({ q, p: null }); });
+  if (S.visit === 'home') { const n = Math.min(a.H2 || 0, 15); for (let p = 0; p < n; p++) vq.filter((q) => q.loop).forEach((q) => out.push({ q, p })); }
+  return out;
+}
+const key = (it) => it.p == null ? it.q.id : it.q.id + '#' + it.p;
+const nameOf = (p) => { const n = (S.ans['P1#' + p] || '').trim(); return n || 'this person'; };
+const qText = (it) => it.q.q.replace(/\{name\}/g, it.p == null ? 'this person' : nameOf(it.p));
+function problem(it) {
+  const q = it.q, v = S.ans[key(it)];
+  if (q.type === 'count' && v != null && q.max) { const m = q.max(S.ans); if (m != null && v > m) return 'This cannot be more than ' + m + ', the answer to ' + (q.id === 'H2' ? 'H1' : 'S3') + '.'; }
+  if (q.type === 'number' && v && !v.na && v.v !== '') { const n = Number(v.v); if (!isFinite(n) || n < 0) return 'Type a number of zero or more.'; if (q.range && (n < q.range[0] || n > q.range[1])) return 'These questions are for people aged ' + q.range[0] + ' or older. Check the age.'; }
+  if (q.type === 'numbers' && v && v.some((x) => x !== '' && !(Number(x) >= 0))) return 'Type each result as a number of zero or more.';
+  return '';
+}
+function answered(it) {
+  const q = it.q, v = S.ans[key(it)];
+  if (q.type === 'choice') return v !== undefined;
+  if (q.type === 'multi') return Array.isArray(v) && v.length > 0;
+  if (q.type === 'number') return !!v && (v.na || v.v !== '');
+  if (q.type === 'numbers') return Array.isArray(v) && v.every((x) => x !== '');
+  if (q.type === 'count') return typeof v === 'number';
+  if (q.type === 'photo') return !!S.photos[key(it)];
+  if (q.type === 'text') return typeof v === 'string' && v.trim() !== '';
+  return false;
+}
+const tick = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#0B2C63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function answerUI(it) {
+  const q = it.q, k = key(it), v = S.ans[k];
+  if (q.type === 'choice' || q.type === 'multi') {
+    const many = q.opts.length > 5 ? ' many' : '';
+    return '<div class="ans' + many + '" role="group" aria-label="Answers">' + q.opts.map((o, i) => {
+      const on = q.type === 'choice' ? v === i : Array.isArray(v) && v.includes(i);
+      return '<button type="button" class="opt" data-act="pick" data-i="' + i + '" aria-pressed="' + on + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(o) + '</span>' + (q.type === 'multi' ? '<span class="tick">' + tick + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  if (q.type === 'number') {
+    const val = v || { v: '', cur: 'L$', na: false };
+    const cur = q.cur ? '<div class="seg" role="group" aria-label="Currency">' + ['L$', 'US$'].map((c) => '<button type="button" data-act="cur" data-c="' + c + '" aria-pressed="' + (val.cur === c) + '">' + c + '</button>').join('') + '</div>' : '';
+    return '<div class="ans"><div class="field">' + cur + '<input id="in-' + k + '" class="big" inputmode="decimal" autocomplete="off" placeholder="0" data-act="num" value="' + esc(val.na ? '' : val.v) + '"' + (val.na ? ' disabled' : '') + ' aria-label="Answer">' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' +
+      (q.na ? '<button type="button" class="chip" data-act="na" aria-pressed="' + !!val.na + '">' + esc(q.na) + '</button>' : '') + '</div>';
+  }
+  if (q.type === 'numbers') {
+    const val = v || ['', '', ''];
+    return '<div class="ans"><div class="trio">' + q.fields.map((f, i) => '<label for="in-' + k + '-' + i + '">' + esc(f[0]) + ' (' + esc(f[1]) + ')<input id="in-' + k + '-' + i + '" class="big" inputmode="decimal" autocomplete="off" placeholder="0" data-act="nums" data-i="' + i + '" value="' + esc(val[i]) + '"></label>').join('') + '</div></div>';
+  }
+  if (q.type === 'count') {
+    return '<div class="ans"><div class="step"><button type="button" data-act="dec" aria-label="One less">−</button><input id="in-' + k + '" inputmode="numeric" autocomplete="off" placeholder="–" data-act="cnt" value="' + (typeof v === 'number' ? v : '') + '" aria-label="Count"><button type="button" data-act="inc" aria-label="One more">+</button></div></div>';
+  }
+  if (q.type === 'photo') {
+    const ph = S.photos[k];
+    if (ph) return '<div class="ans"><div class="shot"><img src="' + ph + '" alt="The photo you took"><button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
+    return '<div class="ans"><label class="drop" for="in-' + k + '"><b>Take a photo</b><span>On the tablet this opens the camera. Here, choose an image file.</span></label><input id="in-' + k + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
+  }
+  if (q.type === 'text') return '<div class="ans"><input id="in-' + k + '" class="big txt" autocomplete="off" placeholder="First name" data-act="text" value="' + esc(v || '') + '" aria-label="Answer"></div>';
+  return '';
+}
+
+function renderBar() {
+  const net = document.getElementById('net'), inside = S.user && S.screen !== 'menu' && S.screen !== 'logout';
+  document.getElementById('bl').innerHTML = inside ? '<button type="button" class="home" data-act="menu">' + ic('home') + 'Menu</button>' : '<b>NIIS Field Form</b>';
+  net.setAttribute('aria-pressed', String(S.online)); document.getElementById('net-t').textContent = S.online ? 'Online' : 'Offline';
+  document.getElementById('dev').dataset.size = S.set.size;
+}
+function counts() {
+  const R = recs();
+  return { d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready' || r.status === 'sending').length, s: R.filter((r) => r.status === 'sent').length };
+}
+function renderScreen() {
+  const el = document.getElementById('screen'), where = document.getElementById('where'), prog = document.getElementById('prog');
+  const flash = () => { const f = S.flash; S.flash = ''; return f ? '<p class="flash">' + esc(f) + '</p>' : ''; };
+  if (S.screen !== 'q' && S.screen !== 'end' && S.screen !== 'saved') prog.style.width = '0';
+  if (S.screen === 'login') {
+    where.textContent = 'Sign in';
+    el.innerHTML = '<div class="signin"><img src="' + SEAL + '" alt="NIIP seal" width="96" height="96"><div class="qk">National ICT Intelligence Program</div><h2>Sign in to start work</h2>' +
+      '<p class="help">Use the enumerator number and the four-digit PIN your supervisor gave you.</p>' +
+      '<form class="lg" id="lg" autocomplete="off" novalidate>' + (S.flash ? flash() : '') +
+      '<label for="lg-id">Enumerator number<input id="lg-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Your number"></label>' +
+      '<label for="lg-pin">PIN<input id="lg-pin" class="pin" inputmode="numeric" autocomplete="off" placeholder="····"></label>' +
+      '<button type="submit" class="btn" id="lg-go" disabled>Sign in</button><div class="or">or</div>' +
+      '<button type="button" class="btn alt" data-act="qr">' + ic('qr_code_scanner') + 'Scan my sign-in code</button></form>' +
+      '<p class="fine">Forgot your PIN? Ask your supervisor. In this prototype any number and any four digits will do; nothing is checked or kept.</p></div>';
+    return;
+  }
+  if (S.screen === 'menu') {
+    const c = counts();
+    where.textContent = 'Menu';
+    el.innerHTML = '<div class="qa">' + flash() + '<div class="qk">' + esc(today()) + '</div><h2 class="q">Signed in as ' + esc(S.user) + '</h2>' +
+      '<div class="stat"><span><b>' + c.d + '</b> ' + (c.d === 1 ? 'draft' : 'drafts') + '</span><span><b>' + c.w + '</b> waiting to send</span><span><b>' + c.s + '</b> sent</span><span>Form version <b>' + FORM_VERSION + '</b></span></div>' +
+      '<button type="button" class="go" data-act="interview"><span class="ic">' + ic('assignment') + '</span><span class="tx"><b>Interview</b><span class="w">Start a new visit and pick the place.</span></span></button>' +
+      '<div class="mtiles">' +
+      '<button type="button" class="mtile" data-act="records"><span class="ic">' + ic('folder_open') + '</span><span class="tx"><b>Records</b><span class="w">' + (c.d + c.w ? [c.d ? plural(c.d, 'draft', 'drafts') : '', c.w ? c.w + ' waiting to send' : ''].filter(Boolean).join(', ') : 'Your visits on this tablet') + '</span></span></button>' +
+      '<button type="button" class="mtile" data-act="settings"><span class="ic">' + ic('settings') + '</span><span class="tx"><b>Settings</b><span class="w">Text size, screen and sending</span></span></button>' +
+      '<button type="button" class="mtile out" data-act="logout"><span class="ic">' + ic('logout') + '</span><span class="tx"><b>Log out</b><span class="w">End your turn on this tablet</span></span></button>' +
+      '</div></div>';
+    return;
+  }
+  if (S.screen === 'records') {
+    const R = recs().slice().reverse(), name = (r) => esc(VIS[r.visit].name);
+    const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready' || r.status === 'sending'), sent = R.filter((r) => r.status === 'sent');
+    const grp = (t, list, row, none) => '<div class="rgrp"><h3>' + t + ' <span>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + none + '</p>') + '</div>';
+    const canSend = S.online && wait.some((r) => r.status === 'ready');
+    where.textContent = 'Records';
+    el.innerHTML = '<div class="qa"><div class="qk">On this tablet</div><h2 class="q">Records</h2><p class="help">Every visit you start stays here until it is sent. You see only your own visits.</p>' +
+      grp('Drafts', drafts, (r) => '<div class="rec"><span class="ic">' + ic('edit') + '</span><span class="tx"><b>' + name(r) + '</b><span>Started ' + hm(r.started) + ' · ' + r.done + ' of ' + r.total + ' questions answered</span></span><button type="button" class="btn" data-act="resume" data-id="' + r.id + '">Carry on</button></div>',
+        'No drafts. A visit you leave before the end waits here.') +
+      grp('Waiting to send', wait, (r) => '<div class="rec ready"><span class="ic">' + ic(r.status === 'sending' ? 'cloud_upload' : 'schedule') + '</span><span class="tx"><b>' + name(r) + '</b><span>Finished ' + hm(r.doneAt) + ' · feeds ' + r.fed + ' indicators</span></span><span class="st">' + (r.status === 'sending' ? 'Sending…' : S.online ? 'Ready' : 'Needs signal') + '</span></div>',
+        'Nothing waiting. A finished visit waits here until the tablet has signal.') +
+      grp('Sent', sent, (r) => '<div class="rec sent"><span class="ic">' + ic('check_circle', true) + '</span><span class="tx"><b>' + name(r) + '</b><span>Sent ' + hm(r.sentAt) + ' · a supervisor checks it next</span></span></div>',
+        'Nothing sent yet.') + '</div>' +
+      '<div class="foot"><span class="note l">' + (S.online ? 'The tablet has signal.' : 'Offline. In this prototype, tap Offline in the top bar to pretend there is signal.') + '</span><button type="button" class="btn" data-act="sendnow"' + (canSend ? '' : ' disabled') + '>Send now</button></div>';
+    return;
+  }
+  if (S.screen === 'settings') {
+    const seg = (k, opts, lab) => '<div class="seg sm" role="group" aria-label="' + lab + '">' + opts.map(([v, t]) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(S.set[k]) === v) + '">' + t + '</button>').join('') + '</div>';
+    const row = (b, s, ctl) => '<div class="srow"><span class="tx"><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + ctl + '</div>';
+    const locked = (b, s) => row(b, s, '<span class="lockd">' + ic('lock') + 'Supervisor</span>');
+    where.textContent = 'Settings';
+    el.innerHTML = '<div class="qa"><div class="qk">This tablet</div><h2 class="q">Settings</h2>' +
+      '<div class="sgrp"><h3>You can change</h3>' +
+      row('Text size', 'For the questions and answers.', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
+      row('Screen', 'Light is easier to read in the sun.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
+      row('Send finished visits by themselves', 'As soon as the tablet has signal.', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')) +
+      row('Language', 'Translations can be added to the form later.', '<span class="val">English</span>') + '</div>' +
+      '<div class="sgrp"><h3>Locked by your supervisor</h3>' +
+      locked('Server', 'Visits go to the NIIS server (ODK Central).') +
+      locked('Form version ' + FORM_VERSION, 'A new version arrives from the server by itself.') +
+      locked('Change a visit after finishing it', 'Off. If something needs fixing, the supervisor sorts it out with you.') +
+      locked('Remove visits once sent', 'On, so a lost tablet holds as few names as possible.') + '</div></div>';
+    return;
+  }
+  if (S.screen === 'logout') {
+    const c = counts(), kept = [c.d === 1 ? 'draft' : c.d ? c.d + ' drafts' : '', c.w === 1 ? (c.d ? '1 visit' : 'visit') + ' waiting to send' : c.w ? c.w + ' visits waiting to send' : ''].filter(Boolean).join(' and ');
+    where.textContent = 'Log out';
+    el.innerHTML = '<div class="qa"><div class="qk">Signed in as ' + esc(S.user) + '</div><h2 class="q">Log out of the field form?</h2><p class="help">' +
+      (kept ? 'Your ' + kept + (c.d + c.w === 1 ? ' stays' : ' stay') + ' on this tablet.' + (c.w ? ' Visits waiting to send still go when there is signal.' : '') : 'You have nothing waiting on this tablet.') +
+      ' The next person to sign in sees only their own visits.</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Stay signed in</button><button type="button" class="btn danger" data-act="signout">Log out</button></div>';
+    return;
+  }
+  if (S.screen === 'start') {
+    where.textContent = 'New visit';
+    el.innerHTML = '<div class="qa"><div class="qk">New visit</div><h2 class="q">Where are you today?</h2><p class="help">Pick the place. The form then asks only the questions for that place.</p><div class="tiles">' +
+      FORM.visits.map((v) => { const nq = QS.filter((q) => q.v === v.id && !q.loop).length, np = QS.filter((q) => q.v === v.id && q.loop).length;
+        return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="w">' + esc(v.note) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong>questions</span><span><strong>' + feedsOf(v.id).size + '</strong>indicators</span></span></button>'; }).join('') +
+      '</div><p class="sub">Every visit starts with a three-question signal check, which feeds 3 more indicators.</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><span class="note">Pick a place to begin</span></div>';
+    return;
+  }
+  if (S.screen === 'end') {
+    const fed = fedOf(), n = seq().length;
+    where.textContent = VIS[S.visit].name; prog.style.width = '100%';
+    el.innerHTML = '<div class="qa"><div class="qk">End of the questions</div><h2 class="q">Finish this visit?</h2><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and you can no longer change it.</p>' +
+      '<p class="sub"><b style="color:var(--ink)">These answers feed ' + fed.size + ' indicators.</b> You never had to choose one.</p><div class="fed">' + [...fed].map((c) => '<span>' + esc(BY[c].name) + '</span>').join('') + '</div></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">Finish visit</button></div>';
+    return;
+  }
+  if (S.screen === 'saved') {
+    const r = S.rec;
+    where.textContent = VIS[r.visit].name; prog.style.width = '100%';
+    el.innerHTML = '<div class="qa"><div class="qk">Visit finished</div><h2 class="q">Saved on this tablet</h2><p class="help">' +
+      (r.status === 'sent' ? 'It is sent. ' : r.status === 'sending' ? 'It is sending now. ' : 'It goes to ODK Central by itself as soon as the tablet has signal. ') +
+      'A supervisor then accepts it, or flags a problem to sort out with you.</p>' +
+      '<p class="sub">You can follow it under Records.</p><p class="sub">In this prototype nothing leaves the page, and everything is gone when you close it.</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><button type="button" class="btn" data-act="restart">Start another visit</button></div>';
+    return;
+  }
+  const list = seq(); if (S.pos >= list.length) S.pos = list.length - 1;
+  const it = list[S.pos], q = it.q, n = Math.min(S.ans.H2 || 0, 15);
+  where.textContent = VIS[S.visit].name; prog.style.width = Math.round(S.pos / list.length * 100) + '%';
+  const part = q.v === 'sig' ? 'Signal check' : q.loop ? 'Each person' : q.part;
+  const right = q.loop ? 'Person ' + (it.p + 1) + ' of ' + n + (it.p != null && (S.ans['P1#' + it.p] || '').trim() && q.id !== 'P1' ? ' · ' + esc(nameOf(it.p)) : '') : '';
+  const pb = problem(it), ok = answered(it) && !pb;
+  el.innerHTML = '<div class="meta"><span>Question ' + (S.pos + 1) + ' of ' + list.length + '</span><span>' + right + '</span></div>' +
+    '<div class="qa"><div class="qk">' + esc(VIS[S.visit].name) + (part ? ' · ' + esc(part) : '') + '</div><h2 class="q" id="qtext">' + esc(qText(it)) + '</h2>' + (q.help ? '<p class="help">' + esc(q.help) + '</p>' : '') +
+    answerUI(it) + '<p class="warn" id="warn" role="alert"' + (pb ? '' : ' hidden') + '>' + esc(pb) + '</p></div>' +
+    '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><span class="note">' + esc(TYPE[q.type]) + '</span><button type="button" class="btn" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>Next</button></div>';
+}
+
+function indRow(c, rule) {
+  const r = BY[c];
+  return '<div class="ind"><b>' + esc(r.name) + '</b><span class="m">' + esc(r.unit) + ' · <code>' + esc(c) + '</code></span>' + (rule ? '<p>' + esc(FORM.rules[c] || '') + '</p>' : '') + '</div>';
+}
+// side notes for the app screens: what each one is on a real tablet running ODK Collect
+const note = (b, p) => '<div class="ind"><b>' + b + '</b><p>' + p + '</p></div>';
+const DECIDE = '<div class="goes"><b>To decide: ODK Collect, or a NIIS Field app.</b> Collect already gives the interview, drafts, sending and locked settings, but no sign-in page and no log out. A small NIIS Field app built around ODK\'s own form engine would give every screen shown here, with the same form inside.</div>';
+const SIDE = {
+  login: () => '<h2>Signing in</h2><p class="role">Each enumerator signs in as themselves. Every visit is saved under their number, so a supervisor knows who asked the questions and can follow up.</p>' +
+    '<div class="lbl">On a tablet with ODK Collect</div>' +
+    note('The sign-in code', 'The data team makes one app user for each enumerator in ODK Central and prints its QR code. The enumerator scans it once, and every visit is then sent under their name.') +
+    note('The PIN', 'Collect has no PIN of its own. The tablet\'s screen lock does this job, or the NIIS Field app if NIIP builds one.') + DECIDE,
+  menu: () => '<h2>The home screen</h2><p class="role">Four buttons, each matching a part of ODK Collect.</p><div class="lbl">On a tablet with ODK Collect</div>' +
+    note('Interview', 'Collect\'s “Start new form”. There is one form; the place is its first question.') +
+    note('Records', 'Collect\'s “Drafts”, “Ready to send” and “Sent” lists.') +
+    note('Settings', 'Collect\'s project settings. The supervisor locks most of them with an admin password.') +
+    note('Log out', 'Not in Collect. The simple rule is one tablet for each enumerator; the NIIS Field app would add a real log out.') + DECIDE,
+  records: () => '<h2>Records on the tablet</h2><p class="role">A visit is saved from its first answer, so a flat battery or a closed app loses nothing.</p>' +
+    note('Draft', 'Started but not finished. The enumerator can carry on at any time, even days later.') +
+    note('Waiting to send', 'Finished and locked. It goes by itself when the tablet has signal, and keeps trying until it does.') +
+    note('Sent', 'In ODK Central. A supervisor accepts it, or flags a problem to sort out with the enumerator.') +
+    '<div class="goes vault"><b>Home visits hold names.</b> We suggest Collect removes each visit from the tablet once it is sent, so a lost tablet holds as few names as possible.</div>',
+  settings: () => '<h2>Settings</h2><p class="role">The enumerator changes only what affects their own screen: text size, light or dark, and whether visits send by themselves.</p>' +
+    note('Locked with an admin password', 'Collect hides everything else behind the supervisor\'s admin password: the server, the form, and whether a finished visit can be opened again. An enumerator cannot send visits to another server or delete them.') +
+    note('Form version', FORM_VERSION + '. Raised every time the form changes; ODK Central refuses an upload with the same version.'),
+  logout: () => '<h2>Logging out</h2><p class="role">Visits stay on the tablet and still send when there is signal. The next person to sign in sees only their own.</p>' +
+    note('On a tablet with ODK Collect', 'Collect has no log out. A tablet can hold one Collect project for each enumerator, but anyone holding it can switch between them, so the simple rule is one tablet for each enumerator.') + DECIDE,
+};
+function renderSide() {
+  const el = document.getElementById('side');
+  if (SIDE[S.screen]) { el.innerHTML = SIDE[S.screen](); return; }
+  if (S.screen === 'start' || S.screen === 'end' || S.screen === 'saved') {
+    el.innerHTML = '<h2>One form, no indicator to pick</h2><p class="role">Each question is written once, in plain words. When an answer arrives, NIIS adds it to every indicator that question feeds, with the sample weights.</p>' +
+      split('') + '<div class="legend"><div><i class="s-f"></i><span><b>' + FIELD.size + ' from this form.</b> Homes, schools, health facilities, businesses, shops and the signal check.</span></div>' +
+      '<div><i class="s-p"></i><span><b>' + PORTAL.length + ' through the portal.</b> Operators, ministries and other institutions. Their focal points submit figures from their own portal accounts.</span></div>' +
+      '<div><i class="s-c"></i><span><b>' + COMP.size + ' worked out by NIIS</b> from the other results, such as the gender gap and the indexes.</span></div></div>' +
+      '<button type="button" class="link" data-act="tab" data-v="coverage">See where each of the 168 comes from</button>' +
+      '<div class="goes vault"><b>Home answers go to the Field Vault first.</b> Names and GPS are removed there, and NIIS Core receives county results only.</div>';
+    return;
+  }
+  const it = seq()[S.pos], q = it.q, f = q.feeds || [], c = q.calc || [], ch = q.checks || [];
+  let h = '<h2>How NIIS reads this answer</h2><div class="tags"><span class="tag code">' + q.id + '</span><span class="tag">' + esc(TYPE[q.type]) + '</span>' + (q.loop ? '<span class="tag">Repeats for each person</span>' : '') + '</div>';
+  if (f.length) h += '<div class="lbl">Counts toward ' + f.length + (f.length === 1 ? ' indicator' : ' indicators') + '</div>' + f.map((x) => indRow(x, true)).join('');
+  if (c.length) h += '<div class="lbl">NIIS then works out</div>' + c.map((x) => indRow(x, true)).join('');
+  if (ch.length) h += '<div class="lbl">Checks against the portal figures</div>' + ch.map((x) => indRow(x, false)).join('');
+  if (q.role) h += '<p class="role">' + esc(q.role) + '</p>';
+  h += q.v === 'home' ? '<div class="goes vault"><b>Field Vault first.</b> Names and GPS are removed there; NIIS Core receives county results only.</div>'
+    : '<div class="goes"><b>ODK Central, then NIIS Core</b> once a supervisor accepts the visit.</div>';
+  el.innerHTML = h;
+}
+function split(cls) {
+  const t = CAT.length, w = (n) => (n / t * 100).toFixed(2) + '%';
+  const lab = (n, s) => cls ? n + '<em>' + s + '</em>' : n;
+  return '<div class="split ' + cls + '" role="img" aria-label="' + FIELD.size + ' from the field form, ' + PORTAL.length + ' through the portal, ' + COMP.size + ' worked out by NIIS"><span class="s-f" style="width:' + w(FIELD.size) + '">' + lab(FIELD.size, 'field form') + '</span><span class="s-p" style="width:' + w(PORTAL.length) + '">' + lab(PORTAL.length, 'portal') + '</span><span class="s-c" style="width:' + w(COMP.size) + '">' + lab(COMP.size, 'NIIS') + '</span></div>';
+}
+
+// coverage view
+function renderCoverage() {
+  const fq = (document.getElementById('find') || {}).value || '';
+  const m = (c) => { if (!fq) return true; const s = fq.toLowerCase(); return BY[c].name.toLowerCase().includes(s) || c.includes(s) || BY[c].unit.toLowerCase().includes(s); };
+  const row = (c, extra) => '<div class="row"><b>' + esc(BY[c].name) + '</b><span class="m">' + esc(BY[c].unit) + ' · <code>' + esc(c) + '</code></span>' + extra + '</div>';
+  const grp = (title, codes, extra) => { const k = codes.filter(m); return k.length ? '<div class="grp"><h4>' + esc(title) + ' · ' + k.length + '</h4><div class="rows">' + k.map((c) => row(c, extra(c))).join('') + '</div></div>' : ''; };
+  let shown = 0; const count = (h) => { shown += (h.match(/class="row"/g) || []).length; return h; };
+  const order = [['sig', 'Signal check, at every visit'], ['home', 'Home and each person'], ['school', 'School'], ['health', 'Health facility'], ['business', 'Business'], ['prices', 'Shop or agent']];
+  const fieldH = order.map(([v, t]) => count(grp(t, [...feedsOf(v)], (c) => '<span class="refs">' + REFS[c].map((r) => '<span>' + r + '</span>').join('') + '</span>'))).join('');
+  const ag = {}; PORTAL.forEach((c) => { const l = lead(BY[c].agency); (ag[l] = ag[l] || []).push(c); });
+  const portalH = Object.keys(ag).sort((a, b) => ag[b].length - ag[a].length).map((l) => count(grp(l, ag[l], (c) => lead(BY[c].agency) !== BY[c].agency ? '<p>' + esc(BY[c].agency) + '</p>' : ''))).join('');
+  const compH = count(grp('Worked out from other results', FORM.computed, (c) => '<p>' + esc(FORM.rules[c]) + '</p>'));
+  const box = document.getElementById('cov-body');
+  box.innerHTML = (fieldH ? '<div class="route"><div class="rh"><span class="n">' + FIELD.size + '</span><h3>From the field form</h3><p>Enumerators ask the questions; the codes under each indicator are the questions that feed it.</p></div>' + fieldH + '</div>' : '') +
+    (portalH ? '<div class="route"><div class="rh"><span class="n">' + PORTAL.length + '</span><h3>Through the portal</h3><p>Focal points at each institution create a portal account and submit these figures from it, with the institution\'s sign-off. Grouped by the agency the catalogue names.</p></div>' + portalH + '</div>' : '') +
+    (compH ? '<div class="route"><div class="rh"><span class="n">' + COMP.size + '</span><h3>Worked out by NIIS</h3><p>No question and no submission: NIIS calculates these from the other results.</p></div>' + compH + '</div>' : '') +
+    (shown ? '' : '<p class="empty">No indicator matches “' + esc(fq) + '”.</p>');
+}
+function buildCoverage() {
+  document.getElementById('v-coverage').innerHTML = '<div class="cov-head"><div><h2>All 168 indicators</h2><p>Where each one comes from. The field form covers ' + FIELD.size + ', focal points send ' + PORTAL.length + ' through the portal, and NIIS works out the last ' + COMP.size + '.</p></div>' +
+    '<input id="find" class="search" type="search" placeholder="Find an indicator" aria-label="Find an indicator" autocomplete="off"></div>' + split('bigsplit') + '<div id="cov-body"></div>' +
+    '<p class="draft">Draft for the statistician to confirm: the question wording, which questions feed which indicator, and every rule. Index methods are not set yet. On the tablet the form is built as an XLSForm and runs in ODK Collect.</p>';
+  document.getElementById('find').addEventListener('input', renderCoverage);
+  renderCoverage();
+}
+
+// events
+let timer = null;
+function rerender() {
+  renderBar(); renderScreen(); renderSide();
+  if (S.screen !== lastScreen) { lastScreen = S.screen; const d = document.getElementById('dev'); if (window.innerWidth < 920 && d.getBoundingClientRect().top < 0) d.scrollIntoView({ block: 'start' }); }
+}
+// refresh after a background change (sending) without rebuilding a question someone may be typing into
+function soft() { renderBar(); if (S.screen !== 'q' && S.screen !== 'login') renderScreen(); }
+function go(d) { clearTimeout(timer); const list = seq(); const np = S.pos + d; if (np < 0) leave('start'); else if (np >= list.length) S.screen = 'end'; else S.pos = np; rerender(); const h = document.getElementById('qtext'); if (h && window.innerWidth < 920) h.scrollIntoView({ block: 'nearest' }); }
+function refreshNext() { const it = seq()[S.pos]; const pb = problem(it), w = document.getElementById('warn'), n = document.getElementById('next'); if (w) { w.textContent = pb; w.hidden = !pb; } if (n) n.disabled = !(answered(it) && !pb); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
+  if (act === 'tab') { location.hash = b.dataset.v; return; }
+  if (act === 'net') { S.online = !S.online; soft(); send(false); return; }
+  if (act === 'qr') { signIn('Sample enumerator'); return; }
+  if (act === 'menu') { clearTimeout(timer); leave('menu'); rerender(); return; }
+  if (act === 'interview') { S.screen = 'start'; rerender(); return; }
+  if (act === 'records' || act === 'settings' || act === 'logout') { S.screen = act; rerender(); return; }
+  if (act === 'signout') { S.user = null; S.screen = 'login'; S.flash = 'You are logged out. Your visits are still on this tablet.'; rerender(); return; }
+  if (act === 'resume') { const r = recs().find((x) => String(x.id) === b.dataset.id); if (r) { load(r); S.screen = 'q'; rerender(); } return; }
+  if (act === 'sendnow') { send(true); return; }
+  if (act === 'set') { const k = b.dataset.k; S.set[k] = k === 'autosend' ? b.dataset.v === 'true' : b.dataset.v; applySet(); rerender(); if (k === 'autosend') send(false); return; }
+  if (act === 'visit') { openNew(b.dataset.v); rerender(); return; }
+  if (act === 'finish') { finish(); rerender(); return; }
+  if (act === 'restart') { leave('start'); rerender(); return; }
+  if (act === 'back') { if (S.screen === 'end') { S.screen = 'q'; S.pos = seq().length - 1; rerender(); } else go(-1); return; }
+  if (act === 'next') { go(1); return; }
+  if (S.screen !== 'q') return;
+  const it = seq()[S.pos]; if (!it) return; const k = key(it), q = it.q;
+  if (act === 'pick') {
+    const i = +b.dataset.i;
+    if (q.type === 'choice') { S.ans[k] = i; rerender(); clearTimeout(timer); timer = setTimeout(() => go(1), 280); return; }
+    let v = Array.isArray(S.ans[k]) ? S.ans[k].slice() : [];
+    if (v.includes(i)) v = v.filter((x) => x !== i); else if (i === q.none) v = [i]; else v = v.filter((x) => x !== q.none).concat(i);
+    S.ans[k] = v; rerender(); return;
+  }
+  if (act === 'cur') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.cur = b.dataset.c; S.ans[k] = v; rerender(); return; }
+  if (act === 'na') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.na = !v.na; S.ans[k] = v; rerender(); return; }
+  if (act === 'inc' || act === 'dec') { const v = typeof S.ans[k] === 'number' ? S.ans[k] : 0; S.ans[k] = Math.max(0, v + (act === 'inc' ? 1 : -1)); rerender(); return; }
+  if (act === 'retake') { delete S.photos[k]; rerender(); return; }
+});
+const loginOk = () => { const i = document.getElementById('lg-id'), p = document.getElementById('lg-pin'); return !!i && !!p && i.value.trim().length >= 2 && /^\d{4}$/.test(p.value); };
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'lg') return; e.preventDefault();
+  if (loginOk()) signIn(document.getElementById('lg-id').value.trim().toUpperCase());
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'lg-id' || t.id === 'lg-pin') {
+    if (t.id === 'lg-pin') { const d = t.value.replace(/\D/g, '').slice(0, 4); if (d !== t.value) t.value = d; }
+    document.getElementById('lg-go').disabled = !loginOk(); return;
+  }
+  const act = t.dataset && t.dataset.act; if (!act || S.screen !== 'q') return;
+  const it = seq()[S.pos], k = key(it);
+  if (act === 'num') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.v = t.value.replace(/[^0-9.]/g, ''); if (t.value !== v.v) t.value = v.v; S.ans[k] = v; }
+  if (act === 'nums') { const v = Array.isArray(S.ans[k]) ? S.ans[k] : ['', '', '']; v[+t.dataset.i] = t.value.replace(/[^0-9.]/g, ''); if (t.value !== v[+t.dataset.i]) t.value = v[+t.dataset.i]; S.ans[k] = v; }
+  if (act === 'cnt') { const d = t.value.replace(/[^0-9]/g, ''); if (t.value !== d) t.value = d; if (d === '') delete S.ans[k]; else S.ans[k] = +d; }
+  if (act === 'text') S.ans[k] = t.value;
+  refreshNext();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t.dataset || t.dataset.act !== 'photo' || !t.files || !t.files[0]) return;
+  const it = seq()[S.pos]; S.photos[key(it)] = URL.createObjectURL(t.files[0]); rerender();
+});
+document.addEventListener('keydown', (e) => {
+  if (S.screen !== 'q' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const it = seq()[S.pos]; if (!it || (it.q.type !== 'choice' && it.q.type !== 'multi')) return;
+  const i = LET.indexOf(e.key.toUpperCase()); if (i >= 0 && i < it.q.opts.length) { const b = document.querySelector('.opt[data-i="' + i + '"]'); if (b) b.click(); }
+  if (e.key === 'Enter') { const n = document.getElementById('next'); if (n && !n.disabled) n.click(); }
+});
+function route() {
+  const cov = location.hash === '#coverage';
+  document.getElementById('v-interview').hidden = cov; document.getElementById('v-coverage').hidden = !cov;
+  document.getElementById('tab-interview').setAttribute('aria-selected', String(!cov)); document.getElementById('tab-coverage').setAttribute('aria-selected', String(cov));
+}
+window.addEventListener('hashchange', route);
+buildCoverage(); rerender(); route();
+</script>

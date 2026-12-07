@@ -1,0 +1,684 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NIIS Field Interview Form</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,500,0..1,0&icon_names=assignment,check_circle,cloud_upload,edit,folder_open,home,lock,logout,qr_code_scanner,schedule,settings&display=block">
+<style>
+/* Layout: a tablet-sized interview screen on the left, "how NIIS reads this answer" beside it; a second view maps all 168 indicators. */
+:root{
+  --bg:#EDF1F7; --surface:#FFFFFF; --surface2:#F4F6FA; --ink:#13213F; --muted:#56647F; --line:#D3DBE8;
+  --navy:#0B2C63; --bar:#0B2C63; --blue:#3A5FA0; --blue-ink:#2C4F8F; --blue-soft:#E2E9F5; --red:#C81E2A; --red-soft:#FBE8EA;
+  --sel:#0B2C63; --sel-ink:#FFFFFF; --warn:#A3141F; --seg-f:#0B2C63; --seg-f-ink:#FFFFFF; --seg-p:#3A5FA0; --seg-p-ink:#FFFFFF; --seg-c:#D9E2F2; --seg-c-ink:#2C4F8F; --danger:#C81E2A; --danger-ink:#FFFFFF; --shadow:0 1px 2px rgba(11,44,99,.06),0 12px 32px rgba(11,44,99,.08);
+  --display:'Big Shoulders','Arial Narrow',sans-serif; --body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:ui-monospace,'Cascadia Mono','Consolas',monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#08122A; --surface:#0F1C38; --surface2:#132446; --ink:#E8EEF9; --muted:#9FB1CF; --line:#263B64;
+  --navy:#C9D8F4; --bar:#0B2C63; --blue:#7EA2E4; --blue-ink:#A9C2F0; --blue-soft:#1A2D55; --red:#EE6B74; --red-soft:#3B1822;
+  --sel:#3A5FA0; --sel-ink:#FFFFFF; --warn:#F48A92; --seg-f:#7EA2E4; --seg-f-ink:#08122A; --seg-p:#2D4E8C; --seg-p-ink:#FFFFFF; --seg-c:#1A2D55; --seg-c-ink:#A9C2F0; --danger:#EE6B74; --danger-ink:#08122A; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08122A; --surface:#0F1C38; --surface2:#132446; --ink:#E8EEF9; --muted:#9FB1CF; --line:#263B64;
+  --navy:#C9D8F4; --bar:#0B2C63; --blue:#7EA2E4; --blue-ink:#A9C2F0; --blue-soft:#1A2D55; --red:#EE6B74; --red-soft:#3B1822;
+  --sel:#3A5FA0; --sel-ink:#FFFFFF; --warn:#F48A92; --seg-f:#7EA2E4; --seg-f-ink:#08122A; --seg-p:#2D4E8C; --seg-p-ink:#FFFFFF; --seg-c:#1A2D55; --seg-c-ink:#A9C2F0; --danger:#EE6B74; --danger-ink:#08122A; --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35); color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+code{overflow-wrap:anywhere}
+.row,.ind,.legend span{overflow-wrap:anywhere}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+
+/* page header */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 32px;margin-bottom:24px}
+.kick{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--red)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(38px,6vw,56px);line-height:.95;text-transform:uppercase;color:var(--navy);margin:8px 0 0;text-wrap:balance}
+h1 .mk{background:#C81E2A;color:#fff;padding:2px 10px 0;display:inline-block}
+.lead{color:var(--muted);max-width:60ch;margin:12px 0 0;font-size:16.5px}
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:9px 18px;font-weight:600;font-size:15px;color:var(--muted);white-space:nowrap}
+.tabs button[aria-selected="true"]{background:var(--sel);color:var(--sel-ink)}
+
+/* interview layout */
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+@media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}}
+.dev{background:var(--surface);border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow);min-width:0}
+.bar{background:var(--bar);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-size:14px}
+.bar b{font-weight:700}
+.bar .where{opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.off{display:inline-flex;align-items:center;gap:7px;border:1.5px solid rgba(255,255,255,.5);border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600;white-space:nowrap;background:transparent;color:#fff;flex:none}
+.off i{width:8px;height:8px;border-radius:50%;border:1.5px solid #fff;display:block}
+.off[aria-pressed="true"]{background:rgba(255,255,255,.16);border-color:#fff}
+.off[aria-pressed="true"] i{background:#fff}
+.bl{display:flex;align-items:center;min-width:0;flex:none}
+.home{display:inline-flex;align-items:center;gap:4px;border:0;background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 12px 4px 7px;font-size:13.5px;font-weight:700}
+.home:hover{background:rgba(255,255,255,.24)}
+.home .ms{font-size:19px}
+.ms{font-family:'Material Symbols Rounded';font-weight:500;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;white-space:nowrap;direction:ltr;display:inline-block;width:1em;height:1em;overflow:hidden;flex:none;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'opsz' 24;user-select:none}
+.ms.f{font-variation-settings:'FILL' 1,'opsz' 24}
+.dev[data-size="l"]{--k:1.12}
+.dev[data-size="xl"]{--k:1.25}
+.lg input.pin{-webkit-text-security:disc}
+.prog{height:4px;background:var(--blue-soft)}
+.prog i{display:block;height:100%;background:var(--blue);transition:width .25s ease}
+.meta{display:flex;justify-content:space-between;gap:12px;padding:14px 28px 0;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qa{padding:16px 28px 28px;min-height:470px}
+@media (max-width:560px){.qa{padding:14px 18px 22px;min-height:0}.meta{padding:12px 18px 0}}
+.qk{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-ink)}
+.q{font-size:calc(clamp(22px,2.6vw,27px) * var(--k,1));line-height:1.25;font-weight:700;margin:8px 0 0;text-wrap:balance;color:var(--ink)}
+.help{color:var(--muted);margin:8px 0 0;font-size:calc(15.5px * var(--k,1));max-width:60ch}
+.ans{margin-top:22px;display:grid;gap:10px}
+.ans.many{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.opt{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:13px 16px;font-size:calc(16.5px * var(--k,1));line-height:1.3;transition:background .12s,border-color .12s}
+.opt:hover{border-color:var(--blue)}
+.opt .l{flex:none;width:30px;height:30px;border-radius:50%;background:var(--blue-soft);color:var(--blue-ink);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.opt .t{flex:1;min-width:0}
+.opt .tick{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center}
+.opt[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.opt[aria-pressed="true"] .l{background:rgba(255,255,255,.18);color:#fff}
+.opt[aria-pressed="true"] .tick{border-color:#fff;background:#fff}
+.opt[aria-pressed="true"] .tick svg{display:block}
+.opt .tick svg{display:none}
+.field{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+.big{flex:1;min-width:0;font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;border:2px solid var(--line);border-radius:12px;padding:10px 16px;background:var(--surface);width:100%}
+.big:focus{border-color:var(--blue);outline:none}
+.txt{font-size:22px;font-weight:500}
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{border:0;background:var(--surface);padding:0 16px;font-weight:700;font-size:16px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--sel);color:var(--sel-ink)}
+.unit{align-self:center;color:var(--muted);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14.5px;font-weight:600;color:var(--muted);justify-self:start}
+.chip[aria-pressed="true"]{background:var(--sel);border-color:var(--sel);color:var(--sel-ink)}
+.step{display:flex;align-items:center;gap:12px}
+.step button{width:64px;height:64px;border-radius:14px;border:2px solid var(--line);background:var(--surface2);font-size:30px;font-weight:600;line-height:1;flex:none}
+.step input{width:150px;text-align:center;font-family:var(--display);font-weight:800;font-size:46px;border:2px solid var(--line);border-radius:14px;padding:4px 8px;background:var(--surface);font-variant-numeric:tabular-nums}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.trio label{display:grid;gap:6px;font-size:14px;font-weight:600;color:var(--muted)}
+.trio input{font-size:26px;padding:8px 12px}
+@media (max-width:520px){.trio{grid-template-columns:minmax(0,1fr)}}
+.drop{display:grid;place-items:center;gap:6px;text-align:center;border:2px dashed var(--line);border-radius:14px;padding:34px 16px;background:var(--surface2);cursor:pointer}
+.drop:hover{border-color:var(--blue)}
+.drop b{font-size:18px}
+.drop span{color:var(--muted);font-size:14px}
+.shot{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.shot img{max-height:200px;border-radius:12px;border:1px solid var(--line)}
+.warn{color:var(--warn);font-weight:600;font-size:14.5px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding:14px 20px;background:var(--surface2)}
+.btn{border:0;border-radius:12px;padding:12px 22px;font-weight:700;font-size:16px;background:var(--sel);color:var(--sel-ink);white-space:nowrap}
+.btn[disabled]{opacity:.38;cursor:not-allowed}
+.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.foot .note{font-size:13px;color:var(--muted);text-align:center}
+.foot .note.l{text-align:left}
+
+/* start and end screens */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:22px}
+.tile{display:flex;flex-direction:column;gap:4px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:16px 18px}
+.tile:hover{border-color:var(--blue)}
+.tile b{font-size:19px;color:var(--ink)}
+.tile .w{color:var(--muted);font-size:14.5px}
+.tile .c{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)}
+.tile .c strong{font-family:var(--display);font-weight:800;font-size:22px;color:var(--blue-ink);margin-right:4px;line-height:1}
+.sub{color:var(--muted);font-size:14.5px;margin:18px 0 0}
+.fed{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.fed span{background:var(--blue-soft);color:var(--blue-ink);border-radius:999px;padding:4px 11px;font-size:13.5px;font-weight:600}
+.btn.danger{background:var(--danger);color:var(--danger-ink)}
+.btn.alt{background:var(--blue-soft);color:var(--blue-ink);display:inline-flex;align-items:center;justify-content:center;gap:9px}
+.flash{margin:0 0 16px;background:var(--blue-soft);color:var(--blue-ink);border-radius:12px;padding:10px 14px;font-size:14.5px;font-weight:600}
+
+/* sign in */
+.signin{display:grid;justify-items:center;align-content:start;text-align:center;padding:34px 28px 30px;min-height:470px}
+.signin img{width:96px;height:96px;display:block}
+.signin .qk{margin-top:18px}
+.signin h2{font-family:var(--display);font-weight:800;font-size:clamp(34px,4.6vw,46px);line-height:.95;text-transform:uppercase;color:var(--navy);margin:6px 0 0;text-wrap:balance}
+.signin .help{margin:10px auto 0}
+.lg{display:grid;gap:14px;width:min(360px,100%);margin-top:24px;text-align:left}
+.lg label{display:grid;gap:6px;font-size:14px;font-weight:700;color:var(--muted)}
+.lg input{font-size:20px;font-weight:600;border:2px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--surface);width:100%}
+.lg input:focus{border-color:var(--blue);outline:none}
+.lg input.pin{font-family:var(--mono);letter-spacing:.6em;font-size:24px;padding-block:9px}
+.lg .btn{width:100%;padding:14px}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.fine{font-size:13.5px;color:var(--muted);margin:18px 0 0;max-width:46ch}
+
+/* home menu */
+.hello{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px}
+.hello .q{margin:6px 0 0}
+.stat{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:8px;font-size:14px;color:var(--muted)}
+.stat b{color:var(--ink);font-weight:700}
+.go{display:flex;align-items:center;gap:18px;width:100%;margin-top:22px;text-align:left;border:0;border-radius:16px;background:var(--sel);color:var(--sel-ink);padding:22px}
+.go:hover{filter:brightness(1.08)}
+.go .ic{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.go .ic .ms{font-size:32px}
+.go .tx{display:grid;gap:2px;min-width:0}
+.go b{font-family:var(--display);font-weight:800;font-size:38px;line-height:1;text-transform:uppercase}
+.go .w{font-size:15px;opacity:.88}
+.mtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.mtile{display:flex;flex-direction:column;align-items:flex-start;gap:12px;text-align:left;border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:16px;min-width:0}
+.mtile:hover{border-color:var(--blue)}
+.mtile .ic{width:44px;height:44px;border-radius:50%;background:var(--blue-soft);color:var(--blue-ink);display:grid;place-items:center;flex:none}
+.mtile .tx{display:grid;gap:2px;min-width:0}
+.mtile b{font-size:18px;color:var(--ink)}
+.mtile .w{font-size:13.5px;color:var(--muted);line-height:1.35}
+.mtile.out .ic{background:var(--red-soft);color:var(--red)}
+@media (max-width:560px){.mtiles{grid-template-columns:minmax(0,1fr);gap:8px}.mtile{flex-direction:row;align-items:center;gap:14px;padding:12px 14px}.go{padding:18px;gap:14px}.go b{font-size:32px}.go .ic{width:50px;height:50px}}
+
+/* records */
+.rgrp{margin-top:22px}
+.rgrp h3{display:flex;align-items:baseline;gap:10px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-ink);margin:0 0 6px}
+.rgrp h3 span{font-family:var(--display);font-size:22px;letter-spacing:0;color:var(--navy);line-height:1}
+.rec{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.rec .ic{width:38px;height:38px;border-radius:50%;background:var(--surface2);color:var(--muted);display:grid;place-items:center;flex:none}
+.rec .ic .ms{font-size:20px}
+.rec.ready .ic{background:var(--blue-soft);color:var(--blue-ink)}
+.rec.sent .ic{background:var(--sel);color:var(--sel-ink)}
+.rec .tx{flex:1;min-width:0;display:grid}
+.rec .tx b{font-size:16.5px;color:var(--ink)}
+.rec .tx span{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rec .btn{padding:9px 16px;font-size:14.5px;flex:none}
+.rec .st{font-size:13px;font-weight:700;color:var(--muted);flex:none;text-align:right}
+.none{color:var(--muted);font-size:14.5px;padding:11px 0;border-top:1px solid var(--line);margin:0}
+
+/* settings */
+.sgrp{margin-top:22px}
+.sgrp h3{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-ink);margin:0 0 6px}
+.srow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:13px 0;border-top:1px solid var(--line)}
+.srow .tx{display:grid;min-width:0;flex:1 1 200px}
+.srow .tx b{font-size:16px;color:var(--ink)}
+.srow .tx span{font-size:13.5px;color:var(--muted)}
+.srow .val{font-weight:700;font-size:15px;color:var(--ink);text-align:right}
+.seg.sm button{padding:8px 14px;font-size:14.5px}
+.lockd{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.lockd .ms{font-size:18px}
+
+/* side panel */
+.side{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 22px 18px;min-width:0;position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+@media (max-width:920px){.side{position:static}}
+.side h2{font-family:var(--display);font-weight:800;font-size:26px;line-height:1;text-transform:uppercase;color:var(--navy);margin:0}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.tag{font-size:12.5px;font-weight:700;border-radius:6px;padding:3px 8px;background:var(--surface2);border:1px solid var(--line);color:var(--muted)}
+.tag.code{font-family:var(--mono);color:var(--ink)}
+.lbl{font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:20px 0 4px}
+.ind{padding:11px 0;border-top:1px solid var(--line)}
+.ind:first-of-type{border-top:0}
+.ind b{display:block;font-size:15.5px;font-weight:700;color:var(--ink)}
+.ind .m{font-size:12.5px;color:var(--muted)}
+.ind .m code{font-family:var(--mono);font-size:12px}
+.ind p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.45}
+.role{font-size:15px;color:var(--ink);margin:14px 0 0}
+.goes{margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--surface2);font-size:14px;color:var(--muted)}
+.goes b{color:var(--ink)}
+.goes.vault{background:var(--red-soft)}
+.goes.vault b{color:var(--red)}
+.split{display:flex;height:34px;border-radius:9px;overflow:hidden;margin-top:16px;font-family:var(--display);font-weight:800;font-size:19px}
+.split span{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.s-f{background:var(--seg-f);color:var(--seg-f-ink)}
+.s-p{background:var(--seg-p);color:var(--seg-p-ink)}
+.s-c{background:var(--seg-c);color:var(--seg-c-ink)}
+.legend{display:grid;gap:10px;margin-top:14px}
+.legend div{display:grid;grid-template-columns:14px minmax(0,1fr);gap:10px;align-items:start;font-size:14.5px;color:var(--muted)}
+.legend i{width:14px;height:14px;border-radius:4px;margin-top:4px}
+.legend b{color:var(--ink)}
+.link{background:none;border:0;padding:0;color:var(--blue-ink);font-weight:700;text-decoration:underline;text-underline-offset:3px;margin-top:16px}
+
+/* coverage view */
+.cov-head{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;justify-content:space-between}
+.cov-head h2{font-family:var(--display);font-weight:800;font-size:40px;line-height:1;text-transform:uppercase;color:var(--navy);margin:0}
+.cov-head p{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.search{width:min(320px,100%);border:1.5px solid var(--line);background:var(--surface);border-radius:12px;padding:11px 14px;font-size:15.5px}
+.bigsplit{height:56px;font-size:28px;margin-top:22px;border-radius:12px}
+.bigsplit span{padding:0 16px;gap:10px}
+.bigsplit em{font-family:var(--body);font-style:normal;font-weight:600;font-size:14px;opacity:.9}
+.route{margin-top:34px}
+.rh{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px}
+.rh .n{font-family:var(--display);font-weight:800;font-size:44px;line-height:.9;color:var(--navy)}
+.rh h3{font-size:21px;margin:0;color:var(--ink)}
+.rh p{flex-basis:100%;margin:2px 0 0;color:var(--muted);font-size:15px;max-width:80ch}
+.grp{margin-top:18px}
+.grp h4{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--blue-ink);margin:0 0 6px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));column-gap:28px}
+.row{padding:10px 0;border-top:1px solid var(--line);min-width:0}
+.row b{display:block;font-size:15px;font-weight:600}
+.row .m{font-size:12.5px;color:var(--muted)}
+.row .m code{font-family:var(--mono);font-size:12px}
+.row .refs{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.row .refs span{font-family:var(--mono);font-size:11.5px;font-weight:700;background:var(--blue-soft);color:var(--blue-ink);border-radius:5px;padding:1px 6px}
+.row p{margin:4px 0 0;font-size:13.5px;color:var(--muted);line-height:1.4}
+.empty{color:var(--muted);margin-top:18px}
+.draft{margin-top:36px;font-size:14px;color:var(--muted);max-width:80ch}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="kick">NIIP · NIIS · Draft for discussion</div>
+      <h1>Field <span class="mk">Interview</span> Form</h1>
+      <p class="lead">Enumerators ask plain questions and never pick an indicator. Every answer is tagged when the form is designed, so NIIS knows which indicators it feeds. Institutions send their figures through their focal points' portal accounts.</p>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button role="tab" id="tab-interview" data-act="tab" data-v="interview">Interview</button>
+      <button role="tab" id="tab-coverage" data-act="tab" data-v="coverage">All 168 indicators</button>
+    </nav>
+  </header>
+
+  <section id="v-interview" class="grid">
+    <div class="dev" id="dev" aria-label="Tablet screen">
+      <div class="bar"><span class="bl" id="bl"><b>NIIS Field Form</b></span><span class="where" id="where">Sign in</span><button type="button" class="off" id="net" data-act="net" aria-pressed="false" title="Prototype only: tap to pretend the tablet has signal"><i></i><span id="net-t">Offline</span></button></div>
+      <div class="prog"><i id="prog" style="width:0"></i></div>
+      <div id="screen"></div>
+    </div>
+    <aside class="side" id="side" aria-live="polite"></aside>
+  </section>
+
+  <section id="v-coverage" hidden></section>
+</div>
+
+<script>
+const SEAL = '__SEAL__', FORM_VERSION = '__VERSION__';
+const CAT = __CAT__;
+__DATA__
+const BY = {}; CAT.forEach((r) => { BY[r[0]] = { code: r[0], name: r[1], unit: r[2], domain: r[3], agency: r[4] }; });
+const QS = FORM.questions, QBY = {}; QS.forEach((q) => { QBY[q.id] = q; });
+const VIS = {}; FORM.visits.forEach((v) => { VIS[v.id] = v; });
+const LET = 'ABCDEFGHIJ';
+const TYPE = { choice: 'Pick one', multi: 'Tick all that apply', number: 'Number', numbers: 'Three numbers', count: 'Count', photo: 'Photo', text: 'Short text' };
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// routing of the 168 indicators
+const FIELD = new Set(), COMP = new Set(FORM.computed), REFS = {};
+QS.forEach((q) => (q.feeds || []).forEach((c) => { FIELD.add(c); (REFS[c] = REFS[c] || []).push(q.id); }));
+const PORTAL = CAT.filter((r) => !FIELD.has(r[0]) && !COMP.has(r[0])).map((r) => r[0]);
+const feedsOf = (v) => { const s = new Set(); QS.filter((q) => q.v === v).forEach((q) => (q.feeds || []).forEach((c) => s.add(c))); return s; };
+const lead = (a) => /Telecommunications Authority/.test(a) ? 'Liberia Telecommunications Authority (LTA)' : /^Central Bank/.test(a) ? 'Central Bank of Liberia (CBL)'
+  : /^Ministry of Education/.test(a) ? 'Ministry of Education' : /^Ministry of Health/.test(a) ? 'Ministry of Health' : /^Ministry of Agriculture/.test(a) ? 'Ministry of Agriculture'
+  : /^Environmental Protection/.test(a) ? 'Environmental Protection Agency (EPA)' : /^LISGIS/.test(a) ? 'LISGIS' : 'Ministry of Posts and Telecommunications (MoPT)';
+
+// app state. screen: login, menu, start (pick the place), q (a question), end (finish?), saved, records, settings, logout.
+// book holds each enumerator's visits, so the next person to sign in sees only their own.
+const S = { screen: 'login', user: null, visit: null, pos: 0, ans: {}, photos: {}, rec: null, book: {}, online: false, flash: '',
+  set: { size: 'm', theme: 'auto', autosend: true } };
+let nextId = 1, lastScreen = '';
+const recs = () => (S.book[S.user] = S.book[S.user] || []);
+const allRecs = () => Object.values(S.book).flat();
+const hm = (d) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const today = () => new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const ic = (n, f) => '<span class="ms' + (f ? ' f' : '') + '" aria-hidden="true">' + n + '</span>';
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+const HOST_THEME = document.documentElement.getAttribute('data-theme');
+
+// visits as records: a draft until finished, then waiting to send, then sent
+function load(r) { S.rec = r; S.visit = r.visit; S.ans = r.ans; S.photos = r.photos; S.pos = r.pos; }
+function openNew(v) { const r = { id: nextId++, visit: v, started: new Date(), ans: {}, photos: {}, pos: 0, status: 'draft' }; recs().push(r); load(r); S.screen = 'q'; }
+function tally(r) { const list = seq(); r.total = list.length; r.done = list.filter(answered).length; }
+function fedOf() { const fed = new Set(); seq().forEach((it) => { if (answered(it)) (it.q.feeds || []).forEach((c) => fed.add(c)); }); return fed; }
+function leave(to) {
+  const r = S.rec;
+  if (r && r.status === 'draft') {
+    r.pos = S.pos; tally(r);
+    if (!r.done) recs().splice(recs().indexOf(r), 1);
+    else S.flash = 'Your ' + VIS[r.visit].name.toLowerCase() + ' visit is saved as a draft. Carry on from Records.';
+  }
+  S.rec = null; S.visit = null; S.pos = 0; S.ans = {}; S.photos = {}; S.screen = to;
+}
+function finish() { const r = S.rec; tally(r); r.fed = fedOf().size; r.status = 'ready'; r.doneAt = new Date(); S.screen = 'saved'; send(false); }
+// prototype only: "sending" just waits a moment while the bar says Online
+function send(force) {
+  if (!S.online || (!force && !S.set.autosend)) return;
+  const list = allRecs().filter((r) => r.status === 'ready'); if (!list.length) return;
+  list.forEach((r) => { r.status = 'sending'; }); soft();
+  setTimeout(() => { list.forEach((r) => { if (r.status === 'sending') { r.status = 'sent'; r.sentAt = new Date(); } }); soft(); }, 1200);
+}
+function signIn(id) { S.user = id; S.screen = 'menu'; S.flash = ''; rerender(); }
+function applySet() {
+  const root = document.documentElement;
+  if (S.set.theme !== 'auto') root.setAttribute('data-theme', S.set.theme);
+  else if (HOST_THEME) root.setAttribute('data-theme', HOST_THEME); else root.removeAttribute('data-theme');
+}
+function seq() {
+  const a = S.ans, out = [];
+  QS.filter((q) => q.v === 'sig').forEach((q) => { if (!q.showIf || q.showIf(a)) out.push({ q, p: null }); });
+  const vq = QS.filter((q) => q.v === S.visit);
+  vq.filter((q) => !q.loop).forEach((q) => { if (!q.showIf || q.showIf(a)) out.push({ q, p: null }); });
+  if (S.visit === 'home') { const n = Math.min(a.H2 || 0, 15); for (let p = 0; p < n; p++) vq.filter((q) => q.loop).forEach((q) => out.push({ q, p })); }
+  return out;
+}
+const key = (it) => it.p == null ? it.q.id : it.q.id + '#' + it.p;
+const nameOf = (p) => { const n = (S.ans['P1#' + p] || '').trim(); return n || 'this person'; };
+const qText = (it) => it.q.q.replace(/\{name\}/g, it.p == null ? 'this person' : nameOf(it.p));
+function problem(it) {
+  const q = it.q, v = S.ans[key(it)];
+  if (q.type === 'count' && v != null && q.max) { const m = q.max(S.ans); if (m != null && v > m) return 'This cannot be more than ' + m + ', the answer to ' + (q.id === 'H2' ? 'H1' : 'S3') + '.'; }
+  if (q.type === 'number' && v && !v.na && v.v !== '') { const n = Number(v.v); if (!isFinite(n) || n < 0) return 'Type a number of zero or more.'; if (q.range && (n < q.range[0] || n > q.range[1])) return 'These questions are for people aged ' + q.range[0] + ' or older. Check the age.'; }
+  if (q.type === 'numbers' && v && v.some((x) => x !== '' && !(Number(x) >= 0))) return 'Type each result as a number of zero or more.';
+  return '';
+}
+function answered(it) {
+  const q = it.q, v = S.ans[key(it)];
+  if (q.type === 'choice') return v !== undefined;
+  if (q.type === 'multi') return Array.isArray(v) && v.length > 0;
+  if (q.type === 'number') return !!v && (v.na || v.v !== '');
+  if (q.type === 'numbers') return Array.isArray(v) && v.every((x) => x !== '');
+  if (q.type === 'count') return typeof v === 'number';
+  if (q.type === 'photo') return !!S.photos[key(it)];
+  if (q.type === 'text') return typeof v === 'string' && v.trim() !== '';
+  return false;
+}
+const tick = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#0B2C63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function answerUI(it) {
+  const q = it.q, k = key(it), v = S.ans[k];
+  if (q.type === 'choice' || q.type === 'multi') {
+    const many = q.opts.length > 5 ? ' many' : '';
+    return '<div class="ans' + many + '" role="group" aria-label="Answers">' + q.opts.map((o, i) => {
+      const on = q.type === 'choice' ? v === i : Array.isArray(v) && v.includes(i);
+      return '<button type="button" class="opt" data-act="pick" data-i="' + i + '" aria-pressed="' + on + '"><span class="l">' + LET[i] + '</span><span class="t">' + esc(o) + '</span>' + (q.type === 'multi' ? '<span class="tick">' + tick + '</span>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  if (q.type === 'number') {
+    const val = v || { v: '', cur: 'L$', na: false };
+    const cur = q.cur ? '<div class="seg" role="group" aria-label="Currency">' + ['L$', 'US$'].map((c) => '<button type="button" data-act="cur" data-c="' + c + '" aria-pressed="' + (val.cur === c) + '">' + c + '</button>').join('') + '</div>' : '';
+    return '<div class="ans"><div class="field">' + cur + '<input id="in-' + k + '" class="big" inputmode="decimal" autocomplete="off" placeholder="0" data-act="num" value="' + esc(val.na ? '' : val.v) + '"' + (val.na ? ' disabled' : '') + ' aria-label="Answer">' + (q.unit ? '<span class="unit">' + esc(q.unit) + '</span>' : '') + '</div>' +
+      (q.na ? '<button type="button" class="chip" data-act="na" aria-pressed="' + !!val.na + '">' + esc(q.na) + '</button>' : '') + '</div>';
+  }
+  if (q.type === 'numbers') {
+    const val = v || ['', '', ''];
+    return '<div class="ans"><div class="trio">' + q.fields.map((f, i) => '<label for="in-' + k + '-' + i + '">' + esc(f[0]) + ' (' + esc(f[1]) + ')<input id="in-' + k + '-' + i + '" class="big" inputmode="decimal" autocomplete="off" placeholder="0" data-act="nums" data-i="' + i + '" value="' + esc(val[i]) + '"></label>').join('') + '</div></div>';
+  }
+  if (q.type === 'count') {
+    return '<div class="ans"><div class="step"><button type="button" data-act="dec" aria-label="One less">−</button><input id="in-' + k + '" inputmode="numeric" autocomplete="off" placeholder="–" data-act="cnt" value="' + (typeof v === 'number' ? v : '') + '" aria-label="Count"><button type="button" data-act="inc" aria-label="One more">+</button></div></div>';
+  }
+  if (q.type === 'photo') {
+    const ph = S.photos[k];
+    if (ph) return '<div class="ans"><div class="shot"><img src="' + ph + '" alt="The photo you took"><button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
+    return '<div class="ans"><label class="drop" for="in-' + k + '"><b>Take a photo</b><span>On the tablet this opens the camera. Here, choose an image file.</span></label><input id="in-' + k + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
+  }
+  if (q.type === 'text') return '<div class="ans"><input id="in-' + k + '" class="big txt" autocomplete="off" placeholder="First name" data-act="text" value="' + esc(v || '') + '" aria-label="Answer"></div>';
+  return '';
+}
+
+function renderBar() {
+  const net = document.getElementById('net'), inside = S.user && S.screen !== 'menu' && S.screen !== 'logout';
+  document.getElementById('bl').innerHTML = inside ? '<button type="button" class="home" data-act="menu">' + ic('home') + 'Menu</button>' : '<b>NIIS Field Form</b>';
+  net.setAttribute('aria-pressed', String(S.online)); document.getElementById('net-t').textContent = S.online ? 'Online' : 'Offline';
+  document.getElementById('dev').dataset.size = S.set.size;
+}
+function counts() {
+  const R = recs();
+  return { d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready' || r.status === 'sending').length, s: R.filter((r) => r.status === 'sent').length };
+}
+function renderScreen() {
+  const el = document.getElementById('screen'), where = document.getElementById('where'), prog = document.getElementById('prog');
+  const flash = () => { const f = S.flash; S.flash = ''; return f ? '<p class="flash">' + esc(f) + '</p>' : ''; };
+  if (S.screen !== 'q' && S.screen !== 'end' && S.screen !== 'saved') prog.style.width = '0';
+  if (S.screen === 'login') {
+    where.textContent = 'Sign in';
+    el.innerHTML = '<div class="signin"><img src="' + SEAL + '" alt="NIIP seal" width="96" height="96"><div class="qk">National ICT Intelligence Program</div><h2>Sign in to start work</h2>' +
+      '<p class="help">Use the enumerator number and the four-digit PIN your supervisor gave you.</p>' +
+      '<form class="lg" id="lg" autocomplete="off" novalidate>' + (S.flash ? flash() : '') +
+      '<label for="lg-id">Enumerator number<input id="lg-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Your number"></label>' +
+      '<label for="lg-pin">PIN<input id="lg-pin" class="pin" inputmode="numeric" autocomplete="off" placeholder="····"></label>' +
+      '<button type="submit" class="btn" id="lg-go" disabled>Sign in</button><div class="or">or</div>' +
+      '<button type="button" class="btn alt" data-act="qr">' + ic('qr_code_scanner') + 'Scan my sign-in code</button></form>' +
+      '<p class="fine">Forgot your PIN? Ask your supervisor. In this prototype any number and any four digits will do; nothing is checked or kept.</p></div>';
+    return;
+  }
+  if (S.screen === 'menu') {
+    const c = counts();
+    where.textContent = 'Menu';
+    el.innerHTML = '<div class="qa">' + flash() + '<div class="qk">' + esc(today()) + '</div><h2 class="q">Signed in as ' + esc(S.user) + '</h2>' +
+      '<div class="stat"><span><b>' + c.d + '</b> ' + (c.d === 1 ? 'draft' : 'drafts') + '</span><span><b>' + c.w + '</b> waiting to send</span><span><b>' + c.s + '</b> sent</span><span>Form version <b>' + FORM_VERSION + '</b></span></div>' +
+      '<button type="button" class="go" data-act="interview"><span class="ic">' + ic('assignment') + '</span><span class="tx"><b>Interview</b><span class="w">Start a new visit and pick the place.</span></span></button>' +
+      '<div class="mtiles">' +
+      '<button type="button" class="mtile" data-act="records"><span class="ic">' + ic('folder_open') + '</span><span class="tx"><b>Records</b><span class="w">' + (c.d + c.w ? [c.d ? plural(c.d, 'draft', 'drafts') : '', c.w ? c.w + ' waiting to send' : ''].filter(Boolean).join(', ') : 'Your visits on this tablet') + '</span></span></button>' +
+      '<button type="button" class="mtile" data-act="settings"><span class="ic">' + ic('settings') + '</span><span class="tx"><b>Settings</b><span class="w">Text size, screen and sending</span></span></button>' +
+      '<button type="button" class="mtile out" data-act="logout"><span class="ic">' + ic('logout') + '</span><span class="tx"><b>Log out</b><span class="w">End your turn on this tablet</span></span></button>' +
+      '</div></div>';
+    return;
+  }
+  if (S.screen === 'records') {
+    const R = recs().slice().reverse(), name = (r) => esc(VIS[r.visit].name);
+    const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready' || r.status === 'sending'), sent = R.filter((r) => r.status === 'sent');
+    const grp = (t, list, row, none) => '<div class="rgrp"><h3>' + t + ' <span>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + none + '</p>') + '</div>';
+    const canSend = S.online && wait.some((r) => r.status === 'ready');
+    where.textContent = 'Records';
+    el.innerHTML = '<div class="qa"><div class="qk">On this tablet</div><h2 class="q">Records</h2><p class="help">Every visit you start stays here until it is sent. You see only your own visits.</p>' +
+      grp('Drafts', drafts, (r) => '<div class="rec"><span class="ic">' + ic('edit') + '</span><span class="tx"><b>' + name(r) + '</b><span>Started ' + hm(r.started) + ' · ' + r.done + ' of ' + r.total + ' questions answered</span></span><button type="button" class="btn" data-act="resume" data-id="' + r.id + '">Carry on</button></div>',
+        'No drafts. A visit you leave before the end waits here.') +
+      grp('Waiting to send', wait, (r) => '<div class="rec ready"><span class="ic">' + ic(r.status === 'sending' ? 'cloud_upload' : 'schedule') + '</span><span class="tx"><b>' + name(r) + '</b><span>Finished ' + hm(r.doneAt) + ' · feeds ' + r.fed + ' indicators</span></span><span class="st">' + (r.status === 'sending' ? 'Sending…' : S.online ? 'Ready' : 'Needs signal') + '</span></div>',
+        'Nothing waiting. A finished visit waits here until the tablet has signal.') +
+      grp('Sent', sent, (r) => '<div class="rec sent"><span class="ic">' + ic('check_circle', true) + '</span><span class="tx"><b>' + name(r) + '</b><span>Sent ' + hm(r.sentAt) + ' · a supervisor checks it next</span></span></div>',
+        'Nothing sent yet.') + '</div>' +
+      '<div class="foot"><span class="note l">' + (S.online ? 'The tablet has signal.' : 'Offline. In this prototype, tap Offline in the top bar to pretend there is signal.') + '</span><button type="button" class="btn" data-act="sendnow"' + (canSend ? '' : ' disabled') + '>Send now</button></div>';
+    return;
+  }
+  if (S.screen === 'settings') {
+    const seg = (k, opts, lab) => '<div class="seg sm" role="group" aria-label="' + lab + '">' + opts.map(([v, t]) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(S.set[k]) === v) + '">' + t + '</button>').join('') + '</div>';
+    const row = (b, s, ctl) => '<div class="srow"><span class="tx"><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + ctl + '</div>';
+    const locked = (b, s) => row(b, s, '<span class="lockd">' + ic('lock') + 'Supervisor</span>');
+    where.textContent = 'Settings';
+    el.innerHTML = '<div class="qa"><div class="qk">This tablet</div><h2 class="q">Settings</h2>' +
+      '<div class="sgrp"><h3>You can change</h3>' +
+      row('Text size', 'For the questions and answers.', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
+      row('Screen', 'Light is easier to read in the sun.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
+      row('Send finished visits by themselves', 'As soon as the tablet has signal.', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')) +
+      row('Language', 'Translations can be added to the form later.', '<span class="val">English</span>') + '</div>' +
+      '<div class="sgrp"><h3>Locked by your supervisor</h3>' +
+      locked('Server', 'Visits go to the NIIS server (ODK Central).') +
+      locked('Form version ' + FORM_VERSION, 'A new version arrives from the server by itself.') +
+      locked('Change a visit after finishing it', 'Off. If something needs fixing, the supervisor sorts it out with you.') +
+      locked('Remove visits once sent', 'On, so a lost tablet holds as few names as possible.') + '</div></div>';
+    return;
+  }
+  if (S.screen === 'logout') {
+    const c = counts(), kept = [c.d === 1 ? 'draft' : c.d ? c.d + ' drafts' : '', c.w === 1 ? (c.d ? '1 visit' : 'visit') + ' waiting to send' : c.w ? c.w + ' visits waiting to send' : ''].filter(Boolean).join(' and ');
+    where.textContent = 'Log out';
+    el.innerHTML = '<div class="qa"><div class="qk">Signed in as ' + esc(S.user) + '</div><h2 class="q">Log out of the field form?</h2><p class="help">' +
+      (kept ? 'Your ' + kept + (c.d + c.w === 1 ? ' stays' : ' stay') + ' on this tablet.' + (c.w ? ' Visits waiting to send still go when there is signal.' : '') : 'You have nothing waiting on this tablet.') +
+      ' The next person to sign in sees only their own visits.</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Stay signed in</button><button type="button" class="btn danger" data-act="signout">Log out</button></div>';
+    return;
+  }
+  if (S.screen === 'start') {
+    where.textContent = 'New visit';
+    el.innerHTML = '<div class="qa"><div class="qk">New visit</div><h2 class="q">Where are you today?</h2><p class="help">Pick the place. The form then asks only the questions for that place.</p><div class="tiles">' +
+      FORM.visits.map((v) => { const nq = QS.filter((q) => q.v === v.id && !q.loop).length, np = QS.filter((q) => q.v === v.id && q.loop).length;
+        return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="w">' + esc(v.note) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong>questions</span><span><strong>' + feedsOf(v.id).size + '</strong>indicators</span></span></button>'; }).join('') +
+      '</div><p class="sub">Every visit starts with a three-question signal check, which feeds 3 more indicators.</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><span class="note">Pick a place to begin</span></div>';
+    return;
+  }
+  if (S.screen === 'end') {
+    const fed = fedOf(), n = seq().length;
+    where.textContent = VIS[S.visit].name; prog.style.width = '100%';
+    el.innerHTML = '<div class="qa"><div class="qk">End of the questions</div><h2 class="q">Finish this visit?</h2><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and you can no longer change it.</p>' +
+      '<p class="sub"><b style="color:var(--ink)">These answers feed ' + fed.size + ' indicators.</b> You never had to choose one.</p><div class="fed">' + [...fed].map((c) => '<span>' + esc(BY[c].name) + '</span>').join('') + '</div></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">Finish visit</button></div>';
+    return;
+  }
+  if (S.screen === 'saved') {
+    const r = S.rec;
+    where.textContent = VIS[r.visit].name; prog.style.width = '100%';
+    el.innerHTML = '<div class="qa"><div class="qk">Visit finished</div><h2 class="q">Saved on this tablet</h2><p class="help">' +
+      (r.status === 'sent' ? 'It is sent. ' : r.status === 'sending' ? 'It is sending now. ' : 'It goes to ODK Central by itself as soon as the tablet has signal. ') +
+      'A supervisor then accepts it, or flags a problem to sort out with you.</p>' +
+      '<p class="sub">You can follow it under Records.</p><p class="sub">In this prototype nothing leaves the page, and everything is gone when you close it.</p></div>' +
+      '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><button type="button" class="btn" data-act="restart">Start another visit</button></div>';
+    return;
+  }
+  const list = seq(); if (S.pos >= list.length) S.pos = list.length - 1;
+  const it = list[S.pos], q = it.q, n = Math.min(S.ans.H2 || 0, 15);
+  where.textContent = VIS[S.visit].name; prog.style.width = Math.round(S.pos / list.length * 100) + '%';
+  const part = q.v === 'sig' ? 'Signal check' : q.loop ? 'Each person' : q.part;
+  const right = q.loop ? 'Person ' + (it.p + 1) + ' of ' + n + (it.p != null && (S.ans['P1#' + it.p] || '').trim() && q.id !== 'P1' ? ' · ' + esc(nameOf(it.p)) : '') : '';
+  const pb = problem(it), ok = answered(it) && !pb;
+  el.innerHTML = '<div class="meta"><span>Question ' + (S.pos + 1) + ' of ' + list.length + '</span><span>' + right + '</span></div>' +
+    '<div class="qa"><div class="qk">' + esc(VIS[S.visit].name) + (part ? ' · ' + esc(part) : '') + '</div><h2 class="q" id="qtext">' + esc(qText(it)) + '</h2>' + (q.help ? '<p class="help">' + esc(q.help) + '</p>' : '') +
+    answerUI(it) + '<p class="warn" id="warn" role="alert"' + (pb ? '' : ' hidden') + '>' + esc(pb) + '</p></div>' +
+    '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><span class="note">' + esc(TYPE[q.type]) + '</span><button type="button" class="btn" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>Next</button></div>';
+}
+
+function indRow(c, rule) {
+  const r = BY[c];
+  return '<div class="ind"><b>' + esc(r.name) + '</b><span class="m">' + esc(r.unit) + ' · <code>' + esc(c) + '</code></span>' + (rule ? '<p>' + esc(FORM.rules[c] || '') + '</p>' : '') + '</div>';
+}
+// side notes for the app screens: what each one is on a real tablet running ODK Collect
+const note = (b, p) => '<div class="ind"><b>' + b + '</b><p>' + p + '</p></div>';
+const DECIDE = '<div class="goes"><b>To decide: ODK Collect, or a NIIS Field app.</b> Collect already gives the interview, drafts, sending and locked settings, but no sign-in page and no log out. A small NIIS Field app built around ODK\'s own form engine would give every screen shown here, with the same form inside.</div>';
+const SIDE = {
+  login: () => '<h2>Signing in</h2><p class="role">Each enumerator signs in as themselves. Every visit is saved under their number, so a supervisor knows who asked the questions and can follow up.</p>' +
+    '<div class="lbl">On a tablet with ODK Collect</div>' +
+    note('The sign-in code', 'The data team makes one app user for each enumerator in ODK Central and prints its QR code. The enumerator scans it once, and every visit is then sent under their name.') +
+    note('The PIN', 'Collect has no PIN of its own. The tablet\'s screen lock does this job, or the NIIS Field app if NIIP builds one.') + DECIDE,
+  menu: () => '<h2>The home screen</h2><p class="role">Four buttons, each matching a part of ODK Collect.</p><div class="lbl">On a tablet with ODK Collect</div>' +
+    note('Interview', 'Collect\'s “Start new form”. There is one form; the place is its first question.') +
+    note('Records', 'Collect\'s “Drafts”, “Ready to send” and “Sent” lists.') +
+    note('Settings', 'Collect\'s project settings. The supervisor locks most of them with an admin password.') +
+    note('Log out', 'Not in Collect. The simple rule is one tablet for each enumerator; the NIIS Field app would add a real log out.') + DECIDE,
+  records: () => '<h2>Records on the tablet</h2><p class="role">A visit is saved from its first answer, so a flat battery or a closed app loses nothing.</p>' +
+    note('Draft', 'Started but not finished. The enumerator can carry on at any time, even days later.') +
+    note('Waiting to send', 'Finished and locked. It goes by itself when the tablet has signal, and keeps trying until it does.') +
+    note('Sent', 'In ODK Central. A supervisor accepts it, or flags a problem to sort out with the enumerator.') +
+    '<div class="goes vault"><b>Home visits hold names.</b> We suggest Collect removes each visit from the tablet once it is sent, so a lost tablet holds as few names as possible.</div>',
+  settings: () => '<h2>Settings</h2><p class="role">The enumerator changes only what affects their own screen: text size, light or dark, and whether visits send by themselves.</p>' +
+    note('Locked with an admin password', 'Collect hides everything else behind the supervisor\'s admin password: the server, the form, and whether a finished visit can be opened again. An enumerator cannot send visits to another server or delete them.') +
+    note('Form version', FORM_VERSION + '. Raised every time the form changes; ODK Central refuses an upload with the same version.'),
+  logout: () => '<h2>Logging out</h2><p class="role">Visits stay on the tablet and still send when there is signal. The next person to sign in sees only their own.</p>' +
+    note('On a tablet with ODK Collect', 'Collect has no log out. A tablet can hold one Collect project for each enumerator, but anyone holding it can switch between them, so the simple rule is one tablet for each enumerator.') + DECIDE,
+};
+function renderSide() {
+  const el = document.getElementById('side');
+  if (SIDE[S.screen]) { el.innerHTML = SIDE[S.screen](); return; }
+  if (S.screen === 'start' || S.screen === 'end' || S.screen === 'saved') {
+    el.innerHTML = '<h2>One form, no indicator to pick</h2><p class="role">Each question is written once, in plain words. When an answer arrives, NIIS adds it to every indicator that question feeds, with the sample weights.</p>' +
+      split('') + '<div class="legend"><div><i class="s-f"></i><span><b>' + FIELD.size + ' from this form.</b> Homes, schools, health facilities, businesses, shops and the signal check.</span></div>' +
+      '<div><i class="s-p"></i><span><b>' + PORTAL.length + ' through the portal.</b> Operators, ministries and other institutions. Their focal points submit figures from their own portal accounts.</span></div>' +
+      '<div><i class="s-c"></i><span><b>' + COMP.size + ' worked out by NIIS</b> from the other results, such as the gender gap and the indexes.</span></div></div>' +
+      '<button type="button" class="link" data-act="tab" data-v="coverage">See where each of the 168 comes from</button>' +
+      '<div class="goes vault"><b>Home answers go to the Field Vault first.</b> Names and GPS are removed there, and NIIS Core receives county results only.</div>';
+    return;
+  }
+  const it = seq()[S.pos], q = it.q, f = q.feeds || [], c = q.calc || [], ch = q.checks || [];
+  let h = '<h2>How NIIS reads this answer</h2><div class="tags"><span class="tag code">' + q.id + '</span><span class="tag">' + esc(TYPE[q.type]) + '</span>' + (q.loop ? '<span class="tag">Repeats for each person</span>' : '') + '</div>';
+  if (f.length) h += '<div class="lbl">Counts toward ' + f.length + (f.length === 1 ? ' indicator' : ' indicators') + '</div>' + f.map((x) => indRow(x, true)).join('');
+  if (c.length) h += '<div class="lbl">NIIS then works out</div>' + c.map((x) => indRow(x, true)).join('');
+  if (ch.length) h += '<div class="lbl">Checks against the portal figures</div>' + ch.map((x) => indRow(x, false)).join('');
+  if (q.role) h += '<p class="role">' + esc(q.role) + '</p>';
+  h += q.v === 'home' ? '<div class="goes vault"><b>Field Vault first.</b> Names and GPS are removed there; NIIS Core receives county results only.</div>'
+    : '<div class="goes"><b>ODK Central, then NIIS Core</b> once a supervisor accepts the visit.</div>';
+  el.innerHTML = h;
+}
+function split(cls) {
+  const t = CAT.length, w = (n) => (n / t * 100).toFixed(2) + '%';
+  const lab = (n, s) => cls ? n + '<em>' + s + '</em>' : n;
+  return '<div class="split ' + cls + '" role="img" aria-label="' + FIELD.size + ' from the field form, ' + PORTAL.length + ' through the portal, ' + COMP.size + ' worked out by NIIS"><span class="s-f" style="width:' + w(FIELD.size) + '">' + lab(FIELD.size, 'field form') + '</span><span class="s-p" style="width:' + w(PORTAL.length) + '">' + lab(PORTAL.length, 'portal') + '</span><span class="s-c" style="width:' + w(COMP.size) + '">' + lab(COMP.size, 'NIIS') + '</span></div>';
+}
+
+// coverage view
+function renderCoverage() {
+  const fq = (document.getElementById('find') || {}).value || '';
+  const m = (c) => { if (!fq) return true; const s = fq.toLowerCase(); return BY[c].name.toLowerCase().includes(s) || c.includes(s) || BY[c].unit.toLowerCase().includes(s); };
+  const row = (c, extra) => '<div class="row"><b>' + esc(BY[c].name) + '</b><span class="m">' + esc(BY[c].unit) + ' · <code>' + esc(c) + '</code></span>' + extra + '</div>';
+  const grp = (title, codes, extra) => { const k = codes.filter(m); return k.length ? '<div class="grp"><h4>' + esc(title) + ' · ' + k.length + '</h4><div class="rows">' + k.map((c) => row(c, extra(c))).join('') + '</div></div>' : ''; };
+  let shown = 0; const count = (h) => { shown += (h.match(/class="row"/g) || []).length; return h; };
+  const order = [['sig', 'Signal check, at every visit'], ['home', 'Home and each person'], ['school', 'School'], ['health', 'Health facility'], ['business', 'Business'], ['prices', 'Shop or agent']];
+  const fieldH = order.map(([v, t]) => count(grp(t, [...feedsOf(v)], (c) => '<span class="refs">' + REFS[c].map((r) => '<span>' + r + '</span>').join('') + '</span>'))).join('');
+  const ag = {}; PORTAL.forEach((c) => { const l = lead(BY[c].agency); (ag[l] = ag[l] || []).push(c); });
+  const portalH = Object.keys(ag).sort((a, b) => ag[b].length - ag[a].length).map((l) => count(grp(l, ag[l], (c) => lead(BY[c].agency) !== BY[c].agency ? '<p>' + esc(BY[c].agency) + '</p>' : ''))).join('');
+  const compH = count(grp('Worked out from other results', FORM.computed, (c) => '<p>' + esc(FORM.rules[c]) + '</p>'));
+  const box = document.getElementById('cov-body');
+  box.innerHTML = (fieldH ? '<div class="route"><div class="rh"><span class="n">' + FIELD.size + '</span><h3>From the field form</h3><p>Enumerators ask the questions; the codes under each indicator are the questions that feed it.</p></div>' + fieldH + '</div>' : '') +
+    (portalH ? '<div class="route"><div class="rh"><span class="n">' + PORTAL.length + '</span><h3>Through the portal</h3><p>Focal points at each institution create a portal account and submit these figures from it, with the institution\'s sign-off. Grouped by the agency the catalogue names.</p></div>' + portalH + '</div>' : '') +
+    (compH ? '<div class="route"><div class="rh"><span class="n">' + COMP.size + '</span><h3>Worked out by NIIS</h3><p>No question and no submission: NIIS calculates these from the other results.</p></div>' + compH + '</div>' : '') +
+    (shown ? '' : '<p class="empty">No indicator matches “' + esc(fq) + '”.</p>');
+}
+function buildCoverage() {
+  document.getElementById('v-coverage').innerHTML = '<div class="cov-head"><div><h2>All 168 indicators</h2><p>Where each one comes from. The field form covers ' + FIELD.size + ', focal points send ' + PORTAL.length + ' through the portal, and NIIS works out the last ' + COMP.size + '.</p></div>' +
+    '<input id="find" class="search" type="search" placeholder="Find an indicator" aria-label="Find an indicator" autocomplete="off"></div>' + split('bigsplit') + '<div id="cov-body"></div>' +
+    '<p class="draft">Draft for the statistician to confirm: the question wording, which questions feed which indicator, and every rule. Index methods are not set yet. On the tablet the form is built as an XLSForm and runs in ODK Collect.</p>';
+  document.getElementById('find').addEventListener('input', renderCoverage);
+  renderCoverage();
+}
+
+// events
+let timer = null;
+function rerender() {
+  renderBar(); renderScreen(); renderSide();
+  if (S.screen !== lastScreen) { lastScreen = S.screen; const d = document.getElementById('dev'); if (window.innerWidth < 920 && d.getBoundingClientRect().top < 0) d.scrollIntoView({ block: 'start' }); }
+}
+// refresh after a background change (sending) without rebuilding a question someone may be typing into
+function soft() { renderBar(); if (S.screen !== 'q' && S.screen !== 'login') renderScreen(); }
+function go(d) { clearTimeout(timer); const list = seq(); const np = S.pos + d; if (np < 0) leave('start'); else if (np >= list.length) S.screen = 'end'; else S.pos = np; rerender(); const h = document.getElementById('qtext'); if (h && window.innerWidth < 920) h.scrollIntoView({ block: 'nearest' }); }
+function refreshNext() { const it = seq()[S.pos]; const pb = problem(it), w = document.getElementById('warn'), n = document.getElementById('next'); if (w) { w.textContent = pb; w.hidden = !pb; } if (n) n.disabled = !(answered(it) && !pb); }
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return; const act = b.dataset.act;
+  if (act === 'tab') { location.hash = b.dataset.v; return; }
+  if (act === 'net') { S.online = !S.online; soft(); send(false); return; }
+  if (act === 'qr') { signIn('Sample enumerator'); return; }
+  if (act === 'menu') { clearTimeout(timer); leave('menu'); rerender(); return; }
+  if (act === 'interview') { S.screen = 'start'; rerender(); return; }
+  if (act === 'records' || act === 'settings' || act === 'logout') { S.screen = act; rerender(); return; }
+  if (act === 'signout') { S.user = null; S.screen = 'login'; S.flash = 'You are logged out. Your visits are still on this tablet.'; rerender(); return; }
+  if (act === 'resume') { const r = recs().find((x) => String(x.id) === b.dataset.id); if (r) { load(r); S.screen = 'q'; rerender(); } return; }
+  if (act === 'sendnow') { send(true); return; }
+  if (act === 'set') { const k = b.dataset.k; S.set[k] = k === 'autosend' ? b.dataset.v === 'true' : b.dataset.v; applySet(); rerender(); if (k === 'autosend') send(false); return; }
+  if (act === 'visit') { openNew(b.dataset.v); rerender(); return; }
+  if (act === 'finish') { finish(); rerender(); return; }
+  if (act === 'restart') { leave('start'); rerender(); return; }
+  if (act === 'back') { if (S.screen === 'end') { S.screen = 'q'; S.pos = seq().length - 1; rerender(); } else go(-1); return; }
+  if (act === 'next') { go(1); return; }
+  if (S.screen !== 'q') return;
+  const it = seq()[S.pos]; if (!it) return; const k = key(it), q = it.q;
+  if (act === 'pick') {
+    const i = +b.dataset.i;
+    if (q.type === 'choice') { S.ans[k] = i; rerender(); clearTimeout(timer); timer = setTimeout(() => go(1), 280); return; }
+    let v = Array.isArray(S.ans[k]) ? S.ans[k].slice() : [];
+    if (v.includes(i)) v = v.filter((x) => x !== i); else if (i === q.none) v = [i]; else v = v.filter((x) => x !== q.none).concat(i);
+    S.ans[k] = v; rerender(); return;
+  }
+  if (act === 'cur') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.cur = b.dataset.c; S.ans[k] = v; rerender(); return; }
+  if (act === 'na') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.na = !v.na; S.ans[k] = v; rerender(); return; }
+  if (act === 'inc' || act === 'dec') { const v = typeof S.ans[k] === 'number' ? S.ans[k] : 0; S.ans[k] = Math.max(0, v + (act === 'inc' ? 1 : -1)); rerender(); return; }
+  if (act === 'retake') { delete S.photos[k]; rerender(); return; }
+});
+const loginOk = () => { const i = document.getElementById('lg-id'), p = document.getElementById('lg-pin'); return !!i && !!p && i.value.trim().length >= 2 && /^\d{4}$/.test(p.value); };
+document.addEventListener('submit', (e) => {
+  if (e.target.id !== 'lg') return; e.preventDefault();
+  if (loginOk()) signIn(document.getElementById('lg-id').value.trim().toUpperCase());
+});
+document.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.id === 'lg-id' || t.id === 'lg-pin') {
+    if (t.id === 'lg-pin') { const d = t.value.replace(/\D/g, '').slice(0, 4); if (d !== t.value) t.value = d; }
+    document.getElementById('lg-go').disabled = !loginOk(); return;
+  }
+  const act = t.dataset && t.dataset.act; if (!act || S.screen !== 'q') return;
+  const it = seq()[S.pos], k = key(it);
+  if (act === 'num') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.v = t.value.replace(/[^0-9.]/g, ''); if (t.value !== v.v) t.value = v.v; S.ans[k] = v; }
+  if (act === 'nums') { const v = Array.isArray(S.ans[k]) ? S.ans[k] : ['', '', '']; v[+t.dataset.i] = t.value.replace(/[^0-9.]/g, ''); if (t.value !== v[+t.dataset.i]) t.value = v[+t.dataset.i]; S.ans[k] = v; }
+  if (act === 'cnt') { const d = t.value.replace(/[^0-9]/g, ''); if (t.value !== d) t.value = d; if (d === '') delete S.ans[k]; else S.ans[k] = +d; }
+  if (act === 'text') S.ans[k] = t.value;
+  refreshNext();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target; if (!t.dataset || t.dataset.act !== 'photo' || !t.files || !t.files[0]) return;
+  const it = seq()[S.pos]; S.photos[key(it)] = URL.createObjectURL(t.files[0]); rerender();
+});
+document.addEventListener('keydown', (e) => {
+  if (S.screen !== 'q' || e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  const it = seq()[S.pos]; if (!it || (it.q.type !== 'choice' && it.q.type !== 'multi')) return;
+  const i = LET.indexOf(e.key.toUpperCase()); if (i >= 0 && i < it.q.opts.length) { const b = document.querySelector('.opt[data-i="' + i + '"]'); if (b) b.click(); }
+  if (e.key === 'Enter') { const n = document.getElementById('next'); if (n && !n.disabled) n.click(); }
+});
+function route() {
+  const cov = location.hash === '#coverage';
+  document.getElementById('v-interview').hidden = cov; document.getElementById('v-coverage').hidden = !cov;
+  document.getElementById('tab-interview').setAttribute('aria-selected', String(!cov)); document.getElementById('tab-coverage').setAttribute('aria-selected', String(cov));
+}
+window.addEventListener('hashchange', route);
+buildCoverage(); rerender(); route();
+</script>

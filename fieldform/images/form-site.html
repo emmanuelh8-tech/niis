@@ -1,0 +1,206 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Figtree;src:url(file:///C:/Users/emman/dev/niis/letters/fonts/Figtree-Regular.ttf);font-weight:400}
+@font-face{font-family:Figtree;src:url(file:///C:/Users/emman/dev/niis/letters/fonts/Figtree-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Figtree;src:url(file:///C:/Users/emman/dev/niis/letters/fonts/Figtree-Bold.ttf);font-weight:700}
+:root{--navy:#0B2C63;--navy2:#071A3E;--steel:#3A5FA0;--red:#C81E2A;--paper:#FAFAF7;--ink:#17233A;--muted:#5A6A85;--line:#C9D1DD}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1600px;height:1160px;overflow:hidden;background:var(--paper)}
+body{font-family:Figtree,sans-serif;color:var(--ink);position:relative;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.kicker{font-weight:700;font-size:13px;line-height:1;letter-spacing:.16em;text-transform:uppercase}
+h1{font-family:'Big Shoulders',sans-serif;font-weight:900;font-size:88px;line-height:.92;color:#fff;text-transform:uppercase;letter-spacing:.005em}
+h1 .mark{display:inline-block;background:var(--red);padding:6px 12px 2px;margin-top:8px}
+h2{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:46px;line-height:1;color:var(--navy);text-transform:uppercase}
+.sub{font-size:19px;line-height:1.45;color:rgba(255,255,255,.84)}
+.note{font-size:16px;line-height:1.45;color:rgba(255,255,255,.78)}
+
+/* tablet */
+.tab{left:56px;top:452px;width:508px;height:344px;background:#0A1A36;border:2px solid rgba(255,255,255,.28);border-radius:26px}
+.cam{position:absolute;left:7px;top:162px;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.3)}
+.scr{position:absolute;left:20px;top:16px;width:464px;height:308px;background:#fff;border-radius:8px;overflow:hidden}
+.bar{height:34px;background:var(--navy);display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 14px;color:#fff;font-size:12.5px;font-weight:600}
+.off{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;border:1.5px solid rgba(255,255,255,.55);border-radius:10px;padding:2px 8px 2px 7px}
+.off i{width:6px;height:6px;border-radius:50%;background:#fff;display:block}
+.rail{position:absolute;left:0;top:34px;width:142px;bottom:0;background:#EEF1F5;padding:8px 6px}
+.rs{display:flex;align-items:center;gap:8px;height:36px;padding:0 6px;border-radius:7px;font-size:12px;color:#33465C;white-space:nowrap}
+.rs b{width:20px;height:20px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;background:#D5DCE6;color:#33465C}
+.rs.done b{background:var(--navy);color:#fff}
+.rs.cur{background:#DCE5F3;color:var(--navy);font-weight:700}
+.rs.cur b{background:var(--steel);color:#fff}
+.pane{position:absolute;left:142px;top:34px;right:0;bottom:0;padding:13px 16px}
+.pk{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--steel)}
+.pt{font-size:19px;font-weight:700;color:var(--navy);margin-top:4px;line-height:1.1}
+.pl{font-size:11.5px;color:var(--muted);margin-top:3px}
+.ql{font-size:11px;font-weight:600;color:var(--ink);margin-top:10px}
+.qb{height:28px;margin-top:4px;border:1.5px solid #B9C3D1;border-radius:6px;display:flex;align-items:center;justify-content:space-between;padding:0 9px;font-size:11.5px;color:#8A97AB}
+.qb.on{border-color:var(--steel)}
+.caret{width:1.5px;height:15px;background:var(--navy)}
+.chk{display:flex;gap:4px;margin-top:6px}
+.chk span{width:33px;height:18px;border-radius:9px;background:#E1E8F3;color:var(--navy);font-size:9.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.cl{font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:11px}
+
+/* right panel */
+.sec{display:flex;gap:14px;width:420px}
+.sec .l{width:36px;height:36px;flex:none;border-radius:50%;background:var(--navy);color:#fff;font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:21px;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.sec h3{font-size:18px;font-weight:700;color:var(--navy);line-height:1.2}
+.sec p{font-size:14.5px;line-height:1.42;color:var(--muted);margin-top:3px}
+.bh{font-size:17px;font-weight:700;color:var(--navy)}
+.bh em{font-style:normal;color:var(--steel)}
+.srcg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.src{height:38px;border-radius:19px;display:flex;align-items:center;padding:0 16px;font-size:14.5px;font-weight:600;white-space:nowrap}
+.src.n{background:var(--navy);color:#fff}
+.src.s{background:var(--steel);color:#fff}
+.src.h{background:#fff;color:var(--red);border:2px solid var(--red)}
+.ckg{display:grid;grid-template-columns:1fr 1fr;column-gap:16px;row-gap:12px}
+.ck{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--ink);white-space:nowrap}
+.ck b{width:46px;height:24px;flex:none;border-radius:12px;background:#E1E8F3;color:var(--navy);font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.sm{font-size:13.5px;line-height:1.42;color:var(--muted)}
+.jt{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:30px;line-height:1;color:var(--navy);text-transform:uppercase}
+.st{width:130px;height:104px;border-radius:10px;padding:11px 10px}
+.st h4{font-size:15px;font-weight:700;line-height:1.2}
+.st p{font-size:12.5px;line-height:1.32;margin-top:4px}
+.st.f{background:#fff;border:2px solid var(--steel)}
+.st.f h4{color:var(--navy)}.st.f p{color:var(--muted)}
+.st.k{background:var(--navy);border:2px solid var(--navy)}
+.st.k h4{color:#fff}.st.k p{color:rgba(255,255,255,.78)}
+.st.w{background:#fff;border:2px dashed var(--red)}
+.st.w h4{color:var(--navy)}.st.w p{color:var(--muted)}
+.lg{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.lg i{display:block;width:16px;height:12px;border-radius:3px}
+
+.stat .n{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:54px;line-height:1;color:#fff}
+.stat p{font-size:15px;line-height:1.4;color:rgba(255,255,255,.8);margin-top:8px}
+</style></head><body>
+
+<div class="abs" style="left:0;top:0;width:620px;height:1000px;background:var(--navy)"></div>
+<div class="abs" style="left:0;top:1000px;width:1600px;height:160px;background:var(--navy2)"></div>
+
+<!-- left panel -->
+<img class="abs" src="file:///C:/Users/emman/dev/niis/brand/seal/export/niip-seal.svg" style="left:56px;top:44px;width:78px;height:78px">
+<div class="abs kicker" style="left:150px;top:66px;color:rgba(255,255,255,.7)">NIIP · NIIS Master Data Mining Form</div>
+<div class="abs" style="left:150px;top:88px;font-size:14px;color:rgba(255,255,255,.55)">Draft for discussion. The form is designed; it is not built yet.</div>
+<h1 class="abs" style="left:56px;top:156px;font-size:85px">One form,<br><span class="mark">every source</span></h1>
+<div class="abs sub" style="left:56px;top:346px;width:520px">Enumerators fetch every figure with one tablet form. It works offline, checks each figure as it is typed and keeps the evidence with it.</div>
+
+<div class="abs tab">
+  <div class="cam"></div>
+  <div class="scr">
+    <div class="bar"><span>NIIS Master Data Mining Form</span><span class="off"><i></i>Offline</span></div>
+    <div class="rail">
+      <div class="rs done"><b>A</b>Assignment</div>
+      <div class="rs done"><b>B</b>Source</div>
+      <div class="rs done"><b>C</b>Place and Period</div>
+      <div class="rs cur"><b>D</b>Indicator Figure</div>
+      <div class="rs"><b>E</b>Evidence</div>
+      <div class="rs"><b>F</b>Checks</div>
+      <div class="rs"><b>G</b>Confirmation</div>
+    </div>
+    <div class="pane">
+      <div class="pk">Section D of G</div>
+      <div class="pt">Indicator Figure</div>
+      <div class="pl">Recorded exactly as the source shows it.</div>
+      <div class="ql">Which indicator is this?</div>
+      <div class="qb"><span>Choose from the 168 indicators</span><svg width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" fill="none" stroke="#5A6A85" stroke-width="1.6"/></svg></div>
+      <div class="ql">Value, exactly as written in the source</div>
+      <div class="qb on"><span class="caret"></span></div>
+      <div class="cl">Checks at capture</div>
+      <div class="chk"><span>Q01</span><span>Q02</span><span>Q03</span><span>Q05</span><span>Q07</span><span>Q08</span><span>Q09</span><span>Q10</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="abs note" style="left:56px;top:830px;width:508px">ODK Collect on an Android tablet. It is free and needs no signal: entries wait on the tablet and send over HTTPS once it is online.</div>
+<div class="abs note" style="left:56px;top:912px;width:508px">Before fieldwork, each tablet is linked to ODK Central with a personal QR code. If a tablet is lost, its access is revoked.</div>
+
+<!-- right panel -->
+<div class="abs kicker" style="left:680px;top:56px;color:var(--red)">The form</div>
+<h2 class="abs" style="left:680px;top:78px">Seven sections, one entry</h2>
+
+<div class="abs" style="left:660px;top:160px">
+  <div class="sec"><div class="l">A</div><div><h3>Assignment</h3><p>Who, which tablet and which data call. The tablet fills most of it.</p></div></div>
+</div>
+<div class="abs" style="left:660px;top:238px">
+  <div class="sec"><div class="l">B</div><div><h3>Source</h3><p>Pick the source first. The form then asks only what that source needs.</p></div></div>
+</div>
+<div class="abs" style="left:660px;top:316px">
+  <div class="sec"><div class="l">C</div><div><h3>Place and Period</h3><p>Where and when the figure applies, exactly as the source states it.</p></div></div>
+</div>
+<div class="abs" style="left:660px;top:394px">
+  <div class="sec"><div class="l">D</div><div><h3>Indicator Figure</h3><p>One figure, recorded exactly as the source writes it. NIIS computes every rate itself.</p></div></div>
+</div>
+<div class="abs" style="left:660px;top:472px">
+  <div class="sec"><div class="l">E</div><div><h3>Evidence</h3><p>Every figure carries at least one photo, file, screenshot or web link as its evidence.</p></div></div>
+</div>
+<div class="abs" style="left:660px;top:550px">
+  <div class="sec"><div class="l">F</div><div><h3>Checks</h3><p>Eight of the 12 NIIS checks run as the enumerator types. Fix any failure before saving.</p></div></div>
+</div>
+<div class="abs" style="left:660px;top:628px">
+  <div class="sec"><div class="l">G</div><div><h3>Confirmation</h3><p>The focal point signs on the screen, with a time stamp. The enumerator declares and saves.</p></div></div>
+</div>
+
+<div class="abs" style="left:1130px;top:160px;width:430px">
+  <div class="bh"><em>Section B</em> · Six kinds of source</div>
+  <div class="srcg" style="margin-top:14px">
+    <div class="src n">Provider institution</div>
+    <div class="src n">Published report</div>
+    <div class="src n">Open data portal</div>
+    <div class="src s">Facility visit</div>
+    <div class="src s">Price audit</div>
+    <div class="src h">Household survey</div>
+  </div>
+  <p class="sm" style="margin-top:12px">A household source opens the separate household questionnaire. Its records stay locked in the Field Vault, and no personal data passes through this form.</p>
+</div>
+
+<div class="abs" style="left:1130px;top:436px;width:430px">
+  <div class="bh"><em>Section F</em> · Eight checks on the tablet</div>
+  <div class="ckg" style="margin-top:14px">
+    <div class="ck"><b>Q01</b>Completeness</div>
+    <div class="ck"><b>Q07</b>Definition conformity</div>
+    <div class="ck"><b>Q02</b>Range</div>
+    <div class="ck"><b>Q08</b>Timeliness</div>
+    <div class="ck"><b>Q03</b>Internal consistency</div>
+    <div class="ck"><b>Q09</b>Confidentiality</div>
+    <div class="ck"><b>Q05</b>Year-on-year movement</div>
+    <div class="ck"><b>Q10</b>Provider sign-off</div>
+  </div>
+  <p class="sm" style="margin-top:14px">Q04, Q06, Q11 and Q12 need the whole dataset, so they run in NIIS after import.</p>
+</div>
+
+<!-- journey -->
+<div class="abs kicker" style="left:660px;top:742px;color:var(--red)">After sending</div>
+<div class="abs jt" style="left:660px;top:762px">From the tablet to the public</div>
+<div class="abs lg" style="left:1130px;top:770px"><i style="background:var(--navy)"></i>On the NIIS server in Liberia, planned</div>
+<div class="abs lg" style="left:1414px;top:770px"><i style="background:#fff;border:2px dashed var(--red)"></i>Outside Liberia</div>
+
+<div class="abs st f" style="left:660px;top:810px"><h4>Tablet</h4><p>The enumerator saves and sends.</p></div>
+<div class="abs st k" style="left:814px;top:810px"><h4>ODK Central</h4><p>A supervisor accepts, or returns it with a reason.</p></div>
+<div class="abs st k" style="left:968px;top:810px"><h4>NIIS Core</h4><p>Keeps the original and runs all 12 checks.</p></div>
+<div class="abs st k" style="left:1122px;top:810px"><h4>Statistician</h4><p>Approves or rejects each figure.</p></div>
+<div class="abs st k" style="left:1276px;top:810px"><h4>Second person</h4><p>Releases approved figures.</p></div>
+<div class="abs st w" style="left:1430px;top:810px"><h4>www.niiplr.org</h4><p>Shows released figures only.</p></div>
+
+<svg class="abs" style="left:0;top:0;pointer-events:none" width="1600" height="1160" viewBox="0 0 1600 1160">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3A5FA0"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C81E2A"/></marker>
+  </defs>
+  <g stroke="#3A5FA0" stroke-width="2.5" marker-end="url(#ah)">
+    <line x1="794" y1="862" x2="810" y2="862"/>
+    <line x1="948" y1="862" x2="964" y2="862"/>
+    <line x1="1102" y1="862" x2="1118" y2="862"/>
+    <line x1="1256" y1="862" x2="1272" y2="862"/>
+  </g>
+  <line x1="1410" y1="862" x2="1426" y2="862" stroke="#C81E2A" stroke-width="2.5" marker-end="url(#ahr)"/>
+</svg>
+
+<div class="abs sm" style="left:660px;top:930px;width:660px;font-size:14.5px">Accepting an entry only moves it into NIIS. Nothing reaches the public until the statistician approves the figure and a second person releases it.</div>
+
+<!-- bottom band -->
+<div class="abs stat" style="left:56px;top:1024px;width:330px"><div class="n">7</div><p>Sections, A to G. The source picked in Section B decides which questions follow.</p></div>
+<div class="abs stat" style="left:446px;top:1024px;width:330px"><div class="n">8 of 12</div><p>NIIS checks run on the tablet as the enumerator types. The other four run in NIIS.</p></div>
+<div class="abs stat" style="left:836px;top:1024px;width:330px"><div class="n">168</div><p>Indicators in the catalogue on every tablet, each with its code, unit, definition and range.</p></div>
+<div class="abs stat" style="left:1226px;top:1024px;width:330px"><div class="n">US$0</div><p>Licences. ODK Collect and ODK Central are free and open source.</p></div>
+</body></html>

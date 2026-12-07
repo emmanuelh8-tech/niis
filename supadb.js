@@ -143,4 +143,4 @@ async function storageGet(bucket, objectPath) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-module.exports = { sel, ins, ups, upd, del, rpc, enc, inList, CFG, remoteFiles: REMOTE_FILES, storagePut, storageDel, storageGet, storagePublicUrl };
+module.exports = { sel, ins, ups, upd, del, rpc, enc, inList, CFG, keyKind: KEY_KIND, remoteFiles: REMOTE_FILES, storagePut, storageDel, storageGet, storagePublicUrl };

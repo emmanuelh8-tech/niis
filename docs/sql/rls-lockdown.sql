@@ -46,6 +46,8 @@ alter table public.niis_sources      enable row level security;
 alter table public.niis_reports      enable row level security;
 alter table public.niis_audit        enable row level security;
 alter table public.niis_api_keys     enable row level security;
+-- the NIIS Field app tables (field_officers, field_devices, field_visits) turn RLS on themselves
+-- in docs/sql/field-app.sql, so they are not listed here
 
 -- 2. The view runs with the caller's rights instead of its owner's
 alter view public.indicator_catalog set (security_invoker = true);

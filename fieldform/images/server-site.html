@@ -1,0 +1,239 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800;900&display=block" rel="stylesheet">
+<style>
+@font-face{font-family:Figtree;src:url(file:///C:/Users/emman/dev/niis/letters/fonts/Figtree-Regular.ttf);font-weight:400}
+@font-face{font-family:Figtree;src:url(file:///C:/Users/emman/dev/niis/letters/fonts/Figtree-SemiBold.ttf);font-weight:600}
+@font-face{font-family:Figtree;src:url(file:///C:/Users/emman/dev/niis/letters/fonts/Figtree-Bold.ttf);font-weight:700}
+:root{--navy:#0B2C63;--navy2:#071A3E;--steel:#3A5FA0;--red:#C81E2A;--paper:#FAFAF7;--cell:#E6E9EE;--ink:#17233A;--muted:#5A6A85}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1600px;height:1160px;overflow:hidden;background:var(--paper)}
+body{font-family:Figtree,sans-serif;color:var(--ink);position:relative;-webkit-font-smoothing:antialiased}
+.abs{position:absolute}
+.kicker{font-weight:700;font-size:13px;line-height:1;letter-spacing:.16em;text-transform:uppercase}
+h1{font-family:'Big Shoulders',sans-serif;font-weight:900;font-size:88px;line-height:.92;color:#fff;text-transform:uppercase;letter-spacing:.005em}
+h1 .mark{display:inline-block;background:var(--red);padding:6px 12px 2px;margin-top:8px}
+h2{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:46px;line-height:1;color:var(--navy);text-transform:uppercase}
+.sub{font-size:19px;line-height:1.45;color:rgba(255,255,255,.84)}
+.co h3{font-weight:700;font-size:18px;line-height:1.25;color:var(--navy)}
+.co p{font-size:15px;line-height:1.45;color:var(--muted);margin-top:4px}
+.pill{height:34px;border-radius:17px;display:flex;align-items:center;padding:0 16px;font-size:15px;color:#fff;font-weight:600;white-space:nowrap}
+.pill b{font-weight:700;margin-right:6px}
+.pill.vault{background:#fff;color:var(--red);border:2px solid var(--red)}
+.stat .n{font-family:'Big Shoulders',sans-serif;font-weight:800;font-size:54px;line-height:1;color:#fff}
+.stat .n em{font-style:normal;color:#F3A1A7}
+.stat p{font-size:15px;line-height:1.4;color:rgba(255,255,255,.8);margin-top:8px}
+.web{background:#fff;border:2px dashed var(--red);border-radius:12px;padding:13px 16px}
+.web h3{font-weight:700;font-size:18px;color:var(--navy);margin-top:6px}
+.web p{font-size:14px;line-height:1.4;color:var(--muted);margin-top:3px}
+.site2 h3{font-weight:700;font-size:16px;color:var(--navy);line-height:1.2}
+.site2 p{font-size:13px;line-height:1.35;color:var(--muted)}
+.maplabel{background:var(--navy2);border:1.5px solid rgba(255,255,255,.35);border-radius:8px;padding:7px 11px;color:#fff}
+.maplabel b{display:block;font-size:15px;font-weight:700}
+.maplabel span{display:block;font-size:13px;color:rgba(255,255,255,.75)}
+</style></head><body>
+
+<div class="abs" style="left:0;top:0;width:620px;height:1000px;background:var(--navy)"></div>
+<div class="abs" style="left:0;top:1000px;width:1600px;height:160px;background:var(--navy2)"></div>
+
+<svg class="abs" style="left:0;top:0" width="1600" height="1160" viewBox="0 0 1600 1160">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#3A5FA0"/></marker>
+    <marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9z" fill="#C81E2A"/></marker>
+  </defs>
+
+  <!-- map (filled by script) -->
+  <g id="map"></g>
+  <g id="links"></g>
+
+  <!-- internet links -->
+  <g stroke="#3A5FA0" stroke-width="3" stroke-linecap="round">
+    <line x1="1074" y1="152" x2="1074" y2="200"/><line x1="1104" y1="152" x2="1104" y2="200"/>
+  </g>
+  <circle cx="1074" cy="150" r="5" fill="#3A5FA0"/><circle cx="1104" cy="150" r="5" fill="#3A5FA0"/>
+  <text x="1058" y="172" text-anchor="end" font-family="Figtree" font-size="15" fill="#5A6A85">Two internet links, different providers</text>
+
+  <!-- released figures out to the website -->
+  <path d="M1190 200V176H1405V140" fill="none" stroke="#C81E2A" stroke-width="2.5" marker-end="url(#ahr)"/>
+  <text x="1262" y="200" font-family="Figtree" font-weight="700" font-size="14" fill="#C81E2A">Released figures only</text>
+
+  <!-- rack cabinet -->
+  <rect x="1010" y="200" width="220" height="590" rx="10" fill="#071A3E"/>
+  <rect x="1022" y="212" width="196" height="566" rx="4" fill="#0B2C63"/>
+  <rect x="1022" y="790" width="22" height="8" rx="2" fill="#071A3E"/><rect x="1196" y="790" width="22" height="8" rx="2" fill="#071A3E"/>
+  <g id="blanks" fill="#10377A"></g>
+
+  <!-- firewall 1U -->
+  <rect x="1026" y="222" width="188" height="28" rx="3" fill="#E6E9EE"/>
+  <circle cx="1038" cy="236" r="3" fill="#3A5FA0"/><circle cx="1048" cy="236" r="3" fill="#C81E2A"/>
+  <text x="1058" y="240.5" font-family="Figtree" font-weight="700" font-size="10" letter-spacing="1" fill="#17233A">FIREWALL</text>
+  <g fill="#17233A"><rect x="1140" y="230" width="10" height="12" rx="1"/><rect x="1154" y="230" width="10" height="12" rx="1"/><rect x="1168" y="230" width="10" height="12" rx="1"/><rect x="1182" y="230" width="10" height="12" rx="1"/><rect x="1196" y="230" width="10" height="12" rx="1"/></g>
+
+  <!-- switch 1U -->
+  <rect x="1026" y="256" width="188" height="28" rx="3" fill="#E6E9EE"/>
+  <text x="1036" y="274.5" font-family="Figtree" font-weight="700" font-size="10" letter-spacing="1" fill="#17233A">SWITCH</text>
+  <g id="swports" fill="#17233A"></g>
+
+  <!-- server 2U -->
+  <rect x="1026" y="300" width="188" height="64" rx="3" fill="#F1F3F6"/>
+  <text x="1036" y="317" font-family="Figtree" font-weight="700" font-size="10" letter-spacing="1" fill="#17233A">SERVER</text>
+  <circle cx="1200" cy="313" r="5" fill="none" stroke="#3A5FA0" stroke-width="2"/>
+  <g id="bays"></g>
+
+  <!-- NAS 2U -->
+  <rect x="1026" y="520" width="188" height="56" rx="3" fill="#E6E9EE"/>
+  <text x="1036" y="537" font-family="Figtree" font-weight="700" font-size="10" letter-spacing="1" fill="#17233A">BACKUP</text>
+  <rect x="1100" y="530" width="48" height="36" rx="3" fill="#C9CFD8"/><rect x="1156" y="530" width="48" height="36" rx="3" fill="#C9CFD8"/>
+  <circle cx="1140" cy="558" r="2.5" fill="#3A5FA0"/><circle cx="1196" cy="558" r="2.5" fill="#3A5FA0"/>
+  <g stroke="#9AA5B6" stroke-width="1.5"><line x1="1108" y1="540" x2="1132" y2="540"/><line x1="1164" y1="540" x2="1188" y2="540"/></g>
+
+  <!-- UPS 2U -->
+  <rect x="1026" y="700" width="188" height="64" rx="3" fill="#E6E9EE"/>
+  <text x="1036" y="717" font-family="Figtree" font-weight="700" font-size="10" letter-spacing="1" fill="#17233A">UPS</text>
+  <rect x="1112" y="712" width="88" height="34" rx="3" fill="#0B2C63"/>
+  <text x="1156" y="733.5" text-anchor="middle" font-family="Figtree" font-weight="700" font-size="11" letter-spacing="1" fill="#8FB0EA">ON LINE</text>
+  <circle cx="1040" cy="746" r="4" fill="#3A5FA0"/>
+
+  <!-- leaders, left callouts -->
+  <g stroke="#9AA5B6" stroke-width="1.5" fill="none">
+    <line x1="958" y1="236" x2="1024" y2="236"/>
+    <line x1="958" y1="340" x2="1024" y2="340"/>
+    <line x1="958" y1="548" x2="1024" y2="548"/>
+    <line x1="958" y1="732" x2="1024" y2="732"/>
+  </g>
+  <g fill="#9AA5B6"><circle cx="958" cy="236" r="3.5"/><circle cx="958" cy="340" r="3.5"/><circle cx="958" cy="548" r="3.5"/><circle cx="958" cy="732" r="3.5"/></g>
+
+  <!-- bracket: server to its three machines -->
+  <g stroke="#9AA5B6" stroke-width="1.5" fill="none">
+    <line x1="1214" y1="340" x2="1252" y2="340"/>
+    <line x1="1252" y1="333" x2="1252" y2="417"/>
+    <line x1="1252" y1="333" x2="1268" y2="333"/><line x1="1252" y1="375" x2="1268" y2="375"/><line x1="1252" y1="417" x2="1268" y2="417"/>
+  </g>
+
+  <!-- air conditioning -->
+  <rect x="1290" y="466" width="176" height="54" rx="10" fill="#fff" stroke="#0B2C63" stroke-width="2"/>
+  <g stroke="#9AA5B6" stroke-width="2" stroke-linecap="round"><line x1="1304" y1="504" x2="1452" y2="504"/><line x1="1304" y1="511" x2="1452" y2="511"/></g>
+  <circle cx="1448" cy="480" r="3" fill="#3A5FA0"/>
+
+  <!-- power: solar, battery, generator -->
+  <path d="M1252 724V660H1321" fill="none" stroke="#3A5FA0" stroke-width="2.5"/>
+  <line x1="1214" y1="724" x2="1252" y2="724" stroke="#3A5FA0" stroke-width="2.5"/>
+  <g>
+    <polygon points="1300,692 1324,632 1404,632 1380,692" fill="#0B2C63"/>
+    <g stroke="#3A5FA0" stroke-width="1.5"><line x1="1308" y1="672" x2="1388" y2="672"/><line x1="1316" y1="652" x2="1396" y2="652"/><line x1="1326" y1="692" x2="1350" y2="632"/><line x1="1352" y1="692" x2="1376" y2="632"/></g>
+    <rect x="1340" y="692" width="6" height="14" fill="#0B2C63"/>
+  </g>
+  <g>
+    <rect x="1416" y="652" width="34" height="50" rx="4" fill="#fff" stroke="#0B2C63" stroke-width="2"/>
+    <rect x="1426" y="646" width="14" height="6" rx="1.5" fill="#0B2C63"/>
+    <rect x="1422" y="682" width="22" height="14" rx="2" fill="#3A5FA0"/>
+  </g>
+  <g>
+    <rect x="1462" y="646" width="96" height="58" rx="6" fill="#0B2C63"/>
+    <g stroke="#3A5FA0" stroke-width="2"><line x1="1474" y1="660" x2="1506" y2="660"/><line x1="1474" y1="668" x2="1506" y2="668"/><line x1="1474" y1="676" x2="1506" y2="676"/><line x1="1474" y1="684" x2="1506" y2="684"/></g>
+    <text x="1534" y="681" text-anchor="middle" font-family="Figtree" font-weight="700" font-size="12" letter-spacing="1" fill="#fff">GEN</text>
+    <rect x="1468" y="704" width="12" height="6" fill="#0B2C63"/><rect x="1540" y="704" width="12" height="6" fill="#0B2C63"/>
+  </g>
+
+  <!-- second site -->
+  <line x1="1120" y1="800" x2="1120" y2="856" stroke="#3A5FA0" stroke-width="2.5" marker-end="url(#ah)"/>
+  <text x="1132" y="833" font-family="Figtree" font-size="14" fill="#5A6A85">encrypted copy, every night</text>
+  <rect x="1010" y="862" width="220" height="88" rx="10" fill="#fff" stroke="#0B2C63" stroke-width="2"/>
+  <rect x="1024" y="880" width="44" height="52" rx="4" fill="#0B2C63"/>
+  <rect x="1030" y="888" width="32" height="14" rx="2" fill="#C9CFD8"/><rect x="1030" y="908" width="32" height="14" rx="2" fill="#C9CFD8"/>
+</svg>
+
+<!-- left panel text -->
+<img class="abs" src="file:///C:/Users/emman/dev/niis/brand/seal/export/niip-seal.svg" style="left:56px;top:44px;width:78px;height:78px">
+<div class="abs kicker" style="left:150px;top:66px;color:rgba(255,255,255,.7)">NIIP · NIIS System Plan</div>
+<div class="abs" style="left:150px;top:88px;font-size:14px;color:rgba(255,255,255,.55)">Draft for discussion. Sizes are estimates; nothing is priced yet.</div>
+<h1 class="abs" style="left:56px;top:156px">NIIS Server<br><span class="mark">in Liberia</span></h1>
+<div class="abs sub" style="left:56px;top:346px;width:520px">Self-hosted. Every copy of the raw data stays in the country. Only released figures leave.</div>
+<div class="abs maplabel" id="mainlabel" style="left:56px;top:760px"><b>Main server site</b><span>Monrovia area, proposed</span></div>
+<div class="abs" style="left:56px;top:916px;width:508px;font-size:16px;line-height:1.45;color:rgba(255,255,255,.78)">Tablets in all 15 counties send entries over HTTPS whenever they find signal. They work offline, so nothing is lost while they wait.</div>
+
+<!-- right panel text -->
+<div class="abs kicker" style="left:680px;top:56px;color:var(--red)">The main site</div>
+<h2 class="abs" style="left:680px;top:78px">One rack, three machines</h2>
+
+<div class="abs web" style="left:1250px;top:24px;width:310px;height:112px">
+  <div class="kicker" style="color:var(--red);font-size:12px">Outside Liberia</div>
+  <h3>Public website</h3>
+  <p>www.niiplr.org. Released figures only. Keeps running if the Liberia server is down.</p>
+</div>
+
+<div class="abs co" style="left:660px;top:216px;width:290px"><h3>Firewall and router</h3><p>OPNsense, free. Two internet links, a fixed address and a VPN for administrators.</p></div>
+<div class="abs co" style="left:660px;top:324px;width:290px"><h3>Rack server</h3><p>8 to 16 cores. Memory: 32&nbsp;GB to start, 64&nbsp;GB to grow. Two 2&nbsp;TB SSDs, mirrored. Two power supplies and a local warranty.</p></div>
+<div class="abs co" style="left:660px;top:532px;width:290px"><h3>On-site backup</h3><p>A storage box with two 4&nbsp;TB disks, mirrored. Encrypted backups every night.</p></div>
+<div class="abs co" style="left:660px;top:716px;width:290px"><h3>Online UPS, about 3&nbsp;kVA</h3><p>Rides through power cuts and shuts the server down safely.</p></div>
+<div class="abs co" style="left:660px;top:842px;width:300px"><h3>The room</h3><p>Locked, with an access log. Surge protection, earthing against lightning and a CO₂ fire extinguisher.</p></div>
+
+<div class="abs co" style="left:1270px;top:290px;width:300px"><h3 style="font-size:16px">Three separate machines, one server</h3></div>
+<div class="abs pill" style="left:1270px;top:316px;width:290px;background:var(--steel)"><b>ODK Central</b> collects entries</div>
+<div class="abs pill" style="left:1270px;top:358px;width:290px;background:var(--navy)"><b>NIIS Core</b> ETL, six stages</div>
+<div class="abs pill vault" style="left:1270px;top:400px;width:290px"><b>Field Vault</b> named staff only</div>
+
+<div class="abs co" style="left:1270px;top:552px;width:300px"><h3>Air conditioning</h3><p>Keeps the room cool. It likely uses more power than all the equipment together.</p></div>
+<div class="abs co" style="left:1270px;top:722px;width:300px"><h3>Solar with batteries, or a generator</h3><p>Fieldwork falls in the rainy season, when solar is weakest, so keep a generator.</p></div>
+
+<div class="abs site2" style="left:1080px;top:880px;width:142px"><h3>Second site</h3><p>Another building<br>in Liberia</p></div>
+
+<!-- bottom band -->
+<div class="abs stat" style="left:56px;top:1024px;width:330px"><div class="n">24/7</div><p>Running time. Tablets send at any hour, and backups run at night.</p></div>
+<div class="abs stat" style="left:446px;top:1024px;width:330px"><div class="n">99%</div><p>Uptime target during fieldwork, 21&nbsp;June to July&nbsp;2027: at most about 7&nbsp;hours down a month.</p></div>
+<div class="abs stat" style="left:836px;top:1024px;width:330px"><div class="n">8–10 kWh</div><p>A day for the equipment, plus cooling. An estimate for an electrician to confirm.</p></div>
+<div class="abs stat" style="left:1226px;top:1024px;width:330px"><div class="n">US$0</div><p>Software licences. Proxmox, Ubuntu, ODK Central, Supabase, Node.js and Python are free.</p></div>
+
+<script src="file:///C:/Users/emman/dev/niis/public/liberia-counties.js"></script>
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+// map: county shapes, scaled into the left panel
+const S = 0.6275, X0 = 71.7, Y0 = 372.5;
+const map = document.getElementById('map');
+map.setAttribute('transform', `translate(${X0} ${Y0}) scale(${S})`);
+for (const c of window.LIBERIA_COUNTIES) {
+  el('path', { d: c.d, fill: c.name === 'Montserrado' ? 'rgba(58,95,160,.75)' : 'rgba(255,255,255,.08)', stroke: 'rgba(255,255,255,.32)', 'stroke-width': 1.2 / S, 'stroke-linejoin': 'round' }, map);
+}
+const links = document.getElementById('links');
+const P = (x, y) => [X0 + x * S, Y0 + y * S];
+const mon = window.LIBERIA_COUNTIES.find(c => c.name === 'Montserrado');
+const [mx, my] = P(mon.cx, mon.cy);
+for (const c of window.LIBERIA_COUNTIES) {
+  if (c.name === 'Montserrado') continue;
+  const [x, y] = P(c.cx, c.cy);
+  el('line', { x1: x, y1: y, x2: mx, y2: my, stroke: 'rgba(255,255,255,.45)', 'stroke-width': 1.3, 'stroke-dasharray': '4 4' }, links);
+}
+for (const c of window.LIBERIA_COUNTIES) {
+  if (c.name === 'Montserrado') continue;
+  const [x, y] = P(c.cx, c.cy);
+  el('rect', { x: x - 6.5, y: y - 9, width: 13, height: 18, rx: 2.5, fill: '#fff' }, links);
+  el('rect', { x: x - 4.5, y: y - 6.5, width: 9, height: 12, rx: 1, fill: '#3A5FA0' }, links);
+}
+el('circle', { cx: mx, cy: my, r: 20, fill: 'none', stroke: '#C81E2A', 'stroke-width': 2, opacity: .55 }, links);
+el('circle', { cx: mx, cy: my, r: 10, fill: '#C81E2A', stroke: '#fff', 'stroke-width': 2.5 }, links);
+// leader from the main site to its label
+const lab = document.getElementById('mainlabel');
+el('line', { x1: mx, y1: my + 20, x2: mx, y2: 760, stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1.3 }, links);
+// legend
+const lg = el('g', {}, links);
+el('rect', { x: 452, y: 446, width: 13, height: 18, rx: 2.5, fill: '#fff' }, lg);
+el('rect', { x: 454, y: 448.5, width: 9, height: 12, rx: 1, fill: '#3A5FA0' }, lg);
+const t = el('text', { x: 474, y: 460, 'font-family': 'Figtree', 'font-size': 14, fill: 'rgba(255,255,255,.8)' }, lg); t.textContent = 'Field tablets';
+// rack details: blank panels, switch ports, drive bays
+const blanks = document.getElementById('blanks');
+for (const [y0, h] of [[372, 140], [584, 108]]) {
+  el('rect', { x: 1026, y: y0, width: 188, height: h, rx: 3 }, blanks);
+  for (let y = y0 + 12; y < y0 + h - 6; y += 10) el('line', { x1: 1040, y1: y, x2: 1200, y2: y, stroke: '#0B2C63', 'stroke-width': 3, 'stroke-linecap': 'round' }, blanks);
+}
+const sw = document.getElementById('swports');
+for (let i = 0; i < 10; i++) el('rect', { x: 1092 + i * 11.5, y: 263, width: 8, height: 14, rx: 1 }, sw);
+const bays = document.getElementById('bays');
+for (let i = 0; i < 6; i++) {
+  const x = 1036 + i * 28;
+  el('rect', { x, y: 326, width: 24, height: 30, rx: 2, fill: '#C9CFD8' }, bays);
+  el('circle', { cx: x + 12, cy: 350, r: 2.2, fill: '#3A5FA0' }, bays);
+  el('line', { x1: x + 5, y1: 333, x2: x + 19, y2: 333, stroke: '#9AA5B6', 'stroke-width': 1.5 }, bays);
+}
+</script>
+</body></html>

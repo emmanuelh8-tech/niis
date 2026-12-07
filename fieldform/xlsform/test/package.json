@@ -1,0 +1,8 @@
+{
+  "name": "niis-field-form-test",
+  "private": true,
+  "description": "Fills in the NIIS Field Interview Form in ODK's own form engine and checks its logic.",
+  "type": "module",
+  "scripts": { "test": "node test.mjs ../NIIS-Field-Interview-Form.xml" },
+  "dependencies": { "@getodk/xforms-engine": "1.2.0", "jsdom": "26.1.0" }
+}

@@ -32,3 +32,5 @@ design/about-slides/prev/
 
 # the owner's signature image: never commit it
 concept/assets/signature*.png
+# the Harris & Associates LLC company stamp, lifted from the owner's photo: never commit it either
+concept/assets/ha-stamp*.png

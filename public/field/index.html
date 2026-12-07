@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2C63">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="The NIIS Field app: the interview form for NIIP field officers. It works without signal and sends visits when it has some.">
+<title>NIIS Field</title>
+<link rel="manifest" href="/field/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/field/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/field/icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800&display=swap">
+<link rel="stylesheet" href="/field/app.css">
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <span class="bl" id="bl"><b>NIIS Field</b></span>
+    <span class="where" id="where"></span>
+    <span class="net" id="net" role="status"><i></i><span id="net-t">Offline</span></span>
+  </header>
+  <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+  <main class="screen" id="screen" aria-live="polite"><div class="signin"><p class="help">Opening the field app…</p></div></main>
+</div>
+<noscript><p style="padding:24px">The NIIS Field app needs JavaScript. Use Chrome on the tablet.</p></noscript>
+<script src="/field/form.js"></script>
+<script src="/field/app.js"></script>
+</body>
+</html>

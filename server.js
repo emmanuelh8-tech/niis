@@ -11,6 +11,9 @@ const seedance = require('./seedance');
 const imagestore = require('./imagestore');
 const views = require('./views');
 const createConsole = require('./niis/console');
+const createFieldStore = require('./field/store');
+const createFieldApi = require('./field/api');
+const createFieldAdmin = require('./field/admin');
 
 const PORT = process.env.PORT || 4310;
 const SESSION_HOURS = 12;
@@ -368,7 +371,7 @@ function parseBulkCsv(text) {
 if (!REVIEW) setInterval(() => { setSetting('last_etl_sync', new Date().toISOString()).catch(() => {}); }, 5 * 60 * 1000).unref();
 
 // ---------- static files ----------
-const MIME = { '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.otf': 'font/otf', '.ttf': 'font/ttf', '.mjs': 'text/javascript', '.pdf': 'application/pdf' };
+const MIME = { '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.otf': 'font/otf', '.ttf': 'font/ttf', '.mjs': 'text/javascript', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
 function serveStatic(res, relPath) {
   const full = path.join(__dirname, 'public', path.normalize(relPath).replace(/^([.][.][\\/])+/, ''));
   if (!full.startsWith(path.join(__dirname, 'public'))) return send(res, 403, 'Forbidden');
@@ -394,11 +397,33 @@ const niis = createConsole({
   policySettings: () => ({ registration_mode: getSetting('registration_mode'), stakeholder_provisioning: getSetting('stakeholder_provisioning'), messaging_model: getSetting('messaging_model') }),
 });
 
+// ---------- the NIIS Field app (field/, public/field/): officers sign in on tablets and send visits here
+const fieldStore = createFieldStore({ sdb, root: __dirname });
+const fieldApi = createFieldApi({ store: fieldStore, readBody, readBodyBuffer, hashPassword, verifyPassword, REVIEW });
+const fieldAdmin = createFieldAdmin({ store: fieldStore, K: views._kit, P: require('./niis/console-views')._parts,
+  send, redirect, parseForm, readBody, hashPassword, audit: niis.audit });
+// The app itself is static. Hosted, Vercel serves public/field/ before this handler runs; on a development
+// computer it is served here, never cached, so a change shows on the next load.
+function serveFieldApp(res, p) {
+  const rel = p === '/field/' ? 'index.html' : p.slice('/field/'.length);
+  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*\.(html|js|css|webmanifest|png|ttf|woff2)$/i.test(rel)) return send(res, 404, views.notFound(null));
+  fs.readFile(path.join(__dirname, 'public', 'field', rel), (err, buf) => {
+    if (err) return send(res, 404, views.notFound(null));
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)] || (rel.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'), 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+    res.end(buf);
+  });
+}
+
 async function handler(req, res) {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const p = url.pathname;
 
   try {
+    // ----- the NIIS Field app: its API answers before anything else, signed in or not
+    if (p.startsWith('/field/api/')) { await fieldApi(req, res, p, url); return; }
+    if (p === '/field') return redirect(res, '/field/');
+    if (p.startsWith('/field/') && req.method === 'GET') return serveFieldApp(res, p);
+
     // ----- static -----
     if (p.startsWith('/assets/')) return serveStatic(res, p.slice('/assets/'.length));
     if (p.startsWith('/media/generated/') && p.endsWith('.mp4')) return serveStatic(res, p.slice(1));
@@ -1155,6 +1180,7 @@ async function handler(req, res) {
     if (p.startsWith('/admin')) {
       if (!hasPerm(user, 'manage_users')) return send(res, 403, views.forbidden(ctx));
       ctx._indicators = cache.indicatorByCode; ctx._counties = cache.counties;
+      if (await fieldAdmin(req, res, ctx, p, url)) return;
       await niis.handle(req, res, ctx, p, url);
       if (res.headersSent || res.writableEnded) return;
 

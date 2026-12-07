@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "org.niiplr.field",
+        "sha256_cert_fingerprints": ["04:89:75:1D:D5:AF:41:04:46:D3:6F:0F:D1:D7:34:45:24:18:3D:A7:1B:07:5A:02:7C:5E:25:02:E5:0D:57:FD"]
+      }
+    }]

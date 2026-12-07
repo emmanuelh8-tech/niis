@@ -1,7 +1,7 @@
 // field/api.js: the NIIS Field app's server API, at /field/api/... The tablet talks only to this; it
 // never talks to Supabase.
 //
-//   POST /field/api/signin    { officer, pin, device }  ->  { token, officer }   (the first sign-in on a tablet needs signal)
+//   POST /field/api/signin    { officer, pin, device, tablet }  ->  { token, officer, recovery }   (the first sign-in on a tablet needs signal)
 //   GET  /field/api/me        Bearer token              ->  { officer }          (is this tablet still allowed to send?)
 //   POST /field/api/photo     ?cid=<visit>&key=<question>, a JPEG body  ->  { sha256, bytes }
 //   POST /field/api/visits    one finished visit as JSON ->  { receipt, received_at, duplicate, resent }
@@ -13,6 +13,11 @@
 // A corrected visit comes back with the same client_id: it replaces the answers, keeps the receipt and
 // goes to the county supervisor again, one version higher. Five wrong PINs in a row lock the officer for 15 minutes, the
 // next five for 30, and so on; a right PIN or a new PIN from the console starts the count again.
+//
+// The tablet encrypts what it keeps with a key of the officer's own, locked with their PIN and with a recovery key
+// (docs/sql/field-encryption.sql). The recovery key stays here, one per officer and tablet ("tablet" is a random
+// name the tablet gives itself), and is handed over only after a right PIN, so a new PIN or a wiped PIN check
+// never loses the visits still on the tablet.
 'use strict';
 const crypto = require('node:crypto');
 const { FORM, COUNTIES, VISITS } = require('./meta');
@@ -24,6 +29,7 @@ const PHOTO_MAX = 3 * 1024 * 1024;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const QKEY = /^[A-Za-z0-9_-]{1,24}(#\d{1,2})?$/;
 const OFFICER_ID = /^[A-Z0-9-]{2,20}$/;
+const TABLET_ID = /^[A-Za-z0-9_-]{16,64}$/;
 const QIDS = new Set(FORM.questions.map((q) => q.id));
 const START_IDS = new Set(['county', 'area', 'ea', 'home_no', 'place_name', 'location', 'consent', 'consent_seller']);
 
@@ -83,9 +89,13 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
     if (o.failed_pins || o.locked_until) await S.updateOfficer(id, { failed_pins: 0, locked_until: null });
     const token = crypto.randomBytes(32).toString('base64url');
     const expires = new Date(Date.now() + TOKEN_DAYS * 864e5).toISOString();
-    await S.addDevice({ token_hash: sha256(token), officer_id: id, label: clip(b.device, 80), expires_at: expires });
+    // the recovery key for this officer on this tablet: the same one every time, so the tablet can always open its visits
+    const tablet = TABLET_ID.test(String(b.tablet || '')) ? String(b.tablet) : null;
+    let recovery = null;
+    if (tablet && S.keysReady) recovery = (await S.recoveryFor(id, tablet)) || crypto.randomBytes(32).toString('base64url');
+    await S.addDevice({ token_hash: sha256(token), officer_id: id, label: clip(b.device, 80), expires_at: expires, ...(S.keysReady ? { tablet_id: tablet, recovery } : {}) });
     tries.delete(ip);
-    return out(res, 200, { token, expires, officer: { id: o.id, name: o.name, county: o.county } });
+    return out(res, 200, { token, expires, officer: { id: o.id, name: o.name, county: o.county }, ...(recovery ? { recovery } : {}) });
   }
 
   async function who(S, req) {

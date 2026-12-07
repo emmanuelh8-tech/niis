@@ -67,7 +67,7 @@ return makeGeo(${JSON.stringify(box.window.LIBERIA_COUNTIES.map((c) => ({ name: 
   await sharp({ create: { width: 512, height: 512, channels: 4, background: '#0B2C63' } }).composite([{ input: inner, gravity: 'center' }]).png().toFile(path.join(OUT, 'icons', 'maskable-512.png'));
 
   // 4. sw.js, stamped with a hash of everything it keeps
-  const shell = ['index.html', 'app.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
+  const shell = ['index.html', 'privacy.html', 'app.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
     'icons/seal-256.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
   const h = crypto.createHash('sha256');
   shell.forEach((f) => h.update(fs.readFileSync(path.join(OUT, f))));

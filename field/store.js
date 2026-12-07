@@ -3,7 +3,8 @@
 // Two stores with the same methods:
 //   supabase  the tables and the private bucket from docs/sql/field-app.sql, and the county supervisors and
 //             review columns from docs/sql/field-review.sql (each run once; until the second has run the review
-//             pages say so and the rest works as before)
+//             pages say so and the rest works as before), and the tablets' recovery keys from
+//             docs/sql/field-encryption.sql (until it has run, tablets get no recovery key)
 //   local     JSON files and photos under data/field/ on a development computer (data/ is gitignored),
 //             so the app can be tested before the SQL has run. Nothing in it leaves the computer.
 // The store is chosen once per process: Supabase when its tables answer, else local on a development
@@ -19,7 +20,8 @@ const LIST_REVIEW = LIST_BASE + ',reviewed_by,reviewed_at,review_note,admin_by,a
 const missingTable = (e) => e && (e.status === 404 || /PGRST205|does not exist|schema cache/i.test(e.message || ''));
 
 // reviewReady: docs/sql/field-review.sql has run (supervisors, the review statuses, version and history)
-function supabaseStore(sdb, reviewReady) {
+// keysReady: docs/sql/field-encryption.sql has run (a recovery key per officer and tablet)
+function supabaseStore(sdb, reviewReady, keysReady) {
   const enc = sdb.enc;
   const one = async (q) => (await sdb.sel(q))[0] || null;
   const where = (w = {}) => [
@@ -30,12 +32,15 @@ function supabaseStore(sdb, reviewReady) {
   return {
     mode: 'supabase',
     reviewReady,
+    keysReady,
     getOfficer: (id) => one(`field_officers?select=*&id=eq.${enc(id)}`),
     listOfficers: () => sdb.sel('field_officers?select=*&order=id'),
     addOfficer: (o) => sdb.ins('field_officers', [o]),
     updateOfficer: (id, patch) => sdb.upd('field_officers', `id=eq.${enc(id)}`, { ...patch, updated_at: new Date().toISOString() }),
     addDevice: (d) => sdb.ins('field_devices', [d]),
     deviceByHash: (h) => one(`field_devices?select=*&token_hash=eq.${enc(h)}`),
+    // the recovery key this officer already has on this tablet, if any
+    recoveryFor: async (id, tablet) => (keysReady ? ((await one(`field_devices?select=recovery&officer_id=eq.${enc(id)}&tablet_id=eq.${enc(tablet)}&recovery=not.is.null&limit=1`)) || {}).recovery || null : null),
     touchDevice: (h) => sdb.upd('field_devices', `token_hash=eq.${enc(h)}`, { last_seen: new Date().toISOString() }),
     revokeDevice: (h) => sdb.upd('field_devices', `token_hash=eq.${enc(h)}&revoked_at=is.null`, { revoked_at: new Date().toISOString() }),
     revokeOfficerDevices: (id) => sdb.upd('field_devices', `officer_id=eq.${enc(id)}&revoked_at=is.null`, { revoked_at: new Date().toISOString() }),
@@ -84,6 +89,7 @@ function localStore(root) {
   return {
     mode: 'local',
     reviewReady: true,
+    keysReady: true,
     async getOfficer(id) { return T.officers.find((o) => o.id === id) || null; },
     async listOfficers() { return T.officers.slice().sort((a, b) => a.id.localeCompare(b.id)); },
     async addOfficer(o) {
@@ -93,10 +99,11 @@ function localStore(root) {
     async updateOfficer(id, patch) { const o = T.officers.find((x) => x.id === id); if (o) { Object.assign(o, patch, { updated_at: now() }); save('officers', T.officers); } },
     async addDevice(d) { T.devices.push({ created_at: now(), last_seen: null, revoked_at: null, ...d }); save('devices', T.devices); },
     async deviceByHash(h) { return T.devices.find((d) => d.token_hash === h) || null; },
+    async recoveryFor(id, tablet) { const d = T.devices.find((x) => x.officer_id === id && x.tablet_id === tablet && x.recovery); return d ? d.recovery : null; },
     async touchDevice(h) { const d = T.devices.find((x) => x.token_hash === h); if (d) { d.last_seen = now(); save('devices', T.devices); } },
     async revokeDevice(h) { const d = T.devices.find((x) => x.token_hash === h && !x.revoked_at); if (d) { d.revoked_at = now(); save('devices', T.devices); } },
     async revokeOfficerDevices(id) { T.devices.filter((x) => x.officer_id === id && !x.revoked_at).forEach((d) => { d.revoked_at = now(); }); save('devices', T.devices); },
-    async listDevices() { return T.devices.map(({ token_hash, ...d }) => d); },
+    async listDevices() { return T.devices.map(({ token_hash, recovery, tablet_id, ...d }) => d); },
     async deleteOfficer(id) { T.officers = T.officers.filter((o) => o.id !== id); T.devices = T.devices.filter((d) => d.officer_id !== id); save('officers', T.officers); save('devices', T.devices); },
     async deleteOfficerDevices(id) { T.devices = T.devices.filter((d) => d.officer_id !== id); save('devices', T.devices); },
     async officerVisitCount(id) { return T.visits.filter((v) => v.officer_id === id).length; },
@@ -126,18 +133,21 @@ function localStore(root) {
 module.exports = function createStore({ sdb, root }) {
   let chosen = null;
   // has docs/sql/field-review.sql run? Until it has, the review pages say so and the rest works as before
-  const reviewProbe = () => sdb.sel('field_supervisors?select=county&limit=1').then(() => true, (e) => { if (missingTable(e) || /column/i.test(e.message || '')) return false; throw e; });
+  const probe = (q) => () => sdb.sel(q).then(() => true, (e) => { if (missingTable(e) || /column/i.test(e.message || '')) return false; throw e; });
+  const reviewProbe = probe('field_supervisors?select=county&limit=1');
+  // has docs/sql/field-encryption.sql run? Until it has, tablets get no recovery key and the rest works as before
+  const keysProbe = probe('field_devices?select=recovery&limit=1');
   async function choose() {
     const force = process.env.NIIS_FIELD_STORE;
     if (force === 'local') return localStore(root);
-    if (force === 'supabase') return supabaseStore(sdb, await reviewProbe());
+    if (force === 'supabase') return supabaseStore(sdb, await reviewProbe(), await keysProbe());
     // RLS keeps the public key out of the field tables, so without the secret key the server cannot use them
     if (sdb.keyKind === 'publishable') {
       if (sdb.remoteFiles) return { mode: 'missing', why: 'key' };
       console.log('[field] no SUPABASE_SECRET_KEY here: the field app uses the test store in data/field/');
       return localStore(root);
     }
-    try { await sdb.sel('field_officers?select=id&limit=1'); return supabaseStore(sdb, await reviewProbe()); } catch (e) {
+    try { await sdb.sel('field_officers?select=id&limit=1'); return supabaseStore(sdb, await reviewProbe(), await keysProbe()); } catch (e) {
       if (!missingTable(e)) throw e; // the database is unreachable: try again on the next request
       if (sdb.remoteFiles) return { mode: 'missing' };
       console.log('[field] docs/sql/field-app.sql has not run yet: the field app uses the test store in data/field/');

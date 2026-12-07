@@ -6,8 +6,9 @@
 // from fieldform/data.js, the same source as the ODK form, so the two always ask the same thing.
 //
 // Signing in: the first time on a tablet the officer number and PIN are checked by the server, which
-// gives the tablet a token for sending. The tablet keeps a PBKDF2 hash of the PIN, so later sign-ins
-// work offline. Answers sit on the tablet unencrypted until they are sent (encryption is stage 3).
+// gives the tablet a token for sending. After that the PIN opens the officer's visits on the tablet itself,
+// so sign-in works offline. Everything kept for an officer is encrypted (see "encryption on the tablet"), and
+// the app locks itself after ten minutes without use.
 'use strict';
 (function () {
   const API = '/field/api/';
@@ -74,16 +75,70 @@
     };
   })();
 
+  // ---------------------------------------------------------------- encryption on the tablet
+  // Everything the tablet keeps for an officer (answers, photos, their name and sending token) is encrypted with
+  // AES-GCM under a random key of their own. That key is kept only locked: once with their PIN (PBKDF2, so the
+  // officer can open their visits with no signal) and once with a recovery key that stays on the NIIS server and
+  // reaches the tablet only after a right PIN at an online sign-in (docs/sql/field-encryption.sql), so a new PIN
+  // or five wrong PINs never lose a visit. While nobody is signed in, the key is not in memory: the tablet holds
+  // only locked data. Records: officers { id, v: 2, tablet, salt, iter, pinBox, recBox, secret, tries, needServer },
+  // visits { cid, officer, box }, photos { id, cid, key, box }; a box is { iv, ct }.
+  const ITER = 310000;
+  const LOCK_MS = 10 * 60e3; // the app locks itself after this long without use
+  const te = new TextEncoder(), td = new TextDecoder();
+  const b64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  const newId = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const aes = (raw) => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  async function sealBytes(key, bytes) { const iv = crypto.getRandomValues(new Uint8Array(12)); return { iv, ct: await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, bytes) }; }
+  const openBytes = (key, box) => crypto.subtle.decrypt({ name: 'AES-GCM', iv: box.iv }, key, box.ct);
+  const seal = (key, obj) => sealBytes(key, te.encode(JSON.stringify(obj)));
+  const open = async (key, box) => JSON.parse(td.decode(await openBytes(key, box)));
+  async function pinKey(id, pin, salt, iter) {
+    const k = await crypto.subtle.importKey('raw', te.encode(id + ':' + pin), 'PBKDF2', false, ['deriveBits']);
+    return aes(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, k, 256));
+  }
+  // the officer's key from one of its locks, or null when that lock does not open (a wrong PIN)
+  async function openLock(kek, box) { try { return await openBytes(kek, box); } catch { return null; } }
+  const locked = () => { if (!S.key) throw new Error('the field app is locked'); };
+  async function putVisit(r) { locked(); return db.put('visits', { cid: r.cid, officer: r.officer, box: await seal(S.key, r) }); }
+  async function listVisits(id) {
+    const out = [];
+    for (const x of await db.all('visits')) {
+      if (x.officer !== id) continue;
+      try { out.push(x.box ? await open(S.key, x.box) : x); } catch { console.error('[field] a visit on this tablet could not be opened:', x.cid); }
+    }
+    return out;
+  }
+  async function putPhoto(id, cid, key, blob) { locked(); return db.put('photos', { id, cid, key, box: await sealBytes(S.key, await blob.arrayBuffer()) }); }
+  async function getPhotoBlob(id) {
+    const p = await db.get('photos', id); if (!p) return null;
+    return p.blob || new Blob([await openBytes(S.key, p.box)], { type: 'image/jpeg' });
+  }
+  async function saveOfficer(o) {
+    const rec = await db.get('officers', o.id); if (!rec || !S.key) return;
+    rec.secret = await seal(S.key, { name: o.name, county: o.county, token: o.token, expires: o.expires });
+    await db.put('officers', rec);
+  }
+  // A tablet from before encryption kept this officer's visits and photos in the clear: lock them now.
+  async function lockOld(id) {
+    const mine = (await db.all('visits')).filter((x) => x.officer === id), cids = new Set(mine.map((x) => x.cid));
+    for (const x of mine) if (!x.box) await putVisit(x);
+    for (const p of await db.all('photos')) if (p.blob && cids.has(p.cid)) await putPhoto(p.id, p.cid, p.key, p.blob);
+  }
+  let lastUse = Date.now();
+
   // ---------------------------------------------------------------- state
   // screen: boot, login, menu, start (pick the place), q (a question), end, saved, records, settings, logout, discard
   const S = {
     screen: 'boot', officer: null, offRec: null, list: [], visit: null, pos: 0, ans: {}, pmeta: {}, photos: {}, rec: null,
-    flash: '', bad: false, prefill: '', busy: false, syncing: false, gps: null, discard: null, upd: false, reach: null,
+    flash: '', bad: false, prefill: '', busy: false, syncing: false, gps: null, discard: null, upd: false, reach: null, key: null, resume: null,
     set: { size: 'm', theme: 'auto', autosend: true },
   };
   const el = { bl: document.getElementById('bl'), where: document.getElementById('where'), net: document.getElementById('net'), netT: document.getElementById('net-t'), prog: document.getElementById('prog'), screen: document.getElementById('screen') };
   const recs = () => S.list;
   const LAST = 'niis-field-last-officer';
+  const UPDATED = 'niis-field-updated';
+  function reloadNow() { try { sessionStorage.setItem(UPDATED, '1'); } catch { /* private mode */ } location.reload(); }
   const canSend = () => navigator.onLine && S.reach !== false;
   const say = (msg, bad) => { S.flash = msg; S.bad = !!bad; };
 
@@ -153,13 +208,13 @@
 
   // ---------------------------------------------------------------- visits on the tablet
   let saveTimer = null;
-  function saveNow(r) { clearTimeout(saveTimer); if (r && r.touched) return db.put('visits', r).catch((e) => { say('This tablet could not save the answer: ' + e.message, true); rerender(); }); return Promise.resolve(); }
+  function saveNow(r) { clearTimeout(saveTimer); if (r && r.touched) return putVisit(r).catch((e) => { say('This tablet could not save the answer: ' + e.message, true); rerender(); }); return Promise.resolve(); }
   function touch() { const r = S.rec; if (!r) return; r.touched = true; r.pos = S.pos; r.label = recLabel(r); clearTimeout(saveTimer); saveTimer = setTimeout(() => saveNow(r), 300); }
   function load(r) {
     S.rec = r; S.visit = r.visit; S.ans = r.ans; S.pmeta = r.photos; S.pos = r.pos || 0; S.photos = {};
-    Object.keys(r.photos || {}).forEach((k) => db.get('photos', r.cid + '|' + k).then((ph) => {
-      if (ph && S.rec === r) { S.photos[k] = URL.createObjectURL(ph.blob); if (S.screen === 'q') rerender(); }
-    }));
+    Object.keys(r.photos || {}).forEach((k) => getPhotoBlob(r.cid + '|' + k).then((blob) => {
+      if (blob && S.rec === r) { S.photos[k] = URL.createObjectURL(blob); if (S.screen === 'q') rerender(); }
+    }).catch(() => {}));
   }
   function openNew(v) {
     const r = { cid: uuid(), officer: S.officer.id, visit: v, started: nowIso(), ans: {}, photos: {}, pos: 0, status: 'draft', formVersion: FORM_VERSION, touched: false };
@@ -178,7 +233,7 @@
       else { saveNow(r); say('Your ' + VIS[r.visit].name.toLowerCase() + ' visit is saved as a draft. Carry on from Records.'); }
     }
     clearOpen(); S.screen = to;
-    if (S.upd && to === 'menu') location.reload();
+    if (S.upd && to === 'menu') reloadNow();
   }
   async function finish() {
     const r = S.rec, list = seq(), keep = new Set(list.map(key));
@@ -216,7 +271,7 @@
     try {
       const blob = await shrink(file);
       const sha = hex(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
-      await db.put('photos', { id: r.cid + '|' + k, cid: r.cid, key: k, blob });
+      await putPhoto(r.cid + '|' + k, r.cid, k, blob);
       if (S.rec !== r) return;
       if (S.photos[k]) URL.revokeObjectURL(S.photos[k]);
       S.pmeta[k] = { sha, bytes: blob.size, sent: false }; S.photos[k] = URL.createObjectURL(blob);
@@ -261,92 +316,134 @@
     const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, k, 256);
     return { salt: hex(salt), verifier: hex(bits) };
   }
-  async function serverSignIn(id, pin) {
+  async function serverSignIn(id, pin, tablet) {
     return api('signin', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ officer: id, pin, device: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' }) });
-  }
-  async function keepOfficer(r, pin, old) {
-    const v = await pinHash(r.body.officer.id, pin);
-    const o = Object.assign({}, old || {}, { id: r.body.officer.id, name: r.body.officer.name, county: r.body.officer.county, token: r.body.token, expires: r.body.expires, salt: v.salt, verifier: v.verifier, tries: 0, at: nowIso() });
-    await db.put('officers', o);
-    return o;
+      body: JSON.stringify({ officer: id, pin, tablet, device: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '' }) });
   }
   const tokenOk = (o) => !!o.token && (!o.expires || new Date(o.expires) > new Date());
 
+  // Signing in opens the officer's key: with the PIN, on the tablet; or, when the PIN lock does not open (a new
+  // PIN from the console, five wrong PINs, the first sign-in on this tablet), with the recovery key the server
+  // gives once it has checked the PIN. Then the key is locked again with this PIN, and the officer goes in.
   async function signIn(id, pin) {
     S.busy = true; say(''); rerender();
+    const fail = (msg) => { S.busy = false; S.prefill = id; say(msg, true); rerender(); };
     try {
-      const local = await db.get('officers', id);
-      if (local && local.verifier) {
-        const v = await pinHash(id, pin, local.salt);
-        if (v.verifier === local.verifier) {
-          local.tries = 0; await db.put('officers', local);
-          if (!tokenOk(local) && navigator.onLine) {
-            const r = await serverSignIn(id, pin);
-            if (r.ok) return enter(await keepOfficer(r, pin, local));
-            if (r.status) say('The NIIS server did not accept this sign-in: ' + r.body.error + ' Your visits stay on this tablet.', true);
-          }
-          return enter(local, true);
-        }
-        if (navigator.onLine) { // the supervisor may have set a new PIN
-          const r = await serverSignIn(id, pin);
-          if (r.ok) return enter(await keepOfficer(r, pin, local));
-          if (r.status) { local.tries = (local.tries || 0) + 1; await db.put('officers', local); return fail(r.body.error); }
-        }
-        local.tries = (local.tries || 0) + 1;
-        if (local.tries >= 5) { local.verifier = null; await db.put('officers', local); return fail('Too many wrong PINs on this tablet. Find signal, then sign in again.'); }
-        await db.put('officers', local);
-        return fail('That number and PIN do not match. ' + plural(5 - local.tries, 'try', 'tries') + ' left on this tablet.');
+      const rec = await db.get('officers', id);
+      const old = !!rec && !rec.v; // kept before encryption: a PIN check, and everything in the clear
+      const tablet = (rec && rec.tablet) || newId();
+      let raw = null, byPin = false, server = null;
+      // 1. on the tablet
+      if (rec && !rec.needServer) {
+        if (old) { if (rec.verifier && (await pinHash(id, pin, rec.salt)).verifier === rec.verifier) raw = crypto.getRandomValues(new Uint8Array(32)); }
+        else if (rec.pinBox) { raw = await openLock(await pinKey(id, pin, rec.salt, rec.iter), rec.pinBox); byPin = !!raw; }
       }
-      if (!navigator.onLine) return fail('The first sign-in on this tablet needs signal. Find signal, then try again.');
-      const r = await serverSignIn(id, pin);
-      if (!r.ok) return fail(r.body.error || 'The sign-in did not work. Try again.');
-      return enter(await keepOfficer(r, pin, local));
+      // 2. with the server
+      if (!raw) {
+        if (!rec && !navigator.onLine) return fail('The first sign-in on this tablet needs signal. Find signal, then try again.');
+        if (navigator.onLine) server = await serverSignIn(id, pin, tablet);
+        if (!server || !server.status) {
+          if (!rec) return fail(server.body.error);
+          return fail(rec.needServer ? 'This tablet needs signal for your next sign-in. Find signal, then try again.' : await wrongPin(rec));
+        }
+        if (!server.ok) { if (rec) await wrongPin(rec); return fail(server.body.error || 'The sign-in did not work. Try again.'); }
+        if (!rec || old) raw = crypto.getRandomValues(new Uint8Array(32)); // a new key for this officer on this tablet
+        else {
+          if (rec.recBox && server.body.recovery) raw = await openLock(await aes(b64u(server.body.recovery)), rec.recBox);
+          if (!raw && rec.pinBox) { raw = await openLock(await pinKey(id, pin, rec.salt, rec.iter), rec.pinBox); byPin = !!raw; }
+          if (!raw) return fail('Your visits on this tablet are still locked with your old PIN. Sign in once with the old PIN, or ask your supervisor for help.');
+        }
+      }
+      const key = await aes(raw);
+      let info = old ? { name: rec.name, county: rec.county, token: rec.token, expires: rec.expires } : rec && rec.secret ? await open(key, rec.secret) : {};
+      // 3. a fresh token when the old one has run out, and the recovery lock if this tablet has none yet
+      if (!server && navigator.onLine && (!tokenOk(info) || !rec.recBox)) {
+        const r = await serverSignIn(id, pin, tablet);
+        if (r.ok) server = r;
+        else if (r.status && !tokenOk(info)) say('The NIIS server did not accept this sign-in: ' + r.body.error + ' Your visits stay on this tablet.', true);
+      }
+      if (server && server.ok) info = { name: server.body.officer.name, county: server.body.officer.county, token: server.body.token, expires: server.body.expires };
+      // 4. lock the key again: with this PIN (unless it was the PIN that opened it) and with the recovery key
+      const next = { id, v: 2, tablet, salt: byPin ? rec.salt : crypto.getRandomValues(new Uint8Array(16)), iter: byPin ? rec.iter : ITER,
+        pinBox: byPin ? rec.pinBox : null, recBox: rec && !old ? rec.recBox || null : null, secret: await seal(key, info), tries: 0, needServer: false, at: nowIso() };
+      if (!byPin) next.pinBox = await sealBytes(await pinKey(id, pin, next.salt, next.iter), raw);
+      if (!next.recBox && server && server.ok && server.body.recovery) next.recBox = await sealBytes(await aes(b64u(server.body.recovery)), raw);
+      (raw instanceof ArrayBuffer ? new Uint8Array(raw) : raw).fill(0);
+      await db.put('officers', next);
+      S.key = key;
+      if (old) await lockOld(id);
+      return enter(Object.assign({ id, tablet }, info), !!S.flash);
     } catch (e) {
       return fail('The sign-in did not work on this tablet: ' + e.message);
     } finally { S.busy = false; }
-    function fail(msg) { S.busy = false; S.prefill = id; say(msg, true); rerender(); }
+  }
+  // A wrong PIN on the tablet. After five, only an online sign-in opens the visits again (with the recovery key),
+  // so the PIN lock is thrown away and guessing the PIN on the tablet gets nowhere.
+  async function wrongPin(rec) {
+    rec.tries = (rec.tries || 0) + 1;
+    if (rec.tries >= 5) {
+      rec.needServer = true;
+      if (rec.v && rec.recBox) rec.pinBox = null;
+      if (!rec.v) rec.verifier = null;
+      await db.put('officers', rec);
+      return 'Too many wrong PINs on this tablet. Find signal, then sign in again.';
+    }
+    await db.put('officers', rec);
+    return 'That number and PIN do not match. ' + plural(5 - rec.tries, 'try', 'tries') + ' left on this tablet.' + (navigator.onLine ? '' : ' If your PIN was changed, find signal first.');
   }
   async function enter(o, keepFlash) {
     S.officer = { id: o.id, name: o.name, county: o.county }; S.offRec = o;
     try { sessionStorage.setItem(SESSION, o.id); localStorage.setItem(LAST, o.id); } catch { /* private mode */ }
-    S.list = (await db.all('visits')).filter((r) => r.officer === o.id);
+    S.list = await listVisits(o.id);
     S.screen = 'menu'; S.busy = false; if (!keepFlash) say('');
+    // locked in the middle of a visit: back to the same question
+    const back = S.resume && S.resume.officer === o.id && S.list.find((r) => r.cid === S.resume.cid && r.status === 'draft');
+    S.resume = null; lastUse = Date.now();
+    if (back) { load(back); S.screen = 'q'; }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     rerender(); sync(false); if (!S.set.autosend) pullReturned().catch(() => {});
   }
+  // the key, and everything opened with it, leave memory
+  function forget() { clearOpen(); S.key = null; S.officer = null; S.offRec = null; S.list = []; S.discard = null; }
   function logOut(msg) {
     try { sessionStorage.removeItem(SESSION); } catch { /* private mode */ }
-    S.prefill = S.officer ? S.officer.id : ''; S.officer = null; S.offRec = null; S.list = [];
-    S.screen = 'login'; say(msg || 'You are logged out. Your visits are still on this tablet.');
-    if (S.upd) location.reload();
+    S.prefill = S.officer ? S.officer.id : ''; forget();
+    S.screen = 'login'; say(msg || 'You are logged out. Your visits stay on this tablet, locked.');
+    if (S.upd) reloadNow();
+  }
+  // Left alone for ten minutes, the app locks: the open visit is saved and the officer types the PIN to carry on.
+  async function lockNow() {
+    if (!S.officer || S.busy) return;
+    const r = S.rec, id = S.officer.id;
+    if (r && r.status === 'draft' && r.touched) { r.pos = S.pos; tally(r); await saveNow(r); S.resume = { officer: id, cid: r.cid }; }
+    forget(); S.prefill = id; S.screen = 'login';
+    say('The field app locked itself after ten minutes without use. Your work is saved. Type your PIN to carry on.');
+    rerender();
   }
 
-  // Sends every finished visit on this tablet, for every officer who has signed in on it: photos first, then the
-  // visit. The server keeps a visit once even if it arrives twice, so an interrupted send is simply repeated.
+  // Sends the signed-in officer's finished visits: photos first, then the visit. (Other officers' visits on this
+  // tablet stay locked, and go the next time they sign in.) The server keeps a visit once even if it arrives
+  // twice, so an interrupted send is simply repeated.
   let syncAgain = null;
   async function sync(force) {
-    if (S.syncing || !navigator.onLine || (!force && !S.set.autosend)) return;
+    if (S.syncing || !navigator.onLine || !S.offRec || (!force && !S.set.autosend)) return;
     S.syncing = true; soft();
-    const mem = new Map(S.list.map((r) => [r.cid, r]));
-    const tried = new Set();
+    const o = S.offRec, tried = new Set();
     try {
-      const all = (await db.all('visits')).map((x) => mem.get(x.cid) || x).filter((r) => r.status === 'ready');
-      const officers = {};
-      for (const r of all) {
+      for (const r of S.list.filter((x) => x.status === 'ready')) {
+        if (S.offRec !== o) break; // locked or logged out meanwhile
         tried.add(r.cid);
-        const o = officers[r.officer] || (officers[r.officer] = (S.offRec && S.offRec.id === r.officer) ? S.offRec : await db.get('officers', r.officer));
-        if (!o || !tokenOk(o)) { r.err = 'signin'; await db.put('visits', r); continue; }
+        if (!tokenOk(o)) { r.err = 'signin'; await putVisit(r); continue; }
         let stop = false;
         for (const [k, m] of Object.entries(r.photos || {})) {
           if (m.sent) continue;
-          const ph = await db.get('photos', r.cid + '|' + k);
-          if (!ph) { delete r.photos[k]; continue; }
-          const res = await api('photo?cid=' + encodeURIComponent(r.cid) + '&key=' + encodeURIComponent(k), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Sha256': m.sha }, body: ph.blob }, o.token);
-          if (res.ok) { m.sent = true; await db.put('visits', r); continue; }
-          if (res.status === 401) { o.token = null; await db.put('officers', o); r.err = 'signin'; }
+          const blob = await getPhotoBlob(r.cid + '|' + k);
+          if (!blob) { delete r.photos[k]; continue; }
+          const res = await api('photo?cid=' + encodeURIComponent(r.cid) + '&key=' + encodeURIComponent(k), { method: 'POST', headers: { 'Content-Type': 'image/jpeg', 'X-Sha256': m.sha }, body: blob }, o.token);
+          if (res.ok) { m.sent = true; await putVisit(r); continue; }
+          if (res.status === 401) { o.token = null; await saveOfficer(o); r.err = 'signin'; }
           else r.err = res.status ? res.body.error : null;
-          await db.put('visits', r);
+          await putVisit(r);
           stop = res.status === 0 || res.status >= 500; break;
         }
         if (stop) break;
@@ -357,11 +454,11 @@
           // once NIIS has a visit, its answers and photos leave the tablet; the list keeps the receipt
           for (const k of Object.keys(r.photos || {})) await db.del('photos', r.cid + '|' + k);
           r.ans = null; r.photos = {}; r.purged = true;
-          await db.put('visits', r);
+          await putVisit(r);
           continue;
         }
-        if (res.status === 401) { o.token = null; await db.put('officers', o); r.err = 'signin'; await db.put('visits', r); continue; }
-        r.err = res.status ? res.body.error : null; await db.put('visits', r);
+        if (res.status === 401) { o.token = null; await saveOfficer(o); r.err = 'signin'; await putVisit(r); continue; }
+        r.err = res.status ? res.body.error : null; await putVisit(r);
         if (res.status === 0 || res.status >= 500) break;
       }
       await pullReturned();
@@ -395,7 +492,7 @@
           returned: { note: v.note || '', version: v.version || 1, at: v.returned_at || nowIso() } });
         r.label = recLabel(r);
         if (!have) S.list.push(r);
-        await db.put('visits', r); n++;
+        await putVisit(r); n++;
       }
       if (n && ['menu', 'records'].includes(S.screen)) { say(plural(n, 'visit was', 'visits were') + ' sent back to you to correct. Find ' + (n === 1 ? 'it' : 'them') + ' under Records.'); soft(); }
     } finally { pulling = false; }
@@ -478,7 +575,7 @@
         '<label for="lg-id">Officer number<input id="lg-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Your number" value="' + esc(S.prefill) + '"></label>' +
         '<label for="lg-pin">PIN<input id="lg-pin" class="pin" type="text" inputmode="numeric" autocomplete="off" placeholder="····" maxlength="4"></label>' +
         '<button type="submit" class="btn" id="lg-go" disabled>' + (S.busy ? 'Signing in…' : 'Sign in') + '</button></form>' +
-        '<p class="fine">The first sign-in on a tablet needs signal; after that it works offline. Forgot your PIN? Ask your supervisor for a new one.</p></div>';
+        '<p class="fine">The first sign-in on a tablet needs signal; after that it works offline. Forgot your PIN? Ask your supervisor for a new one. <a href="/field/privacy.html" target="_blank" rel="noopener">Privacy policy</a></p></div>';
       return;
     }
     if (sc === 'menu') {
@@ -537,7 +634,10 @@
         row('Server', 'Where finished visits go.', '<span class="val">' + esc(location.host) + '</span>') +
         row('Form version', 'A new version arrives by itself the next time the app opens with signal.', '<span class="val">' + esc(FORM_VERSION) + '</span>') +
         locked('Change a visit after finishing it', 'Off. If something needs fixing, the supervisor sorts it out with you.') +
-        locked('Remove visits once sent', 'On. Answers and photos leave the tablet once NIIS has them; Records keeps the receipt.') + '</div></div>';
+        locked('Remove visits once sent', 'On. Answers and photos leave the tablet once NIIS has them; Records keeps the receipt.') +
+        locked('Encryption', 'On. Your visits, photos and name are encrypted on this tablet; your PIN opens them.') +
+        locked('Lock when left alone', 'After ten minutes without use. Your work is saved; type your PIN to carry on.') +
+        row('Privacy policy', 'What the app keeps, where, and why.', '<a class="val" href="/field/privacy.html" target="_blank" rel="noopener">Read it</a>') + '</div></div>';
       return;
     }
     if (sc === 'logout') {
@@ -700,7 +800,10 @@
   });
   window.addEventListener('online', () => { S.reach = null; soft(); sync(false); });
   window.addEventListener('offline', soft);
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(false); });
+  ['pointerdown', 'keydown', 'input'].forEach((t) => document.addEventListener(t, () => { lastUse = Date.now(); }, true));
+  const idle = () => S.officer && Date.now() - lastUse > LOCK_MS;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (idle()) lockNow(); else sync(false); });
+  setInterval(() => { if (idle()) lockNow(); }, 15000);
   setInterval(() => sync(false), 60000);
 
   // The app works offline through its service worker. A new version takes over at once; the page reloads
@@ -710,7 +813,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!had) { had = true; return; }
       S.upd = true;
-      if (['login', 'menu', 'records', 'settings'].includes(S.screen)) location.reload();
+      if (['login', 'menu', 'records', 'settings'].includes(S.screen)) reloadNow();
     });
     navigator.serviceWorker.register('/field/sw.js', { scope: '/field/' }).catch((e) => console.warn('[field] offline use is not available:', e.message));
   }
@@ -721,9 +824,10 @@
       el.screen.innerHTML = '<div class="signin"><h1>This tablet cannot store visits</h1><p class="help">The browser refused storage (' + esc(e && e.message) + '). Use Chrome, not a private window.</p></div>';
       return;
     }
-    let id = null; try { id = sessionStorage.getItem(SESSION); } catch { /* private mode */ }
-    if (id) { const o = await db.get('officers', id); if (o) return enter(o); }
-    try { S.prefill = localStorage.getItem(LAST) || ''; } catch { /* private mode */ }
+    let id = null, upd = false;
+    try { id = sessionStorage.getItem(SESSION); upd = !!sessionStorage.getItem(UPDATED); sessionStorage.removeItem(UPDATED); } catch { /* private mode */ }
+    try { S.prefill = id || localStorage.getItem(LAST) || ''; } catch { /* private mode */ }
+    if (id) say(upd ? 'The field app was updated. Type your PIN to carry on.' : 'Type your PIN to carry on.');
     S.screen = 'login'; rerender();
   })();
 })();

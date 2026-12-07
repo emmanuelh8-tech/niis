@@ -1,0 +1,15 @@
+# Build outputs: `bubblewrap build` makes them again. Release files are copied to deliverables/ by hand.
+.gradle/
+build/
+app/build/
+*.apk
+*.aab
+*.idsig
+local.properties
+# Made by `bubblewrap build`; the copy the website serves is public/.well-known/assetlinks.json
+assetlinks.json
+# The signing key lives outside this repository (see README.md). Never commit one, even by mistake.
+*.jks
+*.keystore
+*.p12
+*.pem

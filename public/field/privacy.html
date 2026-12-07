@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B2C63">
+<title>NIIS Field · Privacy Policy</title>
+<link rel="icon" type="image/png" href="/field/icons/icon-192.png">
+<style>
+@font-face { font-family: 'Figtree'; src: url('/field/fonts/Figtree-Regular.ttf') format('truetype'); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/field/fonts/Figtree-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Figtree'; src: url('/field/fonts/Figtree-Bold.ttf') format('truetype'); font-weight: 700 800; font-display: swap; }
+:root { --navy: #0B2C63; --ink: #14213D; --muted: #4A5872; --line: #DCE3EE; --bg: #F5F7FB; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+header { background: var(--navy); color: #fff; padding: 14px 20px; display: flex; align-items: center; gap: 14px; }
+header img { width: 44px; height: 44px; }
+header b { font-size: 18px; letter-spacing: .01em; }
+header a { margin-left: auto; color: #fff; font-weight: 600; text-decoration: none; border: 1.5px solid rgba(255,255,255,.55); border-radius: 999px; padding: 6px 14px; font-size: 15px; white-space: nowrap; }
+main { max-width: 720px; margin: 0 auto; padding: 28px 20px 64px; }
+h1 { font-size: 32px; line-height: 1.15; margin: 0 0 6px; color: var(--navy); }
+.date { color: var(--muted); margin: 0 0 26px; }
+h2 { font-size: 20px; margin: 34px 0 8px; color: var(--navy); }
+p, li { text-align: justify; hyphens: manual; -webkit-hyphens: manual; }
+ul { padding-left: 22px; margin: 8px 0; }
+li { margin: 6px 0; }
+blockquote { margin: 12px 0; padding: 12px 16px; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+a { color: #1F4FB2; }
+</style>
+</head>
+<body>
+<header><img src="/field/icons/seal-256.png" alt="NIIP seal"><b>NIIS Field</b><a href="/field/">Back to the app</a></header>
+<main>
+<h1>Privacy Policy</h1>
+<p class="date">NIIS Field app · Last updated 7 December 2026</p>
+
+<h2>Who We Are</h2>
+<p>NIIS Field is the tablet app of the National ICT Intelligence Program (NIIP). NIIP field officers use it to interview homes, schools, health facilities, businesses and shops across Liberia, for the National ICT Intelligence System (NIIS). The app is for NIIP field officers only: NIIP gives each officer an officer number and a PIN, and nobody else can sign in. For any question about this policy or your data, write to <a href="mailto:info@niiplr.org">info@niiplr.org</a>.</p>
+
+<h2>What the App Collects</h2>
+<p><b>About the officer.</b> The officer number and PIN at sign-in, the officer's name and county as NIIP recorded them, a random name the tablet gives itself, the kind of device as the browser reports it (for example “Android”), and the times of signing in and sending.</p>
+<p><b>From each visit.</b> Where the visit took place (county, enumeration area, rural or urban, the home number or the name of the place), whether the person agreed to answer, and the answers about phones, internet, computers, prices and services. In a home, for each person aged 15 or older: their first name, whether female or male, their age, whether they have difficulty seeing, hearing, walking, remembering, washing or dressing, or communicating, and their answers about phones, the internet, mobile money, a national ID card, online government services and work.</p>
+<p><b>Location.</b> The GPS point of the place visited, recorded only when the officer taps “Find the location”. The app does not follow the tablet’s location at any other time, and never in the background.</p>
+<p><b>Photos.</b> Only the photos the form asks for: a school, facility or business sign, the computers or ICT room of a school (officers keep children’s faces out of it), a price list, and a screenshot of a speed test. The app does not read any other photo on the tablet.</p>
+
+<h2>How It Is Used</h2>
+<p>The answers are used to produce NIIS statistics about ICT in Liberia. County supervisors and NIIP administrators read the visits to check their quality, and may send a visit back to the officer to correct it. Every person interviewed hears this before they agree:</p>
+<blockquote>“The answers are used only to make statistics, and no name is ever published.”</blockquote>
+<p>NIIP does not use the data for advertising and does not sell it.</p>
+
+<h2>Where It Is Kept, and How It Is Protected</h2>
+<ul>
+<li><b>On the tablet</b>, everything the app keeps for an officer (answers, photos, their name and their sending key) is encrypted (AES-256) with a key that only the officer’s PIN opens. The app locks itself after ten minutes without use. Once a visit reaches NIIS, its answers and photos are deleted from the tablet; only its receipt number stays.</li>
+<li><b>On the way</b>, visits travel over an encrypted connection (HTTPS) to niiplr.org.</li>
+<li><b>On NIIP’s servers</b>, visits are kept in the NIIS database and its private photo store, run for NIIP by Supabase; the website is hosted by Vercel. Only the NIIS server can reach them. County supervisors see the visits of their own county; NIIP administrators see all visits.</li>
+<li><b>PINs</b> are kept on the server only as a one-way scrypt hash. The server also keeps a recovery key for each officer and tablet, so that the visits on a tablet are not lost when an officer’s PIN is changed. It is given to the tablet only after the right PIN.</li>
+</ul>
+
+<h2>Sharing</h2>
+<p>NIIP does not share the visits with anyone for their own use. Supabase and Vercel store and serve them for NIIP and nothing else. The app loads its heading typeface from Google Fonts, so Google receives the tablet’s internet address when the font is first fetched; the app then keeps its own copy.</p>
+
+<h2>Keeping and Deleting Data</h2>
+<p>NIIP keeps visits for as long as it needs them to produce and check NIIS statistics. To ask what NIIP holds about you, or to ask NIIP to delete it, write to <a href="mailto:info@niiplr.org">info@niiplr.org</a>.</p>
+
+<h2>Permissions the App Asks For</h2>
+<ul>
+<li><b>Location</b>: to record where a visit took place, only when the officer asks for it.</li>
+<li><b>Camera</b>: to take the photos the form asks for.</li>
+<li><b>Internet</b>: to send finished visits to NIIS. The app works without signal and sends when it has some.</li>
+</ul>
+
+<h2>Children</h2>
+<p>The app is used only by NIIP field officers, who are adults. It interviews people aged 15 or older, and it does not record the names of children.</p>
+
+<h2>Changes to This Policy</h2>
+<p>If this policy changes, the new version is posted on this page with a new date.</p>
+</main>
+</body>
+</html>

@@ -43,9 +43,11 @@ self.addEventListener('fetch', (e) => {
     if (!u.pathname.startsWith('/field/') || u.pathname.startsWith('/field/api/')) return; // the API always goes to the network
     e.respondWith((async () => {
       const c = await caches.open(SHELL);
-      const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' ? await c.match('/field/index.html') : null);
+      const app = u.pathname === '/field/' || u.pathname === '/field/index.html';
+      const hit = await c.match(req, { ignoreSearch: true }) || (req.mode === 'navigate' && app ? await c.match('/field/index.html') : null);
       if (hit) return hit;
-      try { return await fetch(req); } catch { return (await c.match('/field/index.html')) || Response.error(); }
+      // any other page under /field/ comes from the network; with no signal, the app opens instead
+      try { return await fetch(req); } catch { return (req.mode === 'navigate' && (await c.match('/field/index.html'))) || Response.error(); }
     })());
     return;
   }

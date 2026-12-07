@@ -1,7 +1,8 @@
 // field/admin.js: the console pages for the NIIS Field app, under /admin/field (administrators only).
 //   /admin/field                    the Field Vault: every visit the tablets have sent, newest first
 //   /admin/field/visits/<id>        one visit: where, who, every answer and photo
-//   /admin/field/officers           the field officers: add one, set a new PIN, suspend, sign out of every tablet
+//   /admin/field/officers           the field officers: add one, suspend, sign out of every tablet
+//   /admin/field/officers/<id>/edit change the number, name, county or PIN, or delete an officer with no visits
 // The administrator types each PIN; it is kept only as a scrypt hash. Supervisor review is stage 2.
 'use strict';
 const { FORM, COUNTIES } = require('./meta');
@@ -12,10 +13,12 @@ const OFFICER_ID = /^[A-Z0-9-]{2,20}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // a PIN anyone would guess first: one digit four times, or a run such as 1234 or 9876
 const weakPin = (p) => /^(\d)\1{3}$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p);
+const pinField = (name, label, required) => `<label>${label}<input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password"${required ? ' required' : ' placeholder="Leave empty"'}></label>`;
 
 module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseForm, readBody, hashPassword, audit }) {
   const { esc, fmt, fmtTs } = K;
   const { shell, head, tabs, empty, pill, kv, kpis, noticeHtml } = P;
+  const countyOpts = (sel) => `<option value="">Choose a county</option>${COUNTIES.map((c) => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
   const back = (res, to, notice) => redirect(res, to + (notice ? (to.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent(notice) : ''));
   const localNote = (S) => (S.mode === 'local'
     ? '<div class="cx-demo" role="note"><b>Test store on this computer.</b> Officers and visits are kept in data/field/ and never leave this computer. Once docs/sql/field-app.sql has run in Supabase and the server restarts, the field app uses the database instead.</div>'
@@ -114,8 +117,6 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       if (d.last_seen && (!lastSeen[d.officer_id] || d.last_seen > lastSeen[d.officer_id])) lastSeen[d.officer_id] = d.last_seen;
     });
     const sent = {}; visits.forEach((v) => { sent[v.officer_id] = (sent[v.officer_id] || 0) + 1; });
-    const countyOpts = (sel) => `<option value="">Choose a county</option>${COUNTIES.map((c) => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
-    const pinInput = (name, label) => `<label>${label}<input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password" required></label>`;
     const rows = officers.map((o) => {
       const locked = o.locked_until && new Date(o.locked_until) > new Date();
       const st = o.status !== 'active' ? pill('mute', 'Suspended') : locked ? pill('warn', 'Locked: wrong PINs') : pill('ok', 'Active');
@@ -124,9 +125,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         <td style="white-space:nowrap"><b class="mono">${id}</b></td><td>${esc(o.name)}</td><td>${esc(o.county || '')}</td><td>${st}</td>
         <td class="num">${fmt(live[o.id] || 0)}</td><td class="muted">${esc(lastSeen[o.id] ? fmtTs(lastSeen[o.id]) : 'Never')}</td><td class="num">${fmt(sent[o.id] || 0)}</td>
         <td class="cx-row-actions">
-          <details><summary class="btn btn-sm btn-ghost">New PIN</summary>
-            <form method="post" action="/admin/field/officers/${id}/pin" class="cx-form" style="margin-top:12px">${pinInput('pin', 'New PIN')}${pinInput('pin2', 'Again')}<button class="btn btn-sm btn-teal" type="submit">Set PIN</button></form>
-          </details>
+          <a class="btn btn-sm btn-ghost" href="/admin/field/officers/${id}/edit">Edit</a>
           <form method="post" action="/admin/field/officers/${id}/status" class="inline-form"><input type="hidden" name="to" value="${o.status === 'active' ? 'suspended' : 'active'}"><button class="btn btn-sm btn-ghost" type="submit">${o.status === 'active' ? 'Suspend' : 'Reactivate'}</button></form>
           ${live[o.id] ? `<form method="post" action="/admin/field/officers/${id}/signout" class="inline-form"><button class="btn btn-sm btn-ghost" type="submit" title="Every tablet this officer signed in on must sign in again, with signal">Sign out of tablets</button></form>` : ''}
         </td></tr>`;
@@ -141,12 +140,37 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
           <label>Officer number<input name="id" required pattern="[A-Za-z0-9-]{2,20}" maxlength="20" placeholder="For example EN-001" value="${esc(f.id || '')}" class="ft-upper"></label>
           <label>Full name<input name="name" required maxlength="80" value="${esc(f.name || '')}"></label>
           <label>County of work<select name="county" required>${countyOpts(f.county)}</select></label>
-          ${pinInput('pin', 'PIN (four digits)')}${pinInput('pin2', 'PIN again')}
+          ${pinField('pin', 'PIN (four digits)', true)}${pinField('pin2', 'PIN again', true)}
           <p><button class="btn btn-teal" type="submit">Add officer</button></p>
         </form>
       </section>
       ${officers.length ? `<table class="data-table cx-table"><thead><tr><th>Number</th><th>Name</th><th>County</th><th>Status</th><th class="num">Tablets</th><th>Last seen</th><th class="num">Visits</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`
         : empty('No field officers yet. Add the first one above.')}` });
+  }
+
+  function editPage(ctx, S, { o, visitCount, notice, f = {} }) {
+    const id = esc(o.id);
+    const v = (k) => esc(f[k] != null ? f[k] : o[k] || '');
+    const locked = visitCount > 0;
+    return shell(ctx, { title: 'Edit ' + o.id, active: 'field', body: `
+      ${head({ kicker: 'NIIS System · Field Teams · Field officers', title: 'Edit officer ' + o.id, lede: 'Change the details below and save. To keep the current PIN, leave both PIN boxes empty.', actions: '<a class="btn btn-ghost" href="/admin/field/officers">All officers</a>' })}
+      ${noticeHtml(notice)}${localNote(S)}
+      <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}</style>
+      <section class="panel"><h3>Details</h3>
+        <form method="post" action="/admin/field/officers/${id}/edit" class="cx-form" autocomplete="off">
+          <label>Officer number<input name="id" required pattern="[A-Za-z0-9-]{2,20}" maxlength="20" value="${v('id')}" class="ft-upper"${locked ? ' readonly' : ''}></label>
+          <label>Full name<input name="name" required maxlength="80" value="${v('name')}"></label>
+          <label>County of work<select name="county" required>${countyOpts(f.county != null ? f.county : o.county)}</select></label>
+          ${pinField('pin', 'New PIN (four digits)', false)}${pinField('pin2', 'New PIN again', false)}
+          <p class="wide" style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn btn-teal" type="submit">Save changes</button><a class="btn btn-ghost" href="/admin/field/officers">Cancel</a></p>
+        </form>
+        ${locked ? `<p class="muted">The number cannot change: ${esc(o.id)} has sent ${fmt(visitCount)} visit${visitCount === 1 ? '' : 's'}, and each one is kept under this number.</p>` : ''}
+      </section>
+      <section class="panel"><h3>Delete this officer</h3>
+        ${locked ? `<p class="muted">${esc(o.id)} has sent visits, so the officer stays on record. To stop them signing in, use Suspend on the officers list.</p>`
+          : `<p class="muted">${esc(o.id)} has sent no visits. Deleting removes the officer and signs them out of every tablet. This cannot be undone.</p>
+        <form method="post" action="/admin/field/officers/${id}/delete" class="inline-form" data-confirm="Delete officer ${id}? This cannot be undone."><button class="btn btn-ghost" type="submit">Delete officer</button></form>`}
+      </section>` });
   }
 
   function checkPin(f) {
@@ -185,6 +209,12 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       } catch { send(res, 404, 'No such photo'); }
       return true;
     }
+    const em = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/edit$/.exec(p);
+    if (em && req.method === 'GET') {
+      const o = await S.getOfficer(em[1]);
+      if (!o) return back(res, '/admin/field/officers', 'That officer is not on the list.'), true;
+      return send(res, 200, editPage(ctx, S, { o, visitCount: await S.officerVisitCount(o.id), notice })), true;
+    }
     if (p === '/admin/field/officers' && req.method === 'GET') {
       const [officers, devices, visits] = await Promise.all([S.listOfficers(), S.listDevices(), S.listVisits(5000)]);
       return send(res, 200, officersPage(ctx, S, { officers, devices, visits, notice })), true;
@@ -205,16 +235,36 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       audit(user, 'field.officer_add', id, { name, county: f.county });
       return back(res, '/admin/field/officers', `Officer ${id} added. Give them their number and PIN in person.`), true;
     }
-    const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(pin|status|signout)$/.exec(p);
+    const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(edit|delete|status|signout)$/.exec(p);
     if (om) {
       const o = await S.getOfficer(om[1]);
       if (!o) return back(res, '/admin/field/officers', 'That officer is not on the list.'), true;
-      if (om[2] === 'pin') {
-        const err = checkPin(f);
-        if (err) return back(res, '/admin/field/officers', err), true;
-        await S.updateOfficer(o.id, { pin_hash: hashPassword(f.pin), failed_pins: 0, locked_until: null });
-        audit(user, 'field.officer_pin', o.id);
-        return back(res, '/admin/field/officers', `New PIN set for ${o.id}. Tablets already signed in keep working; the officer uses the new PIN from the next sign-in with signal.`), true;
+      if (om[2] === 'edit') {
+        const visitCount = await S.officerVisitCount(o.id);
+        const id = String(f.id || '').trim().toUpperCase(), name = String(f.name || '').trim().replace(/\s+/g, ' ');
+        const newPin = !!(f.pin || f.pin2);
+        let err = !OFFICER_ID.test(id) ? 'Give an officer number of 2 to 20 letters, digits or dashes, such as EN-001.'
+          : !name ? 'Give the officer\'s full name.' : !COUNTIES.includes(f.county) ? 'Choose the county the officer works in.'
+          : newPin ? checkPin(f) : '';
+        const renamed = id !== o.id;
+        if (!err && renamed && visitCount) err = `The number cannot change: ${o.id} has sent visits, and each one is kept under this number.`;
+        if (!err && renamed && await S.getOfficer(id)) err = `That officer number, ${id}, is taken. Choose another.`;
+        if (err) return send(res, 200, editPage(ctx, S, { o, visitCount, notice: err, f: { id, name, county: f.county } })), true;
+        const patch = { name: name.slice(0, 80), county: f.county };
+        if (newPin) Object.assign(patch, { pin_hash: hashPassword(f.pin), failed_pins: 0, locked_until: null });
+        const was = o.id, changed = [renamed && 'number', name !== o.name && 'name', f.county !== o.county && 'county', newPin && 'PIN'].filter(Boolean);
+        if (renamed) { await S.deleteOfficerDevices(was); patch.id = id; } // tablets signed in under the old number must sign in again
+        await S.updateOfficer(was, patch);
+        audit(user, 'field.officer_edit', id, { changed: changed.join(', ') || 'nothing', ...(renamed ? { was } : {}) });
+        const msg = !changed.length ? `Nothing changed for ${id}.`
+          : `Saved ${id}: ${changed.join(', ')} changed.` + (renamed ? ` The officer now signs in as ${id}, with signal.` : newPin ? ' The officer uses the new PIN from the next sign-in with signal.' : '');
+        return back(res, '/admin/field/officers', msg), true;
+      }
+      if (om[2] === 'delete') {
+        if (await S.officerVisitCount(o.id)) return back(res, `/admin/field/officers/${o.id}/edit`, `${o.id} has sent visits, so the officer stays on record. Use Suspend instead.`), true;
+        await S.deleteOfficer(o.id);
+        audit(user, 'field.officer_delete', o.id, { name: o.name });
+        return back(res, '/admin/field/officers', `Officer ${o.id} deleted.`), true;
       }
       if (om[2] === 'status') {
         const to = f.to === 'suspended' ? 'suspended' : 'active';

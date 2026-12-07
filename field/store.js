@@ -29,6 +29,9 @@ function supabaseStore(sdb) {
     revokeDevice: (h) => sdb.upd('field_devices', `token_hash=eq.${enc(h)}&revoked_at=is.null`, { revoked_at: new Date().toISOString() }),
     revokeOfficerDevices: (id) => sdb.upd('field_devices', `officer_id=eq.${enc(id)}&revoked_at=is.null`, { revoked_at: new Date().toISOString() }),
     listDevices: () => sdb.sel('field_devices?select=officer_id,label,created_at,last_seen,expires_at,revoked_at&order=created_at.desc&limit=2000'),
+    deleteOfficer: (id) => sdb.del('field_officers', `id=eq.${enc(id)}`), // their tablets go with them (on delete cascade)
+    deleteOfficerDevices: (id) => sdb.del('field_devices', `officer_id=eq.${enc(id)}`),
+    officerVisitCount: async (id) => (await sdb.sel(`field_visits?select=client_id&officer_id=eq.${enc(id)}`)).length,
     async insertVisit(v) {
       try { await sdb.ins('field_visits', [v]); return { duplicate: false }; } catch (e) {
         if (e.status === 409) return { duplicate: true };
@@ -71,6 +74,9 @@ function localStore(root) {
     async revokeDevice(h) { const d = T.devices.find((x) => x.token_hash === h && !x.revoked_at); if (d) { d.revoked_at = now(); save('devices', T.devices); } },
     async revokeOfficerDevices(id) { T.devices.filter((x) => x.officer_id === id && !x.revoked_at).forEach((d) => { d.revoked_at = now(); }); save('devices', T.devices); },
     async listDevices() { return T.devices.map(({ token_hash, ...d }) => d); },
+    async deleteOfficer(id) { T.officers = T.officers.filter((o) => o.id !== id); T.devices = T.devices.filter((d) => d.officer_id !== id); save('officers', T.officers); save('devices', T.devices); },
+    async deleteOfficerDevices(id) { T.devices = T.devices.filter((d) => d.officer_id !== id); save('devices', T.devices); },
+    async officerVisitCount(id) { return T.visits.filter((v) => v.officer_id === id).length; },
     async insertVisit(v) {
       if (T.visits.some((x) => x.client_id === v.client_id)) return { duplicate: true };
       T.visits.push({ status: 'received', received_at: now(), ...v }); save('visits', T.visits); return { duplicate: false };

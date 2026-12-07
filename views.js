@@ -253,6 +253,7 @@ function footerDh() {
         <a href="/research">Research Papers</a>
         <a href="/research/group">Research Groups</a>
         <a href="/updates">Updates</a>
+        <a href="/app">NIIS Field App</a>
       </div>
     </div>
     <div class="footer-bottom-strip"><div class="footer-bottom-inner">

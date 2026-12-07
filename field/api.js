@@ -4,11 +4,14 @@
 //   POST /field/api/signin    { officer, pin, device }  ->  { token, officer }   (the first sign-in on a tablet needs signal)
 //   GET  /field/api/me        Bearer token              ->  { officer }          (is this tablet still allowed to send?)
 //   POST /field/api/photo     ?cid=<visit>&key=<question>, a JPEG body  ->  { sha256, bytes }
-//   POST /field/api/visits    one finished visit as JSON ->  { receipt, received_at, duplicate }
+//   POST /field/api/visits    one finished visit as JSON ->  { receipt, received_at, duplicate, resent }
+//   GET  /field/api/returned  Bearer token              ->  { visits }  the officer's visits sent back to correct
 //   POST /field/api/signout   Bearer token              ->  the token stops working
 //
-// A token is 32 random bytes the tablet keeps; the server stores only its SHA-256. It can send visits
-// and photos for its officer and read nothing back. Five wrong PINs in a row lock the officer for 15 minutes, the
+// A token is 32 random bytes the tablet keeps; the server stores only its SHA-256. It can send visits and
+// photos for its officer, and read back only that officer's visits the administrator sent back to correct.
+// A corrected visit comes back with the same client_id: it replaces the answers, keeps the receipt and
+// goes to the county supervisor again, one version higher. Five wrong PINs in a row lock the officer for 15 minutes, the
 // next five for 30, and so on; a right PIN or a new PIN from the console starts the count again.
 'use strict';
 const crypto = require('node:crypto');
@@ -110,7 +113,9 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
     if (buf.length < 100 || buf[0] !== 0xff || buf[1] !== 0xd8 || buf[2] !== 0xff) return fail(res, 415, 'Only JPEG photos are taken.');
     const sha = sha256(buf);
     if (req.headers['x-sha256'] && req.headers['x-sha256'] !== sha) return fail(res, 422, 'The photo arrived damaged. It will be sent again.');
-    await S.putPhoto(cid, key, buf);
+    const had = await S.getVisit(cid);
+    if (had && had.officer_id !== w.officer.id) return fail(res, 409, 'This visit belongs to another officer.');
+    await S.putPhoto(cid, key, buf, !!had && had.status === 'returned'); // a visit sent back: a photo taken again replaces the old one
     return out(res, 200, { sha256: sha, bytes: buf.length });
   }
 
@@ -147,6 +152,18 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
       consent: typeof b.consent === 'boolean' ? b.consent : null, form_version: String(b.form_version),
       started_at: isoOrNull(b.started_at), finished_at: isoOrNull(b.finished_at), answers, photos, device: w.hash.slice(0, 12),
     };
+    // a visit sent back to correct: the corrected answers replace the old ones, under the same receipt
+    const before = await S.getVisit(row.client_id);
+    if (before && before.officer_id !== w.officer.id) return fail(res, 409, 'This visit belongs to another officer.');
+    if (before && before.status === 'returned') {
+      const at = new Date().toISOString(), version = (before.version || 1) + 1;
+      const { client_id, officer_id, ...fix } = row;
+      await S.updateVisit(row.client_id, { ...fix, status: 'received', received_at: at, version,
+        reviewed_by: null, reviewed_at: null, review_note: null, admin_by: null, admin_at: null, admin_note: null,
+        history: [...(before.history || []), { at, by: w.officer.id, role: 'officer', action: 'resent', version }] });
+      return out(res, 200, { receipt: before.receipt, received_at: at, duplicate: false, resent: true, version });
+    }
+    if (before) return out(res, 200, { receipt: before.receipt, received_at: before.received_at, duplicate: true });
     for (let i = 0; i < 3; i++) {
       row.receipt = receiptNo();
       try {
@@ -179,6 +196,12 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
       if (route === 'me' && req.method === 'GET') return out(res, 200, { officer: w.officer }), true;
       if (route === 'photo' && req.method === 'POST') return await photo(S, w, req, res, url), true;
       if (route === 'visits' && req.method === 'POST') return await visit(S, w, req, res), true;
+      if (route === 'returned' && req.method === 'GET') {
+        const rows = S.reviewReady ? await S.returnedFor(w.officer.id) : [];
+        return out(res, 200, { visits: rows.map((v) => ({ client_id: v.client_id, receipt: v.receipt, visit: v.visit, version: v.version || 1,
+          form_version: v.form_version, started_at: v.started_at, answers: v.answers || {}, photos: v.photos || [],
+          note: v.admin_note || v.review_note || '', returned_at: v.admin_at })) }), true;
+      }
       if (route === 'signout' && req.method === 'POST') { await S.revokeDevice(w.hash); seen.delete(w.hash); return out(res, 200, { ok: true }), true; }
       req.resume();
       return fail(res, 404, 'Unknown request.'), true;

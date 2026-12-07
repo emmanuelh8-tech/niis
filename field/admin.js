@@ -3,7 +3,14 @@
 //   /admin/field/visits/<id>        one visit: where, who, every answer and photo
 //   /admin/field/officers           the field officers: add one, suspend, sign out of every tablet
 //   /admin/field/officers/<id>/edit change the number, name, county or PIN, or delete an officer with no visits
-// The administrator types each PIN; it is kept only as a scrypt hash. Supervisor review is stage 2.
+//   /admin/field/supervisors        one website account per county reviews that county's visits
+//   /field-review                   the county supervisor's own pages: accept a visit, or flag it with a note
+// The administrator types each PIN; it is kept only as a scrypt hash.
+//
+// The review (docs/sql/field-review.sql): a visit arrives "received" and waits for its county supervisor.
+// Accept sends it to NIIS ("accepted", in the administrator's console). Flag, with a note, sends a review
+// notice to the administrator, who sends it back to the officer's tablet ("returned") or accepts it. A
+// corrected visit comes back "received", one version higher. Every decision is kept in the visit's history.
 'use strict';
 const { FORM, COUNTIES } = require('./meta');
 
@@ -13,17 +20,27 @@ const OFFICER_ID = /^[A-Z0-9-]{2,20}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 // a PIN anyone would guess first: one digit four times, or a run such as 1234 or 9876
 const weakPin = (p) => /^(\d)\1{3}$/.test(p) || '0123456789'.includes(p) || '9876543210'.includes(p);
+const STATUS = {
+  received: ['info', 'Waiting for supervisor'], accepted: ['ok', 'Accepted for NIIS'],
+  flagged: ['warn', 'Flagged: needs the administrator'], returned: ['mute', 'Sent back to the officer'],
+};
 const pinField = (name, label, required) => `<label>${label}<input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password"${required ? ' required' : ' placeholder="Leave empty"'}></label>`;
 
-module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseForm, readBody, hashPassword, audit }) {
+// users: { byEmail(email), byIds(ids), create({ email, name, password }) } for supervisor accounts (server.js)
+module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseForm, readBody, hashPassword, audit, users }) {
   const { esc, fmt, fmtTs } = K;
   const { shell, head, tabs, empty, pill, kv, kpis, noticeHtml } = P;
   const countyOpts = (sel) => `<option value="">Choose a county</option>${COUNTIES.map((c) => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
   const back = (res, to, notice) => redirect(res, to + (notice ? (to.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent(notice) : ''));
   const localNote = (S) => (S.mode === 'local'
-    ? '<div class="cx-demo" role="note"><b>Test store on this computer.</b> Officers and visits are kept in data/field/ and never leave this computer. Once docs/sql/field-app.sql has run in Supabase and the server restarts, the field app uses the database instead.</div>'
+    ? '<div class="cx-demo" role="note"><b>Test store on this computer.</b> Officers and visits are kept in data/field/ and never leave this computer. This computer has no Supabase secret key, so it uses this test store; the live site uses the database.</div>'
     : '');
-  const sectionTabs = (on, n) => tabs([['visits', '/admin/field', 'Visits received', n.visits], ['officers', '/admin/field/officers', 'Field officers', n.officers]], on);
+  const sectionTabs = (on, n) => tabs([['visits', '/admin/field', 'Visits received', n.visits], ['officers', '/admin/field/officers', 'Field officers', n.officers],
+    ['supervisors', '/admin/field/supervisors', 'Supervisors', n.supervisors]], on);
+  const statusPill = (v) => { const [c, t] = STATUS[v.status] || STATUS.received; return pill(c, t); };
+  const reviewNote = (S) => (S.reviewReady ? '' : '<div class="cx-demo" role="note"><b>The review is not set up yet.</b> Run <b>docs/sql/field-review.sql</b> once in Supabase, then redeploy: county supervisors, accepting and flagging visits, and sending them back all need it.</div>');
+  // a decision on a visit, kept in its history: who, when, what, the note
+  const decide = (S, v, patch, entry) => { badgeCache.clear(); return S.updateVisit(v.client_id, { ...patch, history: [...(v.history || []), { at: new Date().toISOString(), ...entry }] }); };
   const placeName = (v) => (VIS[v] ? VIS[v].name : v);
 
   function notSetUp(ctx, res, S) {
@@ -33,33 +50,38 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
   }
 
   // ---------------------------------------------------------------- visits
-  function visitsPage(ctx, S, { visits, officers, place, notice }) {
+  function visitsPage(ctx, S, { visits, officers, supervisors, place, status, notice }) {
     const today = new Date().toISOString().slice(0, 10);
-    const shown = place ? visits.filter((v) => v.visit === place) : visits;
-    const byPlace = {}; visits.forEach((v) => { byPlace[v.visit] = (byPlace[v.visit] || 0) + 1; });
+    const inStatus = status ? visits.filter((v) => (v.status || 'received') === status) : visits;
+    const shown = place ? inStatus.filter((v) => v.visit === place) : inStatus;
+    const byPlace = {}; inStatus.forEach((v) => { byPlace[v.visit] = (byPlace[v.visit] || 0) + 1; });
+    const byStatus = {}; visits.forEach((v) => { const k = v.status || 'received'; byStatus[k] = (byStatus[k] || 0) + 1; });
+    const qs = (st, pl) => '/admin/field' + ((st || pl) ? '?' + [st && 'status=' + st, pl && 'place=' + pl].filter(Boolean).join('&') : '');
     const names = {}; officers.forEach((o) => { names[o.id] = o.name; });
     const rows = shown.map((v) => `<tr>
-      <td><a href="/admin/field/visits/${esc(v.client_id)}"><b class="mono">${esc(v.receipt)}</b></a></td>
+      <td><a href="/admin/field/visits/${esc(v.client_id)}"><b class="mono" style="white-space:nowrap">${esc(v.receipt)}</b></a></td>
       <td>${esc(placeName(v.visit))}${v.visit === 'home' && v.home_no ? ` <span class="muted">no. ${esc(v.home_no)}</span>` : v.place_name ? `<br><span class="muted">${esc(v.place_name)}</span>` : ''}</td>
       <td>${esc(v.county || '')}${v.area ? `<br><span class="muted">${esc(v.area === 'rural' ? 'Rural' : 'Urban')} · EA ${esc(v.ea || '–')}</span>` : ''}</td>
       <td>${esc(names[v.officer_id] || v.officer_id)}<br><span class="muted mono">${esc(v.officer_id)}</span></td>
       <td class="muted">${esc(fmtTs(v.finished_at))}</td>
       <td class="muted">${esc(fmtTs(v.received_at))}</td>
-      <td>${v.consent === false ? pill('warn', 'Did not agree') : v.lat == null && v.no_location ? pill('warn', 'No location') : pill('info', 'Received')}</td>
+      <td>${statusPill(v)}${v.version > 1 ? ` <span class="muted">v${esc(v.version)}</span>` : ''}${v.consent === false ? '<br><span class="muted">Did not agree</span>' : v.lat == null && v.no_location ? '<br><span class="muted">No location</span>' : ''}</td>
     </tr>`).join('');
     return shell(ctx, { title: 'Field Teams', active: 'field', body: `
-      ${head({ kicker: 'NIIS System · Field Teams', title: 'Visits received', lede: 'The Field Vault: every visit the tablets have sent, as it arrived, with names and locations. Nothing here is published. Supervisors will accept or flag each visit (next stage); only accepted visits feed NIIS, as county results.' })}
-      ${noticeHtml(notice)}${localNote(S)}
+      ${head({ kicker: 'NIIS System · Field Teams', title: 'Visits received', lede: 'The Field Vault: every visit the tablets have sent, with names and locations. Nothing here is published. The supervisor of each county accepts or flags its visits: accepted visits go to NIIS, and a flagged visit comes to you, to send back to the officer or to accept.' })}
+      ${noticeHtml(notice)}${localNote(S)}${reviewNote(S)}
+      ${byStatus.flagged ? `<div class="alert alert-error" role="status"><b>${fmt(byStatus.flagged)} visit${byStatus.flagged === 1 ? '' : 's'} flagged by a supervisor.</b> Open ${byStatus.flagged === 1 ? 'it' : 'each one'}, then send it back to the officer or accept it. <a href="${qs('flagged')}">Show the flagged visits</a></div>` : ''}
       ${kpis([
-        { label: 'Visits received', value: fmt(visits.length) },
-        { label: 'Received today', value: fmt(visits.filter((v) => String(v.received_at).slice(0, 10) === today).length) },
-        { label: 'Did not agree', value: fmt(visits.filter((v) => v.consent === false).length), note: 'Kept: response rates need them' },
-        { label: 'Active officers', value: fmt(officers.filter((o) => o.status === 'active').length), href: '/admin/field/officers' },
+        { label: 'Visits received', value: fmt(visits.length), note: `${fmt(visits.filter((v) => String(v.received_at).slice(0, 10) === today).length)} today` },
+        { label: 'Waiting for supervisor', value: fmt(byStatus.received || 0), href: qs('received') },
+        { label: 'Needs your review', value: fmt(byStatus.flagged || 0), href: qs('flagged') },
+        { label: 'Accepted for NIIS', value: fmt(byStatus.accepted || 0), href: qs('accepted') },
       ])}
-      ${sectionTabs('visits', { visits: visits.length, officers: officers.length })}
-      ${tabs([['', '/admin/field', 'All places', visits.length], ...FORM.visits.map((v) => [v.id, '/admin/field?place=' + v.id, v.name, byPlace[v.id] || 0])], place)}
+      ${sectionTabs('visits', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
+      ${tabs([['', qs('', place), 'All', visits.length], ...Object.entries(STATUS).map(([k, [, t]]) => [k, qs(k, place), k === 'flagged' ? 'Needs your review' : t, byStatus[k] || 0])], status)}
+      ${tabs([['', qs(status, ''), 'All places', inStatus.length], ...FORM.visits.map((v) => [v.id, qs(status, v.id), v.name, byPlace[v.id] || 0])], place)}
       ${shown.length ? `<table class="data-table cx-table"><thead><tr><th>Receipt</th><th>Place</th><th>County</th><th>Officer</th><th>Finished</th><th>Received</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
-        : empty(visits.length ? 'No visits of this kind yet.' : 'No visits yet. They appear here as soon as a tablet with signal sends them.')}` });
+        : empty(visits.length ? 'No visits here.' : 'No visits yet. They appear here as soon as a tablet with signal sends them.')}` });
   }
 
   function answerText(q, v) {
@@ -71,9 +93,10 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     return String(v);
   }
 
-  function visitPage(ctx, S, { v, officer }) {
+  // the visit itself, as the tablet sent it: shared by the administrator's and the supervisor's pages
+  function visitBody(v, officer, photoBase) {
     const a = v.answers || {};
-    const photoUrl = (key) => `/admin/field/photo/${encodeURIComponent(v.client_id)}/${encodeURIComponent(key)}`;
+    const photoUrl = (key) => `${photoBase}/${encodeURIComponent(v.client_id)}/${encodeURIComponent(key)}`;
     const photoKeys = new Set((v.photos || []).map((p) => p.key));
     const qRow = (q, k, label) => {
       const val = q.type === 'photo' ? (photoKeys.has(k) ? `<a href="${photoUrl(k)}" target="_blank" rel="noopener"><img src="${photoUrl(k)}" alt="Photo for ${esc(q.id)}" style="max-width:260px;max-height:200px;border-radius:12px;display:block"></a>` : '<span class="muted">No photo</span>')
@@ -94,10 +117,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     }
     const where = v.lat != null ? `${v.lat.toFixed(5)}, ${v.lon.toFixed(5)}${v.accuracy_m != null ? ` <span class="muted">(within ${Math.round(v.accuracy_m)}&nbsp;m)</span>` : ''} · <a href="https://www.openstreetmap.org/?mlat=${v.lat}&amp;mlon=${v.lon}#map=17/${v.lat}/${v.lon}" target="_blank" rel="noopener">Map</a>`
       : `<span class="muted">${esc(v.no_location || 'Not recorded')}</span>`;
-    return shell(ctx, { title: 'Visit ' + v.receipt, active: 'field', body: `
-      ${head({ kicker: 'NIIS System · Field Teams · Visit', title: `${placeName(v.visit)} · ${v.receipt}`, lede: v.consent === false ? 'They did not agree to the interview. The visit is kept so the response rate is right.' : 'As the tablet sent it. Answers are shown in the words of the form version it was filled in.', actions: '<a class="btn btn-ghost" href="/admin/field">All visits</a>' })}
-      ${localNote(S)}
-      <section class="panel">${kv([
+    return `<section class="panel">${kv([
         ['Officer', `${esc(officer ? officer.name : v.officer_id)} <span class="muted mono">${esc(v.officer_id)}</span>`],
         ['County', esc(v.county || '')], ['Rural or urban', esc(v.area === 'rural' ? 'Rural' : v.area === 'urban' ? 'Urban' : '')],
         ['Enumeration area', esc(v.ea || '')], v.visit === 'home' ? ['Home number', esc(v.home_no || '')] : ['Name of the place', esc(v.place_name || '')],
@@ -106,11 +126,50 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         ['Form version', `<span class="mono">${esc(v.form_version)}</span>`], ['Tablet', `<span class="mono">${esc(v.device || '')}</span>`],
       ])}</section>
       ${rows ? `<section class="panel"><h3>${v.visit === 'home' ? 'Signal check and the home' : 'Answers'}</h3><table class="data-table cx-table" style="table-layout:fixed"><colgroup><col style="width:64px"><col style="width:56%"><col></colgroup><tbody>${rows}</tbody></table></section>` : ''}
-      ${people}` });
+      ${people}`;
+  }
+
+  const ACTION_WORD = { accepted: 'Accepted', flagged: 'Flagged', returned: 'Sent back to the officer', resent: 'Corrected and sent again' };
+  function historyHtml(v) {
+    const h = (v.history || []).slice().reverse();
+    if (!h.length) return '';
+    return `<h3 class="cx-h3" style="margin-top:28px">History</h3><ul class="cx-feed">${h.map((e) => `<li><span><b>${esc(e.by || '')}</b> <span class="muted">(${esc(e.role === 'admin' ? 'administrator' : e.role || '')})</span> ${esc(ACTION_WORD[e.action] || e.action)}${e.version ? ` <span class="muted">version ${esc(e.version)}</span>` : ''}${e.note ? `<br><span class="cx-target">“${esc(e.note)}”</span>` : ''}</span><time class="mono muted">${esc(fmtTs(e.at))}</time></li>`).join('')}</ul>`;
+  }
+  // the review so far: the status, the supervisor's and the administrator's decisions, and the history
+  function reviewPanel(v, actions) {
+    return `<section class="panel"><h3>Review</h3>
+      ${kv([
+        ['Status', statusPill(v)], ['Version', esc(v.version || 1)],
+        v.reviewed_by ? ['Supervisor', `${esc(v.reviewed_by)} <span class="muted">${esc(fmtTs(v.reviewed_at))}</span>`] : null,
+        v.review_note ? ['Supervisor’s note', esc(v.review_note)] : null,
+        v.admin_by ? ['Administrator', `${esc(v.admin_by)} <span class="muted">${esc(fmtTs(v.admin_at))}</span>`] : null,
+        v.admin_note ? ['Note to the officer', esc(v.admin_note)] : null,
+      ])}
+      ${actions || ''}
+      ${historyHtml(v)}
+    </section>`;
+  }
+  function visitPage(ctx, S, { v, officer, notice }) {
+    const st = v.status || 'received';
+    const canAct = S.reviewReady && (st === 'received' || st === 'flagged');
+    const actions = !canAct ? (st === 'returned' ? '<p class="muted">Waiting for the officer to correct it and send it again. It then goes to the county supervisor once more.</p>' : '')
+      : `<div class="cx-form" style="margin-top:18px">
+          <form method="post" action="/admin/field/visits/${esc(v.client_id)}/accept" class="inline-form"><button class="btn btn-teal" type="submit">Accept for NIIS</button></form>
+        </div>
+        <form method="post" action="/admin/field/visits/${esc(v.client_id)}/return" class="cx-form" style="margin-top:18px">
+          <label class="wide">Note to the officer: what to correct<textarea name="note" rows="3" maxlength="600" required>${esc(v.review_note || '')}</textarea></label>
+          <p class="wide"><button class="btn btn-ghost" type="submit">Send back to the officer</button></p>
+        </form>`;
+    return shell(ctx, { title: 'Visit ' + v.receipt, active: 'field', body: `
+      ${head({ kicker: 'NIIS System · Field Teams · Visit', title: `${placeName(v.visit)} · ${v.receipt}`, lede: v.consent === false ? 'They did not agree to the interview. The visit is kept so the response rate is right.' : 'As the tablet sent it. Answers are shown in the words of the form version it was filled in.', actions: '<a class="btn btn-ghost" href="/admin/field">All visits</a>' })}
+      ${noticeHtml(notice)}${localNote(S)}${reviewNote(S)}
+      ${st === 'flagged' ? `<div class="alert alert-error" role="status"><b>Flagged by the ${esc(v.county || '')} supervisor.</b> Read the note, then send the visit back to the officer or accept it.</div>` : ''}
+      ${reviewPanel(v, actions)}
+      ${visitBody(v, officer, '/admin/field/photo')}` });
   }
 
   // ---------------------------------------------------------------- officers
-  function officersPage(ctx, S, { officers, devices, visits, notice, f = {} }) {
+  function officersPage(ctx, S, { officers, devices, visits, supervisors = [], notice, f = {} }) {
     const live = {}; const lastSeen = {};
     devices.forEach((d) => {
       if (!d.revoked_at && new Date(d.expires_at) > new Date()) live[d.officer_id] = (live[d.officer_id] || 0) + 1;
@@ -133,7 +192,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     return shell(ctx, { title: 'Field officers', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline.' })}
       ${noticeHtml(notice)}${localNote(S)}
-      ${sectionTabs('officers', { visits: visits.length, officers: officers.length })}
+      ${sectionTabs('officers', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
       <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}</style>
       <section class="panel"><h3>Add an officer</h3>
         <form method="post" action="/admin/field/officers/add" class="cx-form" autocomplete="off">
@@ -173,6 +232,71 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       </section>` });
   }
 
+  // ---------------------------------------------------------------- county supervisors
+  function supervisorsPage(ctx, S, { sups, accounts, visits, officers, notice, f = {} }) {
+    const byCounty = {}; sups.forEach((x) => { byCounty[x.county] = x; });
+    const acct = {}; accounts.forEach((u) => { acct[u.id] = u; });
+    const waiting = {}; visits.forEach((v) => { if ((v.status || 'received') === 'received') waiting[v.county] = (waiting[v.county] || 0) + 1; });
+    const rows = COUNTIES.map((c) => {
+      const x = byCounty[c], u = x && acct[x.user_id];
+      return `<tr><td><b>${esc(c)}</b></td>
+        <td>${x ? `${esc(u ? u.name : 'Account ' + x.user_id)}<br><span class="muted">${esc(u ? u.email : '')}</span>` : '<span class="muted">No supervisor yet</span>'}</td>
+        <td class="num">${fmt(waiting[c] || 0)}</td>
+        <td>${x ? `<form method="post" action="/admin/field/supervisors/remove" class="inline-form" data-confirm="Remove the ${esc(c)} supervisor? Their account stays; they just stop reviewing ${esc(c)}."><input type="hidden" name="county" value="${esc(c)}"><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form>` : ''}</td></tr>`;
+    }).join('');
+    return shell(ctx, { title: 'Supervisors', active: 'field', body: `
+      ${head({ kicker: 'NIIS System · Field Teams', title: 'County supervisors', lede: 'Each county has one supervisor. They sign in on the website with their own account, open Field review, and accept or flag the visits from their county. Accepted visits go to NIIS; flagged visits come to you.' })}
+      ${noticeHtml(notice)}${localNote(S)}${reviewNote(S)}
+      ${sectionTabs('supervisors', { visits: visits.length, officers: officers.length, supervisors: sups.length })}
+      ${S.reviewReady ? `<section class="panel"><h3>Assign a supervisor</h3>
+        <p class="muted">Use the email of their website account. If the email has no account yet, give a name and a password of at least 8 characters, and the account is made now. Give them the password in person. Assigning a county that has a supervisor replaces them.</p>
+        <form method="post" action="/admin/field/supervisors/assign" class="cx-form" autocomplete="off">
+          <label>County<select name="county" required>${countyOpts(f.county)}</select></label>
+          <label>Email<input name="email" type="email" required maxlength="160" value="${esc(f.email || '')}"></label>
+          <label>Full name (new account)<input name="name" maxlength="80" value="${esc(f.name || '')}"></label>
+          <label>Password (new account)<input name="password" type="password" minlength="8" maxlength="200" autocomplete="new-password"></label>
+          <p class="wide"><button class="btn btn-teal" type="submit">Assign supervisor</button></p>
+        </form>
+      </section>
+      <table class="data-table cx-table"><thead><tr><th>County</th><th>Supervisor</th><th class="num">Waiting for review</th><th></th></tr></thead><tbody>${rows}</tbody></table>` : ''}` });
+  }
+
+  // ---------------------------------------------------------------- the county supervisor's pages (/field-review)
+  function reviewListPage(ctx, S, { counties, visits, officers, status, notice, all }) {
+    const names = {}; officers.forEach((o) => { names[o.id] = o.name; });
+    const byStatus = {}; visits.forEach((v) => { const k = v.status || 'received'; byStatus[k] = (byStatus[k] || 0) + 1; });
+    const shown = visits.filter((v) => (v.status || 'received') === status);
+    const rows = shown.map((v) => `<tr>
+      <td><a href="/field-review/visits/${esc(v.client_id)}"><b class="mono" style="white-space:nowrap">${esc(v.receipt)}</b></a></td>
+      <td>${esc(placeName(v.visit))}${v.visit === 'home' && v.home_no ? ` <span class="muted">no. ${esc(v.home_no)}</span>` : v.place_name ? `<br><span class="muted">${esc(v.place_name)}</span>` : ''}</td>
+      <td>${esc(v.county || '')}${v.area ? `<br><span class="muted">${esc(v.area === 'rural' ? 'Rural' : 'Urban')} · EA ${esc(v.ea || '–')}</span>` : ''}</td>
+      <td>${esc(names[v.officer_id] || v.officer_id)}<br><span class="muted mono">${esc(v.officer_id)}</span></td>
+      <td class="muted">${esc(fmtTs(v.received_at))}</td>
+      <td>${statusPill(v)}${v.version > 1 ? ` <span class="muted">v${esc(v.version)}</span>` : ''}</td></tr>`).join('');
+    const label = { received: 'To review', accepted: 'Accepted', flagged: 'Flagged', returned: 'Sent back' };
+    return shell(ctx, { title: 'Field review', active: 'fieldreview', body: `
+      ${head({ kicker: 'Field Teams · Field review', title: all ? 'Field review: every county' : `Field review: ${counties.join(', ')}`, lede: 'Open each visit, look at the answers, the photos and the map, then accept it or flag it with a note. Accepted visits go to NIIS. A flagged visit goes to the NIIS administrator, who sends it back to the officer to correct.' })}
+      ${noticeHtml(notice)}${localNote(S)}
+      ${tabs(Object.keys(label).map((k) => [k, '/field-review' + (k === 'received' ? '' : '?status=' + k), label[k], byStatus[k] || 0]), status)}
+      ${shown.length ? `<table class="data-table cx-table"><thead><tr><th>Receipt</th><th>Place</th><th>County</th><th>Officer</th><th>Received</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
+        : empty(status === 'received' ? 'Nothing to review. New visits from your county appear here as soon as the tablets send them.' : 'No visits here.')}` });
+  }
+  function reviewVisitPage(ctx, S, { v, officer, notice }) {
+    const st = v.status || 'received';
+    const actions = st !== 'received' ? '' : `<div class="cx-form" style="margin-top:18px">
+        <form method="post" action="/field-review/visits/${esc(v.client_id)}/accept" class="inline-form"><button class="btn btn-teal" type="submit">Accept</button></form>
+      </div>
+      <form method="post" action="/field-review/visits/${esc(v.client_id)}/flag" class="cx-form" style="margin-top:18px">
+        <label class="wide">Flag it: what is wrong? The NIIS administrator reads this, then sends the visit back to the officer.<textarea name="note" rows="3" maxlength="600" required></textarea></label>
+        <p class="wide"><button class="btn btn-ghost" type="submit">Flag this visit</button></p>
+      </form>`;
+    return shell(ctx, { title: 'Visit ' + v.receipt, active: 'fieldreview', body: `
+      ${head({ kicker: 'Field Teams · Field review · Visit', title: `${placeName(v.visit)} · ${v.receipt}`, lede: st === 'received' ? 'Check the answers, the photos and the map, then accept the visit or flag it.' : 'This visit has been reviewed.', actions: '<a class="btn btn-ghost" href="/field-review">All visits</a>' })}
+      ${noticeHtml(notice)}${localNote(S)}
+      ${reviewPanel(v, actions)}
+      ${visitBody(v, officer, '/field-review/photo')}` });
+  }
+
   function checkPin(f) {
     const pin = String(f.pin || ''), pin2 = String(f.pin2 || '');
     if (!/^\d{4}$/.test(pin)) return 'Give a PIN of exactly four digits.';
@@ -182,7 +306,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
   }
 
   // Returns true when it answered the request.
-  return async function handle(req, res, ctx, p, url) {
+  async function handle(req, res, ctx, p, url) {
     if (p !== '/admin/field' && !p.startsWith('/admin/field/')) return false;
     const S = await store();
     if (S.mode === 'missing') return notSetUp(ctx, res, S), true;
@@ -190,15 +314,21 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     const user = ctx.user;
 
     if (p === '/admin/field' && req.method === 'GET') {
-      const [visits, officers] = await Promise.all([S.listVisits(2000), S.listOfficers()]);
+      const [visits, officers, supervisors] = await Promise.all([S.listVisits(5000), S.listOfficers(), S.listSupervisors()]);
       const place = FORM.visits.some((v) => v.id === url.searchParams.get('place')) ? url.searchParams.get('place') : '';
-      return send(res, 200, visitsPage(ctx, S, { visits, officers, place, notice })), true;
+      const status = STATUS[url.searchParams.get('status')] ? url.searchParams.get('status') : '';
+      return send(res, 200, visitsPage(ctx, S, { visits, officers, supervisors, place, status, notice })), true;
+    }
+    if (p === '/admin/field/supervisors' && req.method === 'GET') {
+      const [sups, visits, officers] = await Promise.all([S.listSupervisors(), S.listVisits(5000), S.listOfficers()]);
+      const accounts = sups.length ? await users.byIds(sups.map((x) => x.user_id)) : [];
+      return send(res, 200, supervisorsPage(ctx, S, { sups, accounts, visits, officers, notice })), true;
     }
     const vm = /^\/admin\/field\/visits\/([0-9a-f-]{36})$/.exec(p);
     if (vm && req.method === 'GET') {
       const v = await S.getVisit(vm[1]);
       if (!v) return back(res, '/admin/field', 'That visit is not in the Field Vault.'), true;
-      return send(res, 200, visitPage(ctx, S, { v, officer: await S.getOfficer(v.officer_id) })), true;
+      return send(res, 200, visitPage(ctx, S, { v, officer: await S.getOfficer(v.officer_id), notice })), true;
     }
     const pm = /^\/admin\/field\/photo\/([0-9a-f-]{36})\/([^/]+)$/.exec(p);
     if (pm && req.method === 'GET' && UUID.test(pm[1])) {
@@ -216,8 +346,8 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       return send(res, 200, editPage(ctx, S, { o, visitCount: await S.officerVisitCount(o.id), notice })), true;
     }
     if (p === '/admin/field/officers' && req.method === 'GET') {
-      const [officers, devices, visits] = await Promise.all([S.listOfficers(), S.listDevices(), S.listVisits(5000)]);
-      return send(res, 200, officersPage(ctx, S, { officers, devices, visits, notice })), true;
+      const [officers, devices, visits, supervisors] = await Promise.all([S.listOfficers(), S.listDevices(), S.listVisits(5000), S.listSupervisors()]);
+      return send(res, 200, officersPage(ctx, S, { officers, devices, visits, supervisors, notice })), true;
     }
     if (req.method !== 'POST') return false;
     const f = parseForm(await readBody(req));
@@ -234,6 +364,55 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       await S.addOfficer({ id, name: name.slice(0, 80), county: f.county, pin_hash: hashPassword(f.pin), created_by: user.name });
       audit(user, 'field.officer_add', id, { name, county: f.county });
       return back(res, '/admin/field/officers', `Officer ${id} added. Give them their number and PIN in person.`), true;
+    }
+    // the administrator's decision on a visit: accept it for NIIS, or send it back to the officer with a note
+    const dm = /^\/admin\/field\/visits\/([0-9a-f-]{36})\/(accept|return)$/.exec(p);
+    if (dm) {
+      if (!S.reviewReady) return back(res, '/admin/field', 'This needs docs/sql/field-review.sql: run it once in Supabase.'), true;
+      const v = await S.getVisit(dm[1]);
+      if (!v) return back(res, '/admin/field', 'That visit is not in the Field Vault.'), true;
+      const here = `/admin/field/visits/${v.client_id}`, st = v.status || 'received', at = new Date().toISOString();
+      if (st !== 'received' && st !== 'flagged') return back(res, here, `This visit is already ${STATUS[st][1].toLowerCase()}.`), true;
+      if (dm[2] === 'accept') {
+        await decide(S, v, { status: 'accepted', admin_by: user.name, admin_at: at, admin_note: null }, { by: user.name, role: 'admin', action: 'accepted', version: v.version || 1 });
+        audit(user, 'field.visit_accept', v.receipt, { county: v.county, by: 'administrator' });
+        return back(res, here, `Visit ${v.receipt} accepted for NIIS.`), true;
+      }
+      const note = String(f.note || '').trim().slice(0, 600);
+      if (!note) return back(res, here, 'Give the officer a note: what to correct.'), true;
+      await decide(S, v, { status: 'returned', admin_by: user.name, admin_at: at, admin_note: note }, { by: user.name, role: 'admin', action: 'returned', note, version: v.version || 1 });
+      audit(user, 'field.visit_return', v.receipt, { county: v.county, officer: v.officer_id });
+      return back(res, here, `Visit ${v.receipt} is sent back to ${v.officer_id}. It appears on their tablet, with your note, the next time it has signal.`), true;
+    }
+    if (p === '/admin/field/supervisors/assign' || p === '/admin/field/supervisors/remove') {
+      if (!S.reviewReady) return back(res, '/admin/field/supervisors', 'This needs docs/sql/field-review.sql: run it once in Supabase.'), true;
+      const county = String(f.county || '');
+      if (!COUNTIES.includes(county)) return back(res, '/admin/field/supervisors', 'Choose the county.'), true;
+      if (p.endsWith('/remove')) {
+        await S.removeSupervisor(county);
+        audit(user, 'field.supervisor_remove', county);
+        return back(res, '/admin/field/supervisors', `${county} has no supervisor now. Their account stays.`), true;
+      }
+      const email = String(f.email || '').trim().toLowerCase(), name = String(f.name || '').trim().replace(/\s+/g, ' '), pw = String(f.password || '');
+      let err = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) ? 'Give the email of their website account.' : '';
+      let u = null, made = false;
+      if (!err) {
+        u = await users.byEmail(email);
+        if (u && u.status !== 'active') err = `That account (${email}) is not active. Turn it on in Users first.`;
+        if (!u) {
+          if (!name || pw.length < 8) err = 'There is no account with that email. To make one, give a name and a password of at least 8 characters.';
+          else { u = await users.create({ email, name: name.slice(0, 80), password: pw }); made = true; }
+        }
+      }
+      if (err) {
+        const [sups, visits, officers] = await Promise.all([S.listSupervisors(), S.listVisits(5000), S.listOfficers()]);
+        const accounts = sups.length ? await users.byIds(sups.map((x) => x.user_id)) : [];
+        return send(res, 200, supervisorsPage(ctx, S, { sups, accounts, visits, officers, notice: err, f: { county, email, name } })), true;
+      }
+      await S.setSupervisor(county, u.id, user.name);
+      badgeCache.clear();
+      audit(user, 'field.supervisor_set', county, { account: email, new_account: made });
+      return back(res, '/admin/field/supervisors', `${u.name} now reviews ${county}.` + (made ? ' Their account was made: give them the email and the password in person. They sign in on the website and open Field review.' : ' They see it under Field review when they sign in.')), true;
     }
     const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(edit|delete|status|signout)$/.exec(p);
     if (om) {
@@ -277,5 +456,74 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       return back(res, '/admin/field/officers', `${o.id} is signed out of every tablet. Visits still waiting on those tablets send after the officer signs in again with signal.`), true;
     }
     return false;
+  }
+
+  // ---------------------------------------------------------------- /field-review: the county supervisor
+  // Any signed-in account assigned to a county; an administrator with no county sees every county.
+  handle.review = async function review(req, res, ctx, p, url) {
+    if (p !== '/field-review' && !p.startsWith('/field-review/')) return false;
+    const user = ctx.user;
+    if (!user) return redirect(res, '/login'), true;
+    const S = await store();
+    const page = (status, title, text) => send(res, status, shell(ctx, { title: 'Field review', active: 'fieldreview', body: `${head({ kicker: 'Field Teams · Field review', title })}${empty(text)}` }));
+    if (S.mode === 'missing' || !S.reviewReady) return page(200, 'Field review is not set up yet', 'The NIIS administrator still has to finish setting up the field review.'), true;
+    let counties = await S.countiesOf(user.id);
+    const all = !counties.length && ctx.perms.includes('manage_users');
+    if (all) counties = COUNTIES.slice();
+    if (!counties.length) return page(403, 'Field review is for county supervisors', 'Your account does not look after a county. Ask the NIIS administrator to assign you one.'), true;
+    const notice = url.searchParams.get('notice') || '';
+    if (p === '/field-review' && req.method === 'GET') {
+      const status = STATUS[url.searchParams.get('status')] ? url.searchParams.get('status') : 'received';
+      const [visits, officers] = await Promise.all([S.listVisits(5000, { counties }), S.listOfficers()]);
+      return send(res, 200, reviewListPage(ctx, S, { counties, visits, officers, status, notice, all })), true;
+    }
+    const pm = /^\/field-review\/photo\/([0-9a-f-]{36})\/([^/]+)$/.exec(p);
+    if (pm && req.method === 'GET' && UUID.test(pm[1])) {
+      const v = await S.getVisit(pm[1]);
+      if (!v || !counties.includes(v.county)) return send(res, 404, 'No such photo'), true;
+      try {
+        const buf = await S.getPhoto(pm[1], decodeURIComponent(pm[2]));
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        res.end(buf);
+      } catch { send(res, 404, 'No such photo'); }
+      return true;
+    }
+    const vm = /^\/field-review\/visits\/([0-9a-f-]{36})(?:\/(accept|flag))?$/.exec(p);
+    if (!vm) return false;
+    const v = await S.getVisit(vm[1]);
+    if (!v || !counties.includes(v.county)) return back(res, '/field-review', 'That visit is not from your county.'), true;
+    if (!vm[2] && req.method === 'GET') return send(res, 200, reviewVisitPage(ctx, S, { v, officer: await S.getOfficer(v.officer_id), notice })), true;
+    if (!vm[2] || req.method !== 'POST') return false;
+    const f = parseForm(await readBody(req));
+    const here = `/field-review/visits/${v.client_id}`, at = new Date().toISOString();
+    if ((v.status || 'received') !== 'received') return back(res, here, 'This visit is already reviewed.'), true;
+    if (vm[2] === 'accept') {
+      await decide(S, v, { status: 'accepted', reviewed_by: user.name, reviewed_at: at, review_note: null }, { by: user.name, role: 'supervisor', action: 'accepted', version: v.version || 1 });
+      audit(user, 'field.visit_accept', v.receipt, { county: v.county, by: 'supervisor' });
+      return back(res, '/field-review', `Visit ${v.receipt} accepted. It goes to NIIS.`), true;
+    }
+    const note = String(f.note || '').trim().slice(0, 600);
+    if (!note) return back(res, here, 'Say what is wrong with the visit, so it can be corrected.'), true;
+    await decide(S, v, { status: 'flagged', reviewed_by: user.name, reviewed_at: at, review_note: note }, { by: user.name, role: 'supervisor', action: 'flagged', note, version: v.version || 1 });
+    audit(user, 'field.visit_flag', v.receipt, { county: v.county });
+    return back(res, '/field-review', `Visit ${v.receipt} flagged. The NIIS administrator has your note and sends it back to the officer.`), true;
   };
+
+  // the sidebar badges: flagged visits for an administrator; visits to review, and the counties, for a supervisor
+  const badgeCache = new Map();
+  handle.badges = async function badges(ctx) {
+    const user = ctx.user;
+    if (!user) return {};
+    const hit = badgeCache.get(user.id);
+    if (hit && hit.until > Date.now()) return hit.v;
+    const S = await store();
+    if (S.mode === 'missing' || !S.reviewReady) return {};
+    const outB = {};
+    if (ctx.perms.includes('manage_users')) outB.fieldBadge = (await S.listVisits(1000, { status: 'flagged' })).length;
+    const counties = await S.countiesOf(user.id);
+    if (counties.length) { outB.fieldCounties = counties; outB.fieldReviewBadge = (await S.listVisits(1000, { status: 'received', counties })).length; }
+    badgeCache.set(user.id, { v: outB, until: Date.now() + 30e3 });
+    return outB;
+  };
+  return handle;
 };

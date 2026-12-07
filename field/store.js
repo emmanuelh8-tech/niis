@@ -1,7 +1,9 @@
 // field/store.js: where the NIIS Field app keeps its officers, tablets, visits and photos.
 //
 // Two stores with the same methods:
-//   supabase  the tables and the private bucket from docs/sql/field-app.sql (the owner runs it once)
+//   supabase  the tables and the private bucket from docs/sql/field-app.sql, and the county supervisors and
+//             review columns from docs/sql/field-review.sql (each run once; until the second has run the review
+//             pages say so and the rest works as before)
 //   local     JSON files and photos under data/field/ on a development computer (data/ is gitignored),
 //             so the app can be tested before the SQL has run. Nothing in it leaves the computer.
 // The store is chosen once per process: Supabase when its tables answer, else local on a development
@@ -12,13 +14,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const BUCKET = 'field-photos';
+const LIST_BASE = 'client_id,receipt,officer_id,visit,county,area,ea,home_no,place_name,consent,form_version,finished_at,received_at,photos,status,no_location,lat';
+const LIST_REVIEW = LIST_BASE + ',reviewed_by,reviewed_at,review_note,admin_by,admin_at,admin_note,version';
 const missingTable = (e) => e && (e.status === 404 || /PGRST205|does not exist|schema cache/i.test(e.message || ''));
 
-function supabaseStore(sdb) {
+// reviewReady: docs/sql/field-review.sql has run (supervisors, the review statuses, version and history)
+function supabaseStore(sdb, reviewReady) {
   const enc = sdb.enc;
   const one = async (q) => (await sdb.sel(q))[0] || null;
+  const where = (w = {}) => [
+    w.status ? `status=${sdb.inList([].concat(w.status))}` : '',
+    w.counties ? `county=${sdb.inList(w.counties.length ? w.counties : ['-'])}` : '',
+    w.officer ? `officer_id=eq.${enc(w.officer)}` : '',
+  ].filter(Boolean).map((x) => '&' + x).join('');
   return {
     mode: 'supabase',
+    reviewReady,
     getOfficer: (id) => one(`field_officers?select=*&id=eq.${enc(id)}`),
     listOfficers: () => sdb.sel('field_officers?select=*&order=id'),
     addOfficer: (o) => sdb.ins('field_officers', [o]),
@@ -39,8 +50,17 @@ function supabaseStore(sdb) {
       }
     },
     getVisit: (cid) => one(`field_visits?select=*&client_id=eq.${enc(cid)}`),
-    listVisits: (limit = 500) => sdb.sel(`field_visits?select=client_id,receipt,officer_id,visit,county,area,ea,home_no,place_name,consent,form_version,finished_at,received_at,photos,status,no_location,lat&order=received_at.desc&limit=${limit}`),
-    async putPhoto(cid, key, buf) {
+    listVisits: (limit = 500, w) => sdb.sel(`field_visits?select=${reviewReady ? LIST_REVIEW : LIST_BASE}${where(w)}&order=received_at.desc&limit=${limit}`),
+    // a review decision or a corrected visit: patch the row
+    updateVisit: (cid, patch) => sdb.upd('field_visits', `client_id=eq.${enc(cid)}`, patch),
+    // the visits sent back to an officer, with their answers, for the tablet to load again
+    returnedFor: (officerId) => sdb.sel(`field_visits?select=client_id,receipt,visit,version,form_version,started_at,answers,photos,admin_note,review_note,admin_at&status=eq.returned&officer_id=eq.${enc(officerId)}&order=admin_at.asc&limit=50`),
+    listSupervisors: () => (reviewReady ? sdb.sel('field_supervisors?select=*&order=county') : Promise.resolve([])),
+    setSupervisor: (county, userId, by) => sdb.ups('field_supervisors', [{ county, user_id: userId, assigned_by: by, assigned_at: new Date().toISOString() }]),
+    removeSupervisor: (county) => sdb.del('field_supervisors', `county=eq.${enc(county)}`),
+    countiesOf: async (userId) => (reviewReady ? (await sdb.sel(`field_supervisors?select=county&user_id=eq.${Number(userId)}`)).map((r) => r.county) : []),
+    async putPhoto(cid, key, buf, replace) {
+      if (replace) await sdb.storageDel(BUCKET, `${cid}/${key}.jpg`); // a corrected visit: the officer took this photo again
       try { await sdb.storagePut(BUCKET, `${cid}/${key}.jpg`, buf, 'image/jpeg'); } catch (e) {
         if (!/already exists|Duplicate|409/i.test(e.message)) throw e; // sent before: keep the first copy
       }
@@ -56,11 +76,14 @@ function localStore(root) {
   const file = (name) => path.join(dir, name + '.json');
   const load = (name) => { try { return JSON.parse(fs.readFileSync(file(name), 'utf8')); } catch { return []; } };
   const save = (name, rows) => { const tmp = file(name) + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(rows, null, 1)); fs.renameSync(tmp, file(name)); };
-  const T = { officers: load('officers'), devices: load('devices'), visits: load('visits') };
+  const T = { officers: load('officers'), devices: load('devices'), visits: load('visits'), supervisors: load('supervisors') };
+  const match = (v, w = {}) => (!w.status || [].concat(w.status).includes(v.status || 'received'))
+    && (!w.counties || w.counties.includes(v.county)) && (!w.officer || v.officer_id === w.officer);
   const now = () => new Date().toISOString();
   const safe = (s) => String(s).replace(/[^A-Za-z0-9_#-]/g, '_');
   return {
     mode: 'local',
+    reviewReady: true,
     async getOfficer(id) { return T.officers.find((o) => o.id === id) || null; },
     async listOfficers() { return T.officers.slice().sort((a, b) => a.id.localeCompare(b.id)); },
     async addOfficer(o) {
@@ -82,10 +105,18 @@ function localStore(root) {
       T.visits.push({ status: 'received', received_at: now(), ...v }); save('visits', T.visits); return { duplicate: false };
     },
     async getVisit(cid) { return T.visits.find((v) => v.client_id === cid) || null; },
-    async listVisits(limit = 500) { return T.visits.slice().sort((a, b) => String(b.received_at).localeCompare(String(a.received_at))).slice(0, limit); },
-    async putPhoto(cid, key, buf) {
+    async listVisits(limit = 500, w) { return T.visits.filter((v) => match(v, w)).sort((a, b) => String(b.received_at).localeCompare(String(a.received_at))).slice(0, limit); },
+    async updateVisit(cid, patch) { const v = T.visits.find((x) => x.client_id === cid); if (v) { Object.assign(v, patch); save('visits', T.visits); } },
+    async returnedFor(officerId) { return T.visits.filter((v) => v.status === 'returned' && v.officer_id === officerId); },
+    async listSupervisors() { return T.supervisors.slice().sort((a, b) => a.county.localeCompare(b.county)); },
+    async setSupervisor(county, userId, by) {
+      T.supervisors = T.supervisors.filter((x) => x.county !== county).concat({ county, user_id: userId, assigned_by: by, assigned_at: now() }); save('supervisors', T.supervisors);
+    },
+    async removeSupervisor(county) { T.supervisors = T.supervisors.filter((x) => x.county !== county); save('supervisors', T.supervisors); },
+    async countiesOf(userId) { return T.supervisors.filter((x) => x.user_id === Number(userId)).map((x) => x.county); },
+    async putPhoto(cid, key, buf, replace) {
       const d = path.join(photoDir, safe(cid)); fs.mkdirSync(d, { recursive: true });
-      const f = path.join(d, safe(key) + '.jpg'); if (!fs.existsSync(f)) fs.writeFileSync(f, buf);
+      const f = path.join(d, safe(key) + '.jpg'); if (replace || !fs.existsSync(f)) fs.writeFileSync(f, buf);
     },
     async getPhoto(cid, key) { return fs.readFileSync(path.join(photoDir, safe(cid), safe(key) + '.jpg')); },
   };
@@ -94,17 +125,19 @@ function localStore(root) {
 // The store is chosen on first use and kept for the life of the process.
 module.exports = function createStore({ sdb, root }) {
   let chosen = null;
+  // has docs/sql/field-review.sql run? Until it has, the review pages say so and the rest works as before
+  const reviewProbe = () => sdb.sel('field_supervisors?select=county&limit=1').then(() => true, (e) => { if (missingTable(e) || /column/i.test(e.message || '')) return false; throw e; });
   async function choose() {
     const force = process.env.NIIS_FIELD_STORE;
     if (force === 'local') return localStore(root);
-    if (force === 'supabase') return supabaseStore(sdb);
+    if (force === 'supabase') return supabaseStore(sdb, await reviewProbe());
     // RLS keeps the public key out of the field tables, so without the secret key the server cannot use them
     if (sdb.keyKind === 'publishable') {
       if (sdb.remoteFiles) return { mode: 'missing', why: 'key' };
       console.log('[field] no SUPABASE_SECRET_KEY here: the field app uses the test store in data/field/');
       return localStore(root);
     }
-    try { await sdb.sel('field_officers?select=id&limit=1'); return supabaseStore(sdb); } catch (e) {
+    try { await sdb.sel('field_officers?select=id&limit=1'); return supabaseStore(sdb, await reviewProbe()); } catch (e) {
       if (!missingTable(e)) throw e; // the database is unreachable: try again on the next request
       if (sdb.remoteFiles) return { mode: 'missing' };
       console.log('[field] docs/sql/field-app.sql has not run yet: the field app uses the test store in data/field/');

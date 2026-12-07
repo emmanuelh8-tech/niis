@@ -332,7 +332,7 @@ ${extraHead}
       ${has('manage_users') ? `<span class="sb-section-label">NIIS System</span>
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
         ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
-        ${item('/admin/field', 'field', 'pin', 'Field Teams')}
+        ${item('/admin/field', 'field', 'pin', 'Field Teams', ctx.fieldBadge || 0)}
         ${item('/admin/process', 'process', 'funnel', 'Process &amp; Publish', ctx.reviewBadge || 0)}
         ${item('/admin/analytics', 'niisanalytics', 'pie', 'Data Analytics')}
         ${item('/admin/reports', 'adminreports', 'chart', 'ICT Reports')}
@@ -345,6 +345,7 @@ ${extraHead}
       <span class="sb-section-label">Workspace</span>
       ${item('/portal', 'portal', 'home', 'Overview')}
       ${item('/account', 'account', 'info', 'Account')}
+      ${ctx.fieldCounties && ctx.fieldCounties.length ? item('/field-review', 'fieldreview', 'pin', 'Field review', ctx.fieldReviewBadge || 0) : ''}
       ${item('/data', 'data', 'database', 'Data Explorer')}
       ${item('/dashboards', 'dashboards', 'gauge', 'Dashboards')}
       <span class="sb-section-label">Services</span>

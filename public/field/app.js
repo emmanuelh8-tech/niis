@@ -179,7 +179,7 @@
     S.screen = 'saved'; rerender(); sync(false);
   }
   async function discard(cid) {
-    const r = recs().find((x) => x.cid === cid); if (!r || r.status !== 'draft') return;
+    const r = recs().find((x) => x.cid === cid); if (!r || r.status !== 'draft' || r.returned) return; // a visit sent back must be corrected, not deleted
     recs().splice(recs().indexOf(r), 1);
     await db.del('visits', cid);
     for (const k of Object.keys(r.photos || {})) await db.del('photos', cid + '|' + k);
@@ -301,7 +301,7 @@
     S.list = (await db.all('visits')).filter((r) => r.officer === o.id);
     S.screen = 'menu'; S.busy = false; if (!keepFlash) say('');
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    rerender(); sync(false);
+    rerender(); sync(false); if (!S.set.autosend) pullReturned().catch(() => {});
   }
   function logOut(msg) {
     try { sessionStorage.removeItem(SESSION); } catch { /* private mode */ }
@@ -341,7 +341,7 @@
         if (Object.values(r.photos || {}).some((m) => !m.sent)) continue;
         const res = await api('visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload(r)) }, o.token);
         if (res.ok) {
-          r.status = 'sent'; r.sentAt = nowIso(); r.receipt = res.body.receipt; r.err = null;
+          r.status = 'sent'; r.sentAt = nowIso(); r.receipt = res.body.receipt; r.err = null; r.returned = null;
           // once NIIS has a visit, its answers and photos leave the tablet; the list keeps the receipt
           for (const k of Object.keys(r.photos || {})) await db.del('photos', r.cid + '|' + k);
           r.ans = null; r.photos = {}; r.purged = true;
@@ -352,6 +352,7 @@
         r.err = res.status ? res.body.error : null; await db.put('visits', r);
         if (res.status === 0 || res.status >= 500) break;
       }
+      await pullReturned();
     } catch (e) {
       console.error('[field sync]', e);
     } finally {
@@ -360,6 +361,32 @@
       const more = S.list.some((r) => r.status === 'ready' && !tried.has(r.cid));
       if (more) syncAgain = setTimeout(() => sync(force), 1500);
     }
+  }
+  // Visits the administrator sent back to this officer come back as drafts, with the note, the answers as NIIS
+  // has them and the photos already on the server. The officer corrects them and finishes them again; they go
+  // back under the same receipt, one version higher.
+  let pulling = false;
+  async function pullReturned() {
+    const o = S.offRec; if (pulling || !o || !tokenOk(o) || !navigator.onLine) return;
+    pulling = true;
+    try {
+      const res = await api('returned', { method: 'GET' }, o.token);
+      if (!res.ok || !Array.isArray(res.body.visits)) return;
+      let n = 0;
+      for (const v of res.body.visits) {
+        if (!VIS[v.visit] || !S.officer || S.officer.id !== o.id) continue;
+        const have = S.list.find((r) => r.cid === v.client_id);
+        if (have && (have.status === 'ready' || S.rec === have || (have.returned && have.returned.version >= v.version))) continue;
+        const photos = {}; (v.photos || []).forEach((p) => { photos[p.key] = { sha: p.sha256, bytes: p.bytes, sent: true, server: true }; });
+        const r = Object.assign(have || {}, { cid: v.client_id, officer: o.id, visit: v.visit, started: v.started_at || nowIso(), ans: v.answers || {}, photos, pos: 0,
+          status: 'draft', formVersion: FORM_VERSION, touched: true, receipt: v.receipt, purged: false, err: null, total: 0, done: 0,
+          returned: { note: v.note || '', version: v.version || 1, at: v.returned_at || nowIso() } });
+        r.label = recLabel(r);
+        if (!have) S.list.push(r);
+        await db.put('visits', r); n++;
+      }
+      if (n && ['menu', 'records'].includes(S.screen)) { say(plural(n, 'visit was', 'visits were') + ' sent back to you to correct. Find ' + (n === 1 ? 'it' : 'them') + ' under Records.'); soft(); }
+    } finally { pulling = false; }
   }
   function payload(r) {
     const a = r.ans, c = r.visit === 'prices' ? a.consent_seller : a.consent;
@@ -396,7 +423,7 @@
       return '<div class="ans"><div class="step"><button type="button" data-act="dec" aria-label="One less">−</button><input id="in-' + esc(k) + '" inputmode="numeric" autocomplete="off" placeholder="–" data-act="cnt" value="' + (typeof v === 'number' ? v : '') + '" aria-label="Count"><button type="button" data-act="inc" aria-label="One more">+</button></div></div>';
     }
     if (q.type === 'photo') {
-      if (S.pmeta[k]) return '<div class="ans"><div class="shot">' + (S.photos[k] ? '<img src="' + S.photos[k] + '" alt="The photo you took">' : '<span class="help">Photo kept on this tablet.</span>') + '<button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
+      if (S.pmeta[k]) return '<div class="ans"><div class="shot">' + (S.photos[k] ? '<img src="' + S.photos[k] + '" alt="The photo you took">' : (S.pmeta[k].server ? '<span class="help">This photo is already with NIIS. Take it again only if the note asks for it.</span>' : '<span class="help">Photo kept on this tablet.</span>')) + '<button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
       return '<div class="ans"><label class="drop" for="in-' + esc(k) + '">' + ic('camera') + '<b>Take a photo</b><span>This opens the camera.</span></label><input id="in-' + esc(k) + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
     }
     if (q.type === 'text') return '<div class="ans"><input id="in-' + esc(k) + '" class="big txt" autocomplete="off" autocapitalize="' + (q.id === 'ea' ? 'characters' : 'words') + '" placeholder="' + esc(q.ph || 'First name') + '" data-act="text" value="' + esc(v || '') + '" aria-label="Answer"></div>';
@@ -423,7 +450,7 @@
   }
   function counts() {
     const R = recs();
-    return { d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready').length, s: R.filter((r) => r.status === 'sent').length };
+    return { r: R.filter((r) => r.status === 'draft' && r.returned).length, d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready').length, s: R.filter((r) => r.status === 'sent').length };
   }
   const flashHtml = () => { const f = S.flash; S.flash = ''; return f ? '<p class="flash' + (S.bad ? ' bad' : '') + '" role="alert">' + esc(f) + '</p>' : ''; };
 
@@ -448,6 +475,7 @@
       view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">' + esc(today()) + '</div><h1 class="q">' + esc(S.officer.name) + '</h1>' +
         '<div class="stat"><span>Officer <b>' + esc(S.officer.id) + '</b></span>' + (S.officer.county ? '<span><b>' + esc(S.officer.county) + '</b></span>' : '') + '<span><b>' + c.d + '</b> ' + (c.d === 1 ? 'draft' : 'drafts') + '</span><span><b>' + c.w + '</b> waiting to send</span><span><b>' + c.s + '</b> sent</span></div>' +
         (!tokenOk(o) ? '<div class="alertbox"><b>Your visits cannot be sent from this tablet yet.</b><span>Sign in again while the tablet has signal, so NIIS knows the tablet is still yours. You can keep interviewing in the meantime.</span><button type="button" class="btn alt" data-act="resign">Sign in again</button></div>' : '') +
+        (c.r ? '<div class="alertbox"><b>' + plural(c.r, 'visit was', 'visits were') + ' sent back to you to correct.</b><span>Open Records, read the note, correct the visit and finish it again. It keeps its receipt.</span><button type="button" class="btn alt" data-act="records">Open Records</button></div>' : '') +
         '<button type="button" class="go" data-act="interview"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>Interview</b><span class="w">Start a new visit and pick the place.</span></span></button>' +
         '<div class="mtiles">' +
         '<button type="button" class="mtile" data-act="records"><span class="ico">' + ic('inbox') + '</span><span class="tx"><b>Records</b><span class="w">' + (c.d + c.w ? [c.d ? plural(c.d, 'draft', 'drafts') : '', c.w ? c.w + ' waiting to send' : ''].filter(Boolean).join(', ') : 'Your visits on this tablet') + '</span></span></button>' +
@@ -463,7 +491,9 @@
       const errOf = (r) => (r.err === 'signin' ? 'Sign in again with signal to send it.' : r.err ? r.err : '');
       el.where.textContent = 'Records';
       view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">On this tablet</div><h1 class="q">Records</h1><p class="help">Every visit you start stays here until it is sent. You see only your own.</p>' +
-        grp('Drafts', drafts, (r) => '<div class="rec"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Started ' + dayHm(r.started) + (r.total ? ' · ' + r.done + ' of ' + r.total + ' questions answered' : '') + '</span></span><span class="acts"><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button></span></div>',
+        grp('Drafts', drafts, (r) => r.returned
+          ? '<div class="rec"><span class="ico">' + ic('rotate') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent back ' + dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span><span class="err">' + esc(r.returned.note ? 'Note: ' + r.returned.note : 'Check the answers with your supervisor.') + '</span></span><span class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Correct it</button></span></div>'
+          : '<div class="rec"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Started ' + dayHm(r.started) + (r.total ? ' · ' + r.done + ' of ' + r.total + ' questions answered' : '') + '</span></span><span class="acts"><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button></span></div>',
           'No drafts. A visit you leave before the end waits here.') +
         grp('Waiting to send', wait, (r) => '<div class="rec ready"><span class="ico">' + ic(S.syncing ? 'cloudup' : 'calendar') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Finished ' + dayHm(r.doneAt) + (r.refused ? ' · they did not agree' : ' · feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>' + (errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '') + '</span><span class="st">' + (S.syncing ? 'Sending…' : canSend() ? 'Ready' : 'Waiting') + '</span></div>',
           'Nothing waiting. A finished visit waits here until the tablet has signal.') +

@@ -79,6 +79,8 @@ const ACTION_LABEL = {
   'field.officer_add': 'added the field officer', 'field.officer_pin': 'set a new PIN for field officer', 'field.officer_suspend': 'suspended field officer',
   'field.officer_reactivate': 'reactivated field officer', 'field.officer_signout': 'signed out of every tablet: field officer',
   'field.officer_edit': 'edited field officer', 'field.officer_delete': 'deleted field officer',
+  'field.visit_accept': 'accepted field visit', 'field.visit_flag': 'flagged field visit', 'field.visit_return': 'sent back to the officer: field visit',
+  'field.supervisor_set': 'assigned the field supervisor of', 'field.supervisor_remove': 'removed the field supervisor of',
   'registration.update': 'edited the Talent Pool registration of', 'registration.status': 'changed the status of the registration of', 'registration.delete': 'deleted the Talent Pool registration of',
 };
 const feed = (rows) => (rows.length ? `<ul class="cx-feed">${rows.map((r) => `<li><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} <span class="cx-target">${esc(r.target || '')}</span></span><time class="mono muted">${esc(fmtTs(r.created_at))}</time></li>`).join('')}</ul>` : empty('No activity yet.'));

@@ -401,7 +401,13 @@ const niis = createConsole({
 const fieldStore = createFieldStore({ sdb, root: __dirname });
 const fieldApi = createFieldApi({ store: fieldStore, readBody, readBodyBuffer, hashPassword, verifyPassword, REVIEW });
 const fieldAdmin = createFieldAdmin({ store: fieldStore, K: views._kit, P: require('./niis/console-views')._parts,
-  send, redirect, parseForm, readBody, hashPassword, audit: niis.audit });
+  send, redirect, parseForm, readBody, hashPassword, audit: niis.audit,
+  // county supervisors are website accounts; a new one is a public account the administrator makes in Field Teams
+  users: {
+    byEmail: async (email) => (await sdb.sel(`users?select=id,name,email,role,status&email=eq.${sdb.enc(email)}`))[0] || null,
+    byIds: (ids) => sdb.sel(`users?select=id,name,email&id=in.(${ids.map(Number).filter(Boolean).join(',') || 0})`),
+    create: async ({ email, name, password }) => (await sdb.ins('users', [{ email, name, organization: 'NIIP Field Teams', password_hash: hashPassword(password), role: 'public', status: 'active' }], true))[0],
+  } });
 // The app itself is static. Hosted, Vercel serves public/field/ before this handler runs; on a development
 // computer it is served here, never cached, so a change shows on the next load.
 function serveFieldApp(res, p) {
@@ -462,6 +468,10 @@ async function handler(req, res) {
     if (user && hasPerm(user, 'manage_users')) {
       try { ctx.reviewBadge = (await sdb.sel('niis_staged?select=id&status=in.(draft,approved)&limit=1000')).length; } catch { ctx.reviewBadge = 0; }
     }
+    // the field review: flagged visits for an administrator; a county supervisor's visits to review
+    if (user) { try { Object.assign(ctx, await fieldAdmin.badges(ctx)); } catch { /* the field tables are not reachable: no badges */ } }
+    // ----- the county supervisor's Field review pages (any signed-in account assigned to a county)
+    if (p === '/field-review' || p.startsWith('/field-review/')) { if (await fieldAdmin.review(req, res, ctx, p, url)) return; }
 
     // the provider API: rows pushed by a provider's system with its own key (niis/console.js)
     if (p === '/api/v1/intake' || p.startsWith('/api/v1/intake/')) { await niis.apiIntake(req, res, p); return; }

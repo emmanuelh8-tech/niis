@@ -1,7 +1,7 @@
 // field/admin.js: the console pages for the NIIS Field app, under /admin/field (administrators only).
 //   /admin/field                    the Field Vault: every visit the tablets have sent, newest first
 //   /admin/field/visits/<id>        one visit: where, who, every answer and photo
-//   /admin/field/officers           the field officers: add one, suspend, sign out of every tablet
+//   /admin/field/officers           the field officers: add one, suspend, sign out of every tablet, open their app settings
 //   /admin/field/officers/<id>/edit change the number, name, county or PIN, or delete an officer with no visits
 //   /admin/field/supervisors        one website account per county reviews that county's visits
 //   /field-review                   the county supervisor's own pages: accept a visit, or flag it with a note
@@ -216,6 +216,8 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       return `<tr>
         <td style="white-space:nowrap"><b class="mono">${id}</b></td><td>${esc(o.name)}</td><td>${esc(o.county || '')}</td><td>${st}</td>
         <td class="num">${fmt(live[o.id] || 0)}</td><td class="muted">${esc(lastSeen[o.id] ? fmtTs(lastSeen[o.id]) : 'Never')}</td><td class="num">${fmt(sent[o.id] || 0)}</td>
+        <td style="white-space:nowrap">${S.settingsReady ? `${o.can_settings ? pill('ok', 'Open') : pill('mute', 'Locked')}
+          <form method="post" action="/admin/field/officers/${id}/settings" class="inline-form"><input type="hidden" name="to" value="${o.can_settings ? 'off' : 'on'}"><button class="btn btn-sm btn-ghost" type="submit" title="${o.can_settings ? 'Text size, screen and sending go back to the NIIS defaults on this officer&#39;s tablets' : 'Let this officer change the text size, the screen and sending on their tablet'}">${o.can_settings ? 'Lock' : 'Open'}</button></form>` : pill('mute', 'Locked')}</td>
         <td class="cx-row-actions">
           <a class="btn btn-sm btn-ghost" href="/admin/field/officers/${id}/edit">Edit</a>
           <form method="post" action="/admin/field/officers/${id}/status" class="inline-form"><input type="hidden" name="to" value="${o.status === 'active' ? 'suspended' : 'active'}"><button class="btn btn-sm btn-ghost" type="submit">${o.status === 'active' ? 'Suspend' : 'Reactivate'}</button></form>
@@ -236,7 +238,8 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
           <p><button class="btn btn-teal" type="submit">Add officer</button></p>
         </form>
       </section>
-      ${officers.length ? `<table class="data-table cx-table"><thead><tr><th>Number</th><th>Name</th><th>County</th><th>Status</th><th class="num">Tablets</th><th>Last seen</th><th class="num">Visits</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`
+      ${officers.length ? `<table class="data-table cx-table"><thead><tr><th>Number</th><th>Name</th><th>County</th><th>Status</th><th class="num">Tablets</th><th>Last seen</th><th class="num">Visits</th><th>App settings</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>
+        <p class="muted" style="margin-top:12px">App settings: every officer can pick the app's colour theme. Text size, light or dark screen and sending finished visits by themselves stay at the NIIS defaults until you open them for an officer here. The tablet takes the change at its next sign-in with signal, or when it next sends.${S.settingsReady ? '' : ' To open them for anyone, first run <b>docs/sql/field-settings.sql</b> once in the Supabase SQL editor, then redeploy.'}</p>`
         : empty('No field officers yet. Add the first one above.')}` });
   }
 
@@ -447,7 +450,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       audit(user, 'field.supervisor_set', county, { account: email, new_account: made });
       return back(res, '/admin/field/supervisors', `${u.name} now reviews ${county}.` + (made ? ' Their account was made: give them the email and the password in person. They sign in on the website and open Field review.' : ' They see it under Field review when they sign in.')), true;
     }
-    const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(edit|delete|status|signout)$/.exec(p);
+    const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(edit|delete|status|signout|settings)$/.exec(p);
     if (om) {
       const o = await S.getOfficer(om[1]);
       if (!o) return back(res, '/admin/field/officers', 'That officer is not on the list.'), true;
@@ -483,6 +486,13 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         await S.updateOfficer(o.id, { status: to });
         audit(user, 'field.officer_' + (to === 'active' ? 'reactivate' : 'suspend'), o.id);
         return back(res, '/admin/field/officers', to === 'active' ? `${o.id} can sign in and send visits again.` : `${o.id} is suspended: their tablets can no longer send visits.`), true;
+      }
+      if (om[2] === 'settings') {
+        if (!S.settingsReady) return back(res, '/admin/field/officers', 'Run docs/sql/field-settings.sql once in the Supabase SQL editor, then redeploy. Until then the settings stay locked for every officer.'), true;
+        const on = f.to === 'on';
+        await S.updateOfficer(o.id, { can_settings: on });
+        audit(user, 'field.officer_settings_' + (on ? 'open' : 'lock'), o.id);
+        return back(res, '/admin/field/officers', on ? `${o.id} can now change the text size, the screen and sending on their tablet, from the next sign-in with signal or the next send.` : `${o.id}'s text size, screen and sending go back to the NIIS defaults on their tablet, from the next sign-in with signal or the next send. They can still pick the colour theme.`), true;
       }
       await S.revokeOfficerDevices(o.id);
       audit(user, 'field.officer_signout', o.id);

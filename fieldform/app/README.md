@@ -28,6 +28,7 @@ alone, adds a privacy policy, and packages the app for Google Play (`android/`, 
 | `docs/sql/field-app.sql` | The tables and the private photo bucket. The owner runs it in Supabase. |
 | `docs/sql/field-review.sql` | Stage 2: county supervisors and the review columns (status, notes, version, history). |
 | `docs/sql/field-encryption.sql` | Stage 3: the tablet name and the recovery key on `field_devices`. Until it has run, tablets get no recovery key and the rest works as before. |
+| `docs/sql/field-settings.sql` | The `can_settings` switch on `field_officers`. Until it has run, every officer's settings stay locked to the NIIS defaults; the colour theme works either way. |
 | `android/` | The Android app for Google Play: a Trusted Web Activity that opens `/field/`. `android/release.ps1` signs it. |
 
 ## Build
@@ -79,6 +80,19 @@ The PIN goes into `data/field/test-officer.txt`; it is never printed. Start the 
   counted.
 - The console: every visit is in the Field Vault (`field_visits`), with its photos in the private
   `field-photos` bucket. Nothing there is published; only accepted visits will feed NIIS (stage 2).
+
+## Look and settings
+
+The app is called NIIS on screen. It comes in three colour themes, Navy (the default), Royal Blue and Red.
+Each officer picks one in Settings; the choice is kept on that tablet and stays after Log out.
+
+Every other setting is locked to the NIIS defaults: normal text size, the light screen, and sending
+finished visits by themselves. An administrator can open them for one officer in the console (Field
+Teams, Field officers, the App settings column, Open or Lock). The tablet learns of the change at the
+officer's next sign-in with signal, or within about a minute when the app next sends or checks for
+sent-back visits. When an officer is locked again, their tablet goes back to the defaults; their chosen
+theme stays. This needs `docs/sql/field-settings.sql`; before it has run, the column shows Locked and the
+button is not offered.
 
 ## Encryption
 

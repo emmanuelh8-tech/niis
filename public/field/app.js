@@ -21,6 +21,18 @@
   const PLACE_WORD = { school: 'school', health: 'health facility', business: 'business', prices: 'shop or agent' };
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const ic = (n) => '<span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24">' + (ICON[n] || '') + '</svg></span>';
+  // icons the screens use beyond form.js's set (fieldform/app/build.js takes those from views.js)
+  Object.assign(ICON, {
+    house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    school: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5"/><path d="M22 9v6"/>',
+    health: '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',
+    biz: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
+    shop: '<path d="M4 10v10h16V10"/><path d="M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
+    chev: '<path d="M9 6l6 6-6 6"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  });
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const hm = (s) => (s ? new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
   const dayHm = (s) => { if (!s) return ''; const d = new Date(s); return (d.toDateString() === new Date().toDateString() ? 'today' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })) + ' ' + hm(s); };
@@ -43,6 +55,69 @@
     { id: 'consent_seller', type: 'choice', q: 'Read this aloud to the seller:', read: '“Hello. I work for the National ICT Intelligence Program (NIIP). May I write down the prices on display and take a photo of them?”',
       opts: ['Yes, they agreed', 'No'], only: ['prices'], part: 'Their agreement' },
   ];
+
+  // ---------------------------------------------------------------- the look: the NIIP seal and three characters
+  // Three colour themes, each led by one NIIP colour (app.css, data-color); navy is the default. The characters
+  // (a tablet, a cloud and a map pin) are original drawings in NIIP colours only.
+  const COLORS = { navy: '#0B2C63', blue: '#2456D8', red: '#C81E2A' };
+  const CC = { navy: '#0B2C63', navyLip: '#061D45', screen: '#DCE7FF', blue: '#2456D8', blueLip: '#163C9C', red: '#C81E2A', redLip: '#8F1520', sky: '#8FB0FF', dark: '#0A1F4D' };
+  // on a screen of the theme's colour, the tablet takes the other blue and the confetti a mix that shows on it
+  const ON = {
+    navy: { body: CC.blue, lip: CC.blueLip, conf: ['#FFFFFF', CC.sky, '#E9505B', '#5C86EE'] },
+    blue: { body: CC.navy, lip: CC.navyLip, conf: ['#FFFFFF', CC.navy, '#F0525D', '#A9C2FF'] },
+    red: { body: CC.navy, lip: CC.navyLip, conf: ['#FFFFFF', CC.navy, '#F7B5BB', '#8FB0FF'] },
+  };
+  const onDom = () => ON[S.set.color] || ON.navy;
+  const eyes = (xs, y, mood) => (mood === 'happy'
+    ? xs.map((x) => '<path d="M' + (x - 7) + ' ' + (y + 3) + 'q7 -9 14 0" fill="none" stroke="' + CC.navy + '" stroke-width="4.5" stroke-linecap="round"/>').join('')
+    : xs.map((x) => '<ellipse cx="' + x + '" cy="' + y + '" rx="7" ry="9" fill="' + CC.navy + '"/><circle cx="' + (x + 2.6) + '" cy="' + (y - 3.4) + '" r="2.6" fill="#FFFFFF"/>').join(''));
+  const wEyes = (xs, y, mood, line) => (mood === 'sleep'
+    ? xs.map((x) => '<path d="M' + (x - 8) + ' ' + y + 'q8 6 16 0" fill="none" stroke="' + line + '" stroke-width="4" stroke-linecap="round"/>').join('')
+    : xs.map((x) => '<ellipse cx="' + x + '" cy="' + y + '" rx="9" ry="11" fill="#FFFFFF"/><circle cx="' + (x + 2) + '" cy="' + (y + 2) + '" r="5" fill="' + CC.navy + '"/><circle cx="' + (x + 3.8) + '" cy="' + (y - 0.2) + '" r="1.7" fill="#FFFFFF"/>').join(''));
+  const ARMS = { rest: ['M22 76C11 84 9 96 12 104', 'M98 76C109 84 111 96 108 104'], wave: ['M22 76C11 84 9 96 12 104', 'M98 72C111 66 117 54 115 38'], up: ['M22 70C9 60 5 46 7 32', 'M98 70C111 60 115 46 113 32'] };
+  // the tablet, the main character; dom: it stands on a screen of the theme's colour
+  function tablet(mood, w, arms, dom) {
+    const h = Math.round(w * 150 / 120), B = dom ? onDom().body : CC.navy, BL = dom ? onDom().lip : CC.navyLip;
+    const mouth = mood === 'happy' ? '<path d="M47 71h26q0 15-13 15t-13-15z" fill="' + CC.navy + '"/><ellipse cx="60" cy="81.5" rx="6" ry="3.2" fill="' + CC.red + '"/>'
+      : '<path d="M51 74q9 9 18 0" fill="none" stroke="' + CC.navy + '" stroke-width="4.5" stroke-linecap="round"/>';
+    return '<svg class="m" width="' + w + '" height="' + h + '" viewBox="0 0 120 150" aria-hidden="true">' +
+      '<ellipse cx="60" cy="145" rx="42" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
+      ARMS[arms || 'rest'].map((d) => '<path d="' + d + '" fill="none" stroke="' + B + '" stroke-width="11" stroke-linecap="round"/>').join('') +
+      '<ellipse cx="45" cy="139" rx="10" ry="6" fill="' + BL + '"/><ellipse cx="75" cy="139" rx="10" ry="6" fill="' + BL + '"/>' +
+      '<rect x="18" y="14" width="84" height="122" rx="24" fill="' + BL + '"/><rect x="18" y="8" width="84" height="122" rx="24" fill="' + B + '"/>' +
+      '<rect x="27" y="19" width="66" height="88" rx="14" fill="' + CC.screen + '"/>' +
+      '<path d="M33 30q6-6 16-6" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".8"/><circle cx="60" cy="119" r="4" fill="#3A5C9E"/>' +
+      eyes([47, 73], 56, mood) + '<ellipse cx="37" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/><ellipse cx="83" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/>' + mouth + '</svg>';
+  }
+  // the cloud: visits waiting to be sent
+  function cloud(mood, w) {
+    const h = Math.round(w * 124 / 160);
+    const shape = (f) => '<g fill="' + f + '"><circle cx="50" cy="64" r="30"/><circle cx="82" cy="46" r="34"/><circle cx="114" cy="64" r="28"/><rect x="24" y="62" width="116" height="40" rx="20"/></g>';
+    const mouth = mood === 'sleep' ? '<ellipse cx="83" cy="86" rx="4" ry="3" fill="' + CC.dark + '"/>' : '<path d="M76 84q7 6 14 0" fill="none" stroke="' + CC.dark + '" stroke-width="4" stroke-linecap="round"/>';
+    return '<svg class="m" width="' + w + '" height="' + h + '" viewBox="0 0 160 124" aria-hidden="true"><ellipse cx="82" cy="117" rx="54" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
+      '<g transform="translate(0 6)">' + shape(CC.blueLip) + '</g>' + shape(CC.blue) + '<ellipse cx="62" cy="38" rx="13" ry="6" transform="rotate(-24 62 38)" fill="#FFFFFF" opacity=".2"/>' +
+      wEyes([70, 96], 64, mood, CC.dark) + mouth + '</svg>';
+  }
+  // the map pin: the location question
+  function pin(w) {
+    const h = Math.round(w * 144 / 110), P = 'M55 130C42 113 15 88 15 55A40 40 0 0 1 95 55C95 88 68 113 55 130Z';
+    return '<svg class="m" width="' + w + '" height="' + h + '" viewBox="0 0 110 144" aria-hidden="true"><ellipse cx="55" cy="139" rx="26" ry="5" fill="' + CC.navy + '" opacity=".14"/>' +
+      '<path d="' + P + '" transform="translate(0 5)" fill="' + CC.redLip + '"/><path d="' + P + '" fill="' + CC.red + '"/>' +
+      '<ellipse cx="35" cy="32" rx="7" ry="12" transform="rotate(32 35 32)" fill="#FFFFFF" opacity=".22"/>' + wEyes([42, 68], 52, '', '#4A0A12') +
+      '<path d="M48 72q7 7 14 0" fill="none" stroke="#4A0A12" stroke-width="4" stroke-linecap="round"/></svg>';
+  }
+  // confetti for a finished visit, placed by hand on both sides of the tablet (in a 372 x 270 box)
+  const CONF = [[40, 40, 'r', 0, 20], [88, 22, 'c', 2], [24, 110, 'r', 2, -30], [70, 88, 'c', 3], [52, 162, 'r', 1, 60], [92, 136, 'r', 0, -15], [30, 214, 'c', 0], [82, 232, 'r', 2, 40],
+    [332, 36, 'r', 2, -20], [286, 20, 'c', 0], [348, 110, 'r', 0, 35], [302, 86, 'c', 3], [322, 166, 'r', 1, -55], [284, 138, 'r', 2, 15], [344, 222, 'c', 2], [294, 236, 'r', 0, -35],
+    [146, 16, 'r', 3, 70], [226, 12, 'c', 1]];
+  const confetti = () => '<svg class="conf" viewBox="0 0 372 270" aria-hidden="true">' + CONF.map(([x, y, k, c, a]) => (k === 'c'
+    ? '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + onDom().conf[c] + '"/>'
+    : '<rect x="' + (x - 4) + '" y="' + (y - 8) + '" width="8" height="16" rx="3" fill="' + onDom().conf[c] + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>')).join('') + '</svg>';
+  // the NIIP seal on a white disc: the loading screen and sign-in
+  const badge = (k) => '<span class="badge ' + k + '"><img src="/field/icons/seal-256.png" alt="NIIP seal"></span>';
+  const SPLASH = '<div class="splash"><svg class="ground" viewBox="0 0 412 200" preserveAspectRatio="none" aria-hidden="true"><g fill="#FFFFFF" opacity=".07"><circle cx="30" cy="210" r="120"/><circle cx="190" cy="236" r="110"/><circle cx="360" cy="200" r="126"/></g></svg>' +
+    badge('lg') + '<h1>NIIS</h1><p class="org">National ICT Intelligence Program</p><div class="load" role="progressbar" aria-label="Loading"><b></b></div><p class="ld">Opening NIIS…</p></div>';
+  const BRAND = '<span class="brand"><img src="/field/icons/seal-256.png" alt="" width="34" height="34">NIIS</span>';
 
   // ---------------------------------------------------------------- storage on the tablet
   const db = (() => {
@@ -116,7 +191,7 @@
   }
   async function saveOfficer(o) {
     const rec = await db.get('officers', o.id); if (!rec || !S.key) return;
-    rec.secret = await seal(S.key, { name: o.name, county: o.county, token: o.token, expires: o.expires });
+    rec.secret = await seal(S.key, { name: o.name, county: o.county, token: o.token, expires: o.expires, canSet: !!o.canSet });
     await db.put('officers', rec);
   }
   // A tablet from before encryption kept this officer's visits and photos in the clear: lock them now.
@@ -132,9 +207,9 @@
   const S = {
     screen: 'boot', officer: null, offRec: null, list: [], visit: null, pos: 0, ans: {}, pmeta: {}, photos: {}, rec: null,
     flash: '', bad: false, prefill: '', busy: false, syncing: false, gps: null, discard: null, upd: false, reach: null, key: null, resume: null,
-    set: { size: 'm', theme: 'auto', autosend: true },
+    set: { size: 'm', theme: 'light', autosend: true, color: 'navy' },
   };
-  const el = { bl: document.getElementById('bl'), where: document.getElementById('where'), net: document.getElementById('net'), netT: document.getElementById('net-t'), prog: document.getElementById('prog'), screen: document.getElementById('screen') };
+  const el = { app: document.getElementById('app'), bl: document.getElementById('bl'), where: document.getElementById('where'), net: document.getElementById('net'), netT: document.getElementById('net-t'), prog: document.getElementById('prog'), screen: document.getElementById('screen') };
   const recs = () => S.list;
   const LAST = 'niis-field-last-officer';
   const UPDATED = 'niis-field-updated';
@@ -142,11 +217,19 @@
   const canSend = () => navigator.onLine && S.reach !== false;
   const say = (msg, bad) => { S.flash = msg; S.bad = !!bad; };
 
-  function loadSet() { try { Object.assign(S.set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* defaults */ } }
+  // Settings. Every officer picks the colour theme (navy unless they change it). Text size, the screen and sending
+  // by themselves stay at the NIIS defaults in LOCKED unless an administrator opens them for the officer in the
+  // console (Field officers, App settings); the server says so at sign-in and whenever the tablet checks for
+  // visits sent back. What an officer chose is kept, and comes back if the administrator opens the settings again.
+  const LOCKED = { size: 'm', theme: 'light', autosend: true };
+  const may = () => !!(S.officer && S.officer.canSet);
+  const eff = (k) => (k === 'color' || may() ? S.set[k] : LOCKED[k]);
+  function loadSet() { try { Object.assign(S.set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* defaults */ } if (!COLORS[S.set.color]) S.set.color = 'navy'; }
   function applySet() {
-    const root = document.documentElement;
-    if (S.set.theme === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.set.theme);
-    root.setAttribute('data-size', S.set.size);
+    const root = document.documentElement, th = eff('theme');
+    if (th === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', th);
+    root.setAttribute('data-size', eff('size'));
+    root.setAttribute('data-color', S.set.color);
     try { localStorage.setItem(SETTINGS, JSON.stringify(S.set)); } catch { /* private mode */ }
   }
 
@@ -364,7 +447,7 @@
         if (r.ok) server = r;
         else if (r.status && !tokenOk(info)) say('The NIIS server did not accept this sign-in: ' + r.body.error + ' Your visits stay on this tablet.', true);
       }
-      if (server && server.ok) info = { name: server.body.officer.name, county: server.body.officer.county, token: server.body.token, expires: server.body.expires };
+      if (server && server.ok) info = { name: server.body.officer.name, county: server.body.officer.county, token: server.body.token, expires: server.body.expires, canSet: server.body.officer.settings === true };
       // 4. lock the key again: with this PIN (unless it was the PIN that opened it) and with the recovery key
       const next = { id, v: 2, tablet, salt: byPin ? rec.salt : crypto.getRandomValues(new Uint8Array(16)), iter: byPin ? rec.iter : ITER,
         pinBox: byPin ? rec.pinBox : null, recBox: rec && !old ? rec.recBox || null : null, secret: await seal(key, info), tries: 0, needServer: false, at: nowIso() };
@@ -394,7 +477,7 @@
     return 'That number and PIN do not match. ' + plural(5 - rec.tries, 'try', 'tries') + ' left on this tablet.' + (navigator.onLine ? '' : ' If your PIN was changed, find signal first.');
   }
   async function enter(o, keepFlash) {
-    S.officer = { id: o.id, name: o.name, county: o.county }; S.offRec = o;
+    S.officer = { id: o.id, name: o.name, county: o.county, canSet: !!o.canSet }; S.offRec = o; applySet();
     try { sessionStorage.setItem(SESSION, o.id); localStorage.setItem(LAST, o.id); } catch { /* private mode */ }
     S.list = await listVisits(o.id);
     S.screen = 'menu'; S.busy = false; if (!keepFlash) say('');
@@ -403,10 +486,10 @@
     S.resume = null; lastUse = Date.now();
     if (back) { load(back); S.screen = 'q'; }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    rerender(); sync(false); if (!S.set.autosend) pullReturned().catch(() => {});
+    rerender(); sync(false); if (!eff('autosend')) pullReturned().catch(() => {});
   }
   // the key, and everything opened with it, leave memory
-  function forget() { clearOpen(); S.key = null; S.officer = null; S.offRec = null; S.list = []; S.discard = null; }
+  function forget() { clearOpen(); S.key = null; S.officer = null; S.offRec = null; S.list = []; S.discard = null; applySet(); }
   function logOut(msg) {
     try { sessionStorage.removeItem(SESSION); } catch { /* private mode */ }
     S.prefill = S.officer ? S.officer.id : ''; forget();
@@ -428,7 +511,7 @@
   // twice, so an interrupted send is simply repeated.
   let syncAgain = null;
   async function sync(force) {
-    if (S.syncing || !navigator.onLine || !S.offRec || (!force && !S.set.autosend)) return;
+    if (S.syncing || !navigator.onLine || !S.offRec || (!force && !eff('autosend'))) return;
     S.syncing = true; soft();
     const o = S.offRec, tried = new Set();
     try {
@@ -482,7 +565,14 @@
     pulling = true;
     try {
       const res = await api('returned', { method: 'GET' }, o.token);
-      if (!res.ok || !Array.isArray(res.body.visits)) return;
+      if (!res.ok) return;
+      // the administrator may have opened or locked this officer's settings since the last check
+      const can = res.body.officer && res.body.officer.settings;
+      if (typeof can === 'boolean' && can !== !!o.canSet && S.offRec === o) {
+        o.canSet = can; if (S.officer) S.officer.canSet = can;
+        await saveOfficer(o); applySet(); soft();
+      }
+      if (!Array.isArray(res.body.visits)) return;
       let n = 0;
       for (const v of res.body.visits) {
         if (!VIS[v.visit] || !S.officer || S.officer.id !== o.id) continue;
@@ -510,7 +600,7 @@
   }
 
   // ---------------------------------------------------------------- screens
-  const tickSvg = '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#0B2C63" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const tickSvg = '<svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function answerUI(it) {
     const q = it.q, k = key(it), v = S.ans[k];
     if (q.type === 'choice' || q.type === 'multi') {
@@ -546,7 +636,7 @@
           '<button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Find it again</button></div>';
       }
       if (v && v.missing) return '<div class="ans gps"><div class="fix"><b>No location</b><span>' + esc(v.missing) + '</span></div><button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Try again</button></div>';
-      return '<div class="ans gps"><button type="button" class="btn" data-act="gps"' + (g && g.busy ? ' disabled' : '') + '>' + ic('pin') + (g && g.busy ? 'Finding the location… stand still' : 'Find the location') + '</button>' +
+      return '<div class="ans gps"><div class="stage" aria-hidden="true"><i></i><i></i>' + pin(78) + '</div><button type="button" class="btn" data-act="gps"' + (g && g.busy ? ' disabled' : '') + '>' + ic('pin') + (g && g.busy ? 'Finding the location… stand still' : 'Find the location') + '</button>' +
         (g && g.err ? '<p class="warn">' + esc(g.err) + '</p><button type="button" class="chip" data-act="nogps">Carry on without a location</button>' : '') + '</div>';
     }
     return '';
@@ -554,7 +644,11 @@
 
   function renderBar() {
     const inside = S.officer && !['menu', 'login', 'logout', 'boot'].includes(S.screen);
-    el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu">' + ic('home') + 'Menu</button>' : '<b>NIIS Field</b>';
+    el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu">' + ic('home') + 'Menu</button>' : BRAND;
+    el.app.dataset.sc = S.screen;
+    // the phone's status bar takes the colour of the top of the screen
+    const top = getComputedStyle(document.documentElement).getPropertyValue(['boot', 'login', 'saved'].includes(S.screen) ? '--dom' : '--surface').trim();
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta && top) meta.setAttribute('content', top);
     const on = canSend();
     el.net.classList.toggle('on', on);
     el.netT.textContent = S.syncing ? 'Sending…' : on ? 'Online' : navigator.onLine ? 'No server' : 'Offline';
@@ -567,11 +661,12 @@
 
   function renderScreen() {
     const sc = S.screen, view = el.screen;
+    el.app.dataset.sc = sc;
     if (sc !== 'q' && sc !== 'end' && sc !== 'saved') el.prog.style.width = '0';
-    if (sc === 'boot') { view.innerHTML = '<div class="signin"><p class="help">Opening the field app…</p></div>'; return; }
+    if (sc === 'boot') { view.innerHTML = SPLASH; return; }
     if (sc === 'login') {
       el.where.textContent = 'Sign in';
-      view.innerHTML = '<div class="signin"><img src="/field/icons/seal-256.png" alt="NIIP seal" width="104" height="104"><div class="qk">National ICT Intelligence Program</div><h1>Sign in to start work</h1>' +
+      view.innerHTML = '<div class="sealtop">' + badge('md') + '<p>National ICT Intelligence Program</p></div><div class="signin"><h1>Sign In to Start Work</h1>' +
         '<p class="help">Use the officer number and the four-digit PIN your supervisor gave you.</p>' +
         '<form class="lg" id="lg" autocomplete="off" novalidate>' + flashHtml() +
         '<label for="lg-id">Officer number<input id="lg-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Your number" value="' + esc(S.prefill) + '"></label>' +
@@ -584,31 +679,33 @@
     if (sc === 'menu') {
       const c = counts(), o = S.offRec || {};
       el.where.textContent = 'Menu';
+      const stat = (lab, v, cls) => '<div class="mst' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><b>' + v + '</b></div>';
       view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">' + esc(today()) + '</div><h1 class="q">' + esc(S.officer.name) + '</h1>' +
-        '<div class="stat"><span>Officer <b>' + esc(S.officer.id) + '</b></span>' + (S.officer.county ? '<span><b>' + esc(S.officer.county) + '</b></span>' : '') + '<span><b>' + c.d + '</b> ' + (c.d === 1 ? 'draft' : 'drafts') + '</span><span><b>' + c.w + '</b> waiting to send</span><span><b>' + c.s + '</b> sent</span></div>' +
+        '<div class="ids"><span>Officer <b>' + esc(S.officer.id) + '</b></span>' + (S.officer.county ? '<span><b>' + esc(S.officer.county) + '</b></span>' : '') + '</div>' +
+        '<div class="stats">' + stat(c.d === 1 ? 'Draft' : 'Drafts', c.d, 'a') + stat('Waiting to send', c.w) + stat('Sent', c.s, 'a') + '</div>' +
         (!tokenOk(o) ? '<div class="alertbox"><b>Your visits cannot be sent from this tablet yet.</b><span>Sign in again while the tablet has signal, so NIIS knows the tablet is still yours. You can keep interviewing in the meantime.</span><button type="button" class="btn alt" data-act="resign">Sign in again</button></div>' : '') +
         (c.r ? '<div class="alertbox"><b>' + plural(c.r, 'visit was', 'visits were') + ' sent back to you to correct.</b><span>Open Records, read the note, correct the visit and finish it again. It keeps its receipt.</span><button type="button" class="btn alt" data-act="records">Open Records</button></div>' : '') +
-        '<button type="button" class="go" data-act="interview"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>Interview</b><span class="w">Start a new visit and pick the place.</span></span></button>' +
+        '<button type="button" class="go" data-act="interview"><span class="tx"><b>Interview</b><span class="w">Start a new visit and pick the place.</span></span>' + tablet('smile', 92, 'wave', true) + '</button>' +
         '<div class="mtiles">' +
         '<button type="button" class="mtile" data-act="records"><span class="ico">' + ic('inbox') + '</span><span class="tx"><b>Records</b><span class="w">' + (c.d + c.w ? [c.d ? plural(c.d, 'draft', 'drafts') : '', c.w ? c.w + ' waiting to send' : ''].filter(Boolean).join(', ') : 'Your visits on this tablet') + '</span></span></button>' +
-        '<button type="button" class="mtile" data-act="settings"><span class="ico">' + ic('sliders') + '</span><span class="tx"><b>Settings</b><span class="w">Text size, screen and sending</span></span></button>' +
+        '<button type="button" class="mtile" data-act="settings"><span class="ico">' + ic('sliders') + '</span><span class="tx"><b>Settings</b><span class="w">' + (may() ? 'Theme, text size, screen and sending' : 'Theme, and what NIIS sets') + '</span></span></button></div>' +
         '<button type="button" class="mtile out" data-act="logout"><span class="ico">' + ic('logout') + '</span><span class="tx"><b>Log out</b><span class="w">End your turn on this tablet</span></span></button>' +
-        '</div></div>';
+        '</div>';
       return;
     }
     if (sc === 'records') {
       const R = recs().slice().sort((a, b) => String(b.doneAt || b.started).localeCompare(String(a.doneAt || a.started)));
       const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready'), sent = R.filter((r) => r.status === 'sent');
-      const grp = (t, list, row, none) => '<div class="rgrp"><h3>' + t + ' <span>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + none + '</p>') + '</div>';
+      const grp = (t, list, row, none, m) => '<div class="rgrp"><h3>' + t + ' <span' + (list.length && t === 'Drafts' ? ' class="on"' : '') + '>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + (m || '') + '<span>' + none + '</span></p>') + '</div>';
       const errOf = (r) => (r.err === 'signin' ? 'Sign in again with signal to send it.' : r.err ? r.err : '');
       el.where.textContent = 'Records';
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">On this tablet</div><h1 class="q">Records</h1><p class="help">Every visit you start stays here until it is sent. You see only your own.</p>' +
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">On This Tablet</div><h1 class="q">Records</h1><p class="help">Every visit you start stays here until it is sent. You see only your own.</p>' +
         grp('Drafts', drafts, (r) => r.returned
           ? '<div class="rec"><span class="ico">' + ic('rotate') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent back ' + dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span><span class="err">' + esc(r.returned.note ? 'Note: ' + r.returned.note : 'Check the answers with your supervisor.') + '</span></span><span class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Correct it</button></span></div>'
           : '<div class="rec"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Started ' + dayHm(r.started) + (r.total ? ' · ' + r.done + ' of ' + r.total + ' questions answered' : '') + '</span></span><span class="acts"><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button></span></div>',
           'No drafts. A visit you leave before the end waits here.') +
-        grp('Waiting to send', wait, (r) => '<div class="rec ready"><span class="ico">' + ic(S.syncing ? 'cloudup' : 'calendar') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Finished ' + dayHm(r.doneAt) + (r.refused ? ' · they did not agree' : ' · feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>' + (errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '') + '</span><span class="st">' + (S.syncing ? 'Sending…' : canSend() ? 'Ready' : 'Waiting') + '</span></div>',
-          'Nothing waiting. A finished visit waits here until the tablet has signal.') +
+        grp('Waiting to Send', wait, (r) => '<div class="rec ready"><span class="ico">' + ic(S.syncing ? 'cloudup' : 'calendar') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Finished ' + dayHm(r.doneAt) + (r.refused ? ' · they did not agree' : ' · feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>' + (errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '') + '</span><span class="st">' + (S.syncing ? 'Sending…' : canSend() ? 'Ready' : 'Waiting') + '</span></div>',
+          'Nothing waiting. A finished visit waits here until the tablet has signal.', cloud('sleep', 58)) +
         grp('Sent', sent, (r) => '<div class="rec sent"><span class="ico">' + ic('check') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent ' + dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span></span></div>',
           'Nothing sent yet.') + '</div>' +
         '<div class="foot"><span class="note l">' + (canSend() ? 'The tablet can reach NIIS.' : navigator.onLine ? 'The NIIS server cannot be reached right now. Visits wait here and go by themselves later.' : 'No signal. Visits wait here and go by themselves later.') + '</span><button type="button" class="btn" data-act="sendnow"' + (navigator.onLine && wait.length && !S.syncing ? '' : ' disabled') + '>' + ic('cloudup') + 'Send now</button></div>';
@@ -618,46 +715,57 @@
       const r = recs().find((x) => x.cid === S.discard);
       if (!r) { S.screen = 'records'; renderScreen(); return; }
       el.where.textContent = 'Records';
-      view.innerHTML = '<div class="qa"><div class="qk">Draft</div><h1 class="q">Delete this draft?</h1><p class="help">' + labelOf(r) + ', started ' + dayHm(r.started) + '. Its answers and photos leave this tablet and cannot be brought back. Delete only a visit started by mistake.</p></div>' +
+      view.innerHTML = '<div class="qa"><div class="qk">Draft</div><h1 class="q">Delete This Draft?</h1><p class="help">' + labelOf(r) + ', started ' + dayHm(r.started) + '. Its answers and photos leave this tablet and cannot be brought back. Delete only a visit started by mistake.</p></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="records">Keep it</button><button type="button" class="btn danger" data-act="discard">Delete the draft</button></div>';
       return;
     }
     if (sc === 'settings') {
-      const seg = (k, opts, lab) => '<div class="seg sm" role="group" aria-label="' + lab + '">' + opts.map(([v, t]) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(S.set[k]) === v) + '">' + t + '</button>').join('') + '</div>';
+      const seg = (k, opts, lab) => '<div class="seg sm" role="group" aria-label="' + lab + '">' + opts.map(([v, t]) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(S.set[k]) === v) + '">' + (k === 'color' ? '<i class="sw sw-' + v + '"></i>' : '') + t + '</button>').join('') + '</div>';
       const row = (b, s, ctl) => '<div class="srow"><span class="tx"><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + ctl + '</div>';
       const locked = (b, s) => row(b, s, '<span class="lockd">' + ic('shield') + 'Supervisor</span>');
+      const shut = (b, s, v) => row(b, s, '<span class="lockd">' + ic('lock') + v + '</span>');
+      const box = (h, rows) => '<div class="sgrp"><h3>' + h + '</h3><div class="sbox">' + rows + '</div></div>';
+      const SIZE = { m: 'Normal', l: 'Large', xl: 'Larger' }, SCREEN = { light: 'Light', dark: 'Dark', auto: 'Same as tablet' };
       el.where.textContent = 'Settings';
-      view.innerHTML = '<div class="qa"><div class="qk">This tablet</div><h1 class="q">Settings</h1>' +
-        '<div class="sgrp"><h3>You can change</h3>' +
-        row('Text size', 'For the questions and answers.', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
-        row('Screen', 'Light is easier to read in the sun.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
-        row('Send finished visits by themselves', 'As soon as the tablet has signal.', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')) +
-        row('Language', 'Translations can be added to the form later.', '<span class="val">English</span>') + '</div>' +
-        '<div class="sgrp"><h3>Set by NIIS</h3>' +
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">This Tablet</div><h1 class="q">Settings</h1>' +
+        box('You Can Change', row('Theme', 'The colour of the app. Navy unless you pick another.', seg('color', [['navy', 'Navy'], ['blue', 'Royal Blue'], ['red', 'Red']], 'Theme'))) +
+        (may()
+          ? box('Opened for You by NIIS',
+            row('Text size', 'For the questions and answers.', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
+            row('Screen', 'Light is easier to read in the sun.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
+            row('Send finished visits by themselves', 'As soon as the tablet has signal.', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')))
+          : box('Locked by NIIS',
+            shut('Text size', 'For the questions and answers.', SIZE[LOCKED.size]) +
+            shut('Screen', 'Light is easier to read in the sun.', SCREEN[LOCKED.theme]) +
+            shut('Send finished visits by themselves', 'As soon as the tablet has signal.', LOCKED.autosend ? 'On' : 'Off') +
+            '<p class="snote">An administrator can open these for you in the NIIS console.</p>')) +
+        box('Set by NIIS', row('Language', 'Translations can be added to the form later.', '<span class="val">English</span>') +
         row('Server', 'Where finished visits go.', '<span class="val">' + esc(location.host) + '</span>') +
         row('Form version', 'A new version arrives by itself the next time the app opens with signal.', '<span class="val">' + esc(FORM_VERSION) + '</span>') +
         locked('Change a visit after finishing it', 'Off. If something needs fixing, the supervisor sorts it out with you.') +
         locked('Remove visits once sent', 'On. Answers and photos leave the tablet once NIIS has them; Records keeps the receipt.') +
         locked('Encryption', 'On. Your visits, photos and name are encrypted on this tablet; your PIN opens them.') +
         locked('Lock when left alone', 'After ten minutes without use. Your work is saved; type your PIN to carry on.') +
-        row('Privacy policy', 'What the app keeps, where, and why.', '<a class="val" href="/field/privacy.html" target="_blank" rel="noopener">Read it</a>') + '</div></div>';
+        row('Privacy policy', 'What the app keeps, where, and why.', '<a class="val" href="/field/privacy.html" target="_blank" rel="noopener">Read it</a>')) + '</div>';
       return;
     }
     if (sc === 'logout') {
       const c = counts(), kept = [c.d === 1 ? '1 draft' : c.d ? c.d + ' drafts' : '', c.w === 1 ? '1 visit waiting to send' : c.w ? c.w + ' visits waiting to send' : ''].filter(Boolean).join(' and ');
-      el.where.textContent = 'Log out';
-      view.innerHTML = '<div class="qa"><div class="qk">Officer ' + esc(S.officer.id) + '</div><h1 class="q">Log out of the field app?</h1><p class="help">' +
+      el.where.textContent = 'Log Out';
+      view.innerHTML = '<div class="qa"><div class="qk">Officer ' + esc(S.officer.id) + '</div><h1 class="q">Log Out of NIIS?</h1><p class="help">' +
         (kept ? 'Your ' + kept + (c.d + c.w === 1 ? ' stays' : ' stay') + ' on this tablet.' + (c.w ? ' Visits waiting to send still go when there is signal.' : '') : 'You have nothing waiting on this tablet.') +
         ' The next person to sign in sees only their own visits.</p></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Stay signed in</button><button type="button" class="btn danger" data-act="signout">' + ic('logout') + 'Log out</button></div>';
       return;
     }
     if (sc === 'start') {
-      el.where.textContent = 'New visit';
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">New visit</div><h1 class="q">Where are you today?</h1><p class="help">Pick the place on your assignment sheet. The form then asks only the questions for that place.</p><div class="tiles">' +
+      el.where.textContent = 'New Visit';
+      const PI = { home: ['house', 'b-blue'], school: ['school', 'b-navy'], health: ['health', 'b-red'], business: ['biz', 'b-navy'], prices: ['shop', 'b-sky'] };
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">New Visit</div><h1 class="q">Where Are You Today?</h1><p class="help">Pick the place on your assignment sheet. The form then asks only the questions for that place.</p><div class="tiles">' +
         FORM.visits.map((v) => {
           const nq = QS.filter((q) => q.v === v.id && !q.loop).length, np = QS.filter((q) => q.v === v.id && q.loop).length;
-          return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="w">' + esc(v.note) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong>questions</span><span><strong>' + feedsOf(v.id).size + '</strong>indicators</span></span></button>';
+          const pi = PI[v.id] || ['doc', 'b-navy'];
+          return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><span class="bub ' + pi[1] + '">' + ic(pi[0]) + '</span><span class="tx"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="w2">' + esc(v.note) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong> questions</span><span><strong>' + feedsOf(v.id).size + '</strong> indicators</span></span></span><span class="chev">' + ic('chev') + '</span></button>';
         }).join('') +
         '</div><p class="sub">Every visit starts with where you are and their agreement, then a three-question signal check.</p></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><span class="note">Pick a place to begin</span></div>';
@@ -666,13 +774,13 @@
     if (sc === 'end') {
       el.where.textContent = VIS[S.visit].name; el.prog.style.width = '100%';
       if (refused()) {
-        view.innerHTML = '<div class="qa"><div class="qk">Their agreement</div><h1 class="q">They did not agree</h1><p class="help">Thank them and end the visit. It is still saved and sent, so NIIS counts the refusal and the response rate stays right.</p></div>' +
+        view.innerHTML = '<div class="qa"><div class="qk">Their agreement</div><h1 class="q">They Did Not Agree</h1><p class="help">Thank them and end the visit. It is still saved and sent, so NIIS counts the refusal and the response rate stays right.</p></div>' +
           '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">End the visit</button></div>';
         return;
       }
       const fed = fedOf(), n = seq().length, d = dupOf(S.rec);
       const dup = d ? '<p class="caution" role="status">You already have a ' + esc(VIS[S.visit].name.toLowerCase()) + ' visit for ' + esc(d.label) + ' in ' + esc(eaText(S.ans.ea)) + ' on this tablet (' + (d.status === 'sent' ? 'sent ' + dayHm(d.sentAt) : d.status === 'ready' ? 'waiting to send' : 'a draft') + '). Make sure this is a different one before you finish.</p>' : '';
-      view.innerHTML = '<div class="qa"><div class="qk">End of the questions</div><h1 class="q">Finish this visit?</h1><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and can no longer be changed.</p>' + dup +
+      view.innerHTML = '<div class="qa"><div class="qk">End of the Questions</div><h1 class="q">Finish This Visit?</h1><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and can no longer be changed.</p>' + dup +
         '<p class="sub"><b style="color:var(--ink)">These answers feed ' + plural(fed.size, 'indicator', 'indicators') + '.</b> You never had to choose one.</p><div class="fed">' + [...fed].map((c) => '<span>' + esc(IND[c] || c) + '</span>').join('') + '</div></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">' + ic('check') + 'Finish visit</button></div>';
       return;
@@ -680,9 +788,10 @@
     if (sc === 'saved') {
       const r = S.rec;
       el.where.textContent = VIS[r.visit].name; el.prog.style.width = '100%';
-      view.innerHTML = '<div class="qa"><div class="qk">Visit finished</div><h1 class="q">' + (r.status === 'sent' ? 'Sent to NIIS' : 'Saved on this tablet') + '</h1><p class="help">' +
+      view.innerHTML = '<div class="qa"><div class="party">' + confetti() + tablet('happy', 128, 'up', true) + '</div><h1 class="q">' + (r.status === 'sent' ? 'Sent to NIIS' : 'Saved on This Tablet') + '</h1><p class="help">' +
         (r.status === 'sent' ? 'NIIS has it. ' : S.syncing ? 'It is sending now. ' : 'It goes to NIIS by itself as soon as the tablet has signal. ') +
         'A supervisor then accepts it, or flags a problem to sort out with you.</p>' +
+        (r.refused ? '' : '<div class="boxes"><div class="box"><span>Questions</span><div>' + ic('list') + (r.total || 0) + '</div></div><div class="box"><span>Indicators fed</span><div>' + ic('chart') + (r.fed || 0) + '</div></div></div>') +
         (r.receipt ? '<div class="receipt"><span>Receipt</span><b>' + esc(r.receipt) + '</b></div>' : '') +
         '<p class="sub">You can follow it under Records.</p></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><button type="button" class="btn" data-act="restart">Start another visit</button></div>';
@@ -692,13 +801,13 @@
     const list = seq(); if (S.pos >= list.length) S.pos = list.length - 1; if (S.pos < 0) S.pos = 0;
     const it = list[S.pos], q = it.q, n = Math.min(S.ans.H2 || 0, 15);
     el.where.textContent = VIS[S.visit].name; el.prog.style.width = Math.round(S.pos / list.length * 100) + '%';
-    const part = q.part && !q.v ? q.part : q.v === 'sig' ? 'Signal check' : q.loop ? 'Each person' : q.part;
+    const part = q.part && !q.v ? q.part : q.v === 'sig' ? 'Signal Check' : q.loop ? 'Each Person' : q.part;
     const right = q.loop ? 'Person ' + (it.p + 1) + ' of ' + n + (String(S.ans['P1#' + it.p] || '').trim() && q.id !== 'P1' ? ' · ' + esc(nameOf(it.p)) : '') : '';
     const pb = problem(it), ok = answered(it) && !pb, cw = ok ? caution(it) : '';
-    view.innerHTML = '<div class="meta"><span>Question ' + (S.pos + 1) + ' of ' + list.length + (agreed() ? '' : '+') + '</span><span>' + right + '</span></div>' +
+    view.innerHTML = '<div class="meta"><span>Question ' + (S.pos + 1) + ' of ' + list.length + (agreed() ? '' : '+') + '</span><span class="mr">' + (right ? '<span>' + right + '</span>' : '') + '<span class="type">' + esc(TYPE[q.type]) + '</span></span></div>' +
       '<div class="qa">' + flashHtml() + '<div class="qk">' + esc(VIS[S.visit].name) + (part ? ' · ' + esc(part) : '') + '</div><h1 class="q" id="qtext">' + esc(fill(q.q, it)) + '</h1>' + (q.read ? '<p class="read">' + esc(q.read) + '</p>' : '') + (q.help ? '<p class="help">' + esc(fill(q.help, it)) + '</p>' : '') +
       answerUI(it) + '<p class="warn" id="warn" role="alert"' + (pb ? '' : ' hidden') + '>' + esc(pb) + '</p><p class="caution" id="caution" role="status"' + (cw ? '' : ' hidden') + '>' + esc(cw) + '</p></div>' +
-      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><span class="note">' + esc(TYPE[q.type]) + '</span><button type="button" class="btn" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>' + (cw ? 'Checked, next' : 'Next') + '</button></div>';
+      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn' + (cw ? ' chk' : '') + '" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>' + (cw ? 'Checked, next' : 'Next') + '</button></div>';
   }
 
   let lastScreen = '';
@@ -727,7 +836,7 @@
     const w = document.getElementById('warn'), c = document.getElementById('caution'), n = document.getElementById('next');
     if (w) { w.textContent = pb; w.hidden = !pb; }
     if (c) { c.textContent = cw; c.hidden = !cw; }
-    if (n) { n.disabled = !ok; n.textContent = cw ? 'Checked, next' : 'Next'; }
+    if (n) { n.disabled = !ok; n.textContent = cw ? 'Checked, next' : 'Next'; n.classList.toggle('chk', !!cw); }
   }
 
   // ---------------------------------------------------------------- events
@@ -743,7 +852,7 @@
     if (act === 'askdiscard') { S.discard = b.dataset.id; S.screen = 'discard'; rerender(); return; }
     if (act === 'discard') { discard(S.discard).then(() => { S.discard = null; S.screen = 'records'; rerender(); }); return; }
     if (act === 'sendnow') { sync(true); return; }
-    if (act === 'set') { const k = b.dataset.k; S.set[k] = k === 'autosend' ? b.dataset.v === 'true' : b.dataset.v; applySet(); rerender(); if (k === 'autosend') sync(false); return; }
+    if (act === 'set') { const k = b.dataset.k; if (k !== 'color' && !may()) return; S.set[k] = k === 'autosend' ? b.dataset.v === 'true' : b.dataset.v; applySet(); rerender(); if (k === 'autosend') sync(false); return; }
     if (act === 'visit') { openNew(b.dataset.v); rerender(); return; }
     if (act === 'finish') { finish(); return; }
     if (act === 'restart') { leave('start'); rerender(); return; }

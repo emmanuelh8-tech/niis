@@ -5,7 +5,7 @@
 //   GET  /field/api/me        Bearer token              ->  { officer }          (is this tablet still allowed to send?)
 //   POST /field/api/photo     ?cid=<visit>&key=<question>, a JPEG body  ->  { sha256, bytes }
 //   POST /field/api/visits    one finished visit as JSON ->  { receipt, received_at, duplicate, resent }
-//   GET  /field/api/returned  Bearer token              ->  { visits }  the officer's visits sent back to correct
+//   GET  /field/api/returned  Bearer token              ->  { officer, visits }  the officer's visits sent back to correct
 //   POST /field/api/signout   Bearer token              ->  the token stops working
 //
 // A token is 32 random bytes the tablet keeps; the server stores only its SHA-256. It can send visits and
@@ -95,8 +95,12 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
     if (tablet && S.keysReady) recovery = (await S.recoveryFor(id, tablet)) || crypto.randomBytes(32).toString('base64url');
     await S.addDevice({ token_hash: sha256(token), officer_id: id, label: clip(b.device, 80), expires_at: expires, ...(S.keysReady ? { tablet_id: tablet, recovery } : {}) });
     tries.delete(ip);
-    return out(res, 200, { token, expires, officer: { id: o.id, name: o.name, county: o.county }, ...(recovery ? { recovery } : {}) });
+    return out(res, 200, { token, expires, officer: card(S, o), ...(recovery ? { recovery } : {}) });
   }
+
+  // what the tablet learns about its officer; settings: may they change the app's settings beyond the theme
+  // (an administrator opens them in the console; docs/sql/field-settings.sql)
+  const card = (S, o) => ({ id: o.id, name: o.name, county: o.county, settings: !!(S.settingsReady && o.can_settings) });
 
   async function who(S, req) {
     const m = /^Bearer ([A-Za-z0-9_-]{20,80})$/.exec(req.headers.authorization || '');
@@ -109,7 +113,7 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
     const o = await S.getOfficer(d.officer_id);
     if (!o || o.status !== 'active') return null;
     if (!d.last_seen || Date.now() - new Date(d.last_seen) > 10 * 60e3) S.touchDevice(h).catch(() => {});
-    const w = { hash: h, officer: { id: o.id, name: o.name, county: o.county }, until: Date.now() + 60e3 };
+    const w = { hash: h, officer: card(S, o), until: Date.now() + 60e3 };
     seen.set(h, w);
     return w;
   }
@@ -208,7 +212,7 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
       if (route === 'visits' && req.method === 'POST') return await visit(S, w, req, res), true;
       if (route === 'returned' && req.method === 'GET') {
         const rows = S.reviewReady ? await S.returnedFor(w.officer.id) : [];
-        return out(res, 200, { visits: rows.map((v) => ({ client_id: v.client_id, receipt: v.receipt, visit: v.visit, version: v.version || 1,
+        return out(res, 200, { officer: w.officer, visits: rows.map((v) => ({ client_id: v.client_id, receipt: v.receipt, visit: v.visit, version: v.version || 1,
           form_version: v.form_version, started_at: v.started_at, answers: v.answers || {}, photos: v.photos || [],
           note: v.admin_note || v.review_note || '', returned_at: v.admin_at })) }), true;
       }

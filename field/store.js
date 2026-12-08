@@ -4,7 +4,8 @@
 //   supabase  the tables and the private bucket from docs/sql/field-app.sql, and the county supervisors and
 //             review columns from docs/sql/field-review.sql (each run once; until the second has run the review
 //             pages say so and the rest works as before), and the tablets' recovery keys from
-//             docs/sql/field-encryption.sql (until it has run, tablets get no recovery key)
+//             docs/sql/field-encryption.sql (until it has run, tablets get no recovery key), and which officers
+//             may change the app's settings from docs/sql/field-settings.sql (until it has run, nobody may)
 //   local     JSON files and photos under data/field/ on a development computer (data/ is gitignored),
 //             so the app can be tested before the SQL has run. Nothing in it leaves the computer.
 // The store is chosen once per process: Supabase when its tables answer, else local on a development
@@ -21,7 +22,8 @@ const missingTable = (e) => e && (e.status === 404 || /PGRST205|does not exist|s
 
 // reviewReady: docs/sql/field-review.sql has run (supervisors, the review statuses, version and history)
 // keysReady: docs/sql/field-encryption.sql has run (a recovery key per officer and tablet)
-function supabaseStore(sdb, reviewReady, keysReady) {
+// settingsReady: docs/sql/field-settings.sql has run (an administrator can open the app's settings for an officer)
+function supabaseStore(sdb, reviewReady, keysReady, settingsReady) {
   const enc = sdb.enc;
   const one = async (q) => (await sdb.sel(q))[0] || null;
   const where = (w = {}) => [
@@ -33,6 +35,7 @@ function supabaseStore(sdb, reviewReady, keysReady) {
     mode: 'supabase',
     reviewReady,
     keysReady,
+    settingsReady,
     getOfficer: (id) => one(`field_officers?select=*&id=eq.${enc(id)}`),
     listOfficers: () => sdb.sel('field_officers?select=*&order=id'),
     addOfficer: (o) => sdb.ins('field_officers', [o]),
@@ -90,6 +93,7 @@ function localStore(root) {
     mode: 'local',
     reviewReady: true,
     keysReady: true,
+    settingsReady: true,
     async getOfficer(id) { return T.officers.find((o) => o.id === id) || null; },
     async listOfficers() { return T.officers.slice().sort((a, b) => a.id.localeCompare(b.id)); },
     async addOfficer(o) {
@@ -137,17 +141,20 @@ module.exports = function createStore({ sdb, root }) {
   const reviewProbe = probe('field_supervisors?select=county&limit=1');
   // has docs/sql/field-encryption.sql run? Until it has, tablets get no recovery key and the rest works as before
   const keysProbe = probe('field_devices?select=recovery&limit=1');
+  // has docs/sql/field-settings.sql run? Until it has, every officer's settings stay locked
+  const settingsProbe = probe('field_officers?select=can_settings&limit=1');
+  const sb = async () => supabaseStore(sdb, await reviewProbe(), await keysProbe(), await settingsProbe());
   async function choose() {
     const force = process.env.NIIS_FIELD_STORE;
     if (force === 'local') return localStore(root);
-    if (force === 'supabase') return supabaseStore(sdb, await reviewProbe(), await keysProbe());
+    if (force === 'supabase') return sb();
     // RLS keeps the public key out of the field tables, so without the secret key the server cannot use them
     if (sdb.keyKind === 'publishable') {
       if (sdb.remoteFiles) return { mode: 'missing', why: 'key' };
       console.log('[field] no SUPABASE_SECRET_KEY here: the field app uses the test store in data/field/');
       return localStore(root);
     }
-    try { await sdb.sel('field_officers?select=id&limit=1'); return supabaseStore(sdb, await reviewProbe(), await keysProbe()); } catch (e) {
+    try { await sdb.sel('field_officers?select=id&limit=1'); return await sb(); } catch (e) {
       if (!missingTable(e)) throw e; // the database is unreachable: try again on the next request
       if (sdb.remoteFiles) return { mode: 'missing' };
       console.log('[field] docs/sql/field-app.sql has not run yet: the field app uses the test store in data/field/');

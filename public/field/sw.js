@@ -2,17 +2,17 @@
 // Built by fieldform/app/build.js from fieldform/app/sw.src.js; do not edit by hand.
 // A new build has a new BUILD stamp, so the browser installs it and drops the old copy.
 'use strict';
-const BUILD = '63d2ab7a338e';
+const BUILD = '74f766b0365d';
 const SHELL = 'niis-field-' + BUILD;
 const FONTS = 'niis-field-fonts';
 const PRECACHE = ["/field/index.html","/field/privacy.html","/field/app.css","/field/app.js","/field/form.js","/field/geo.js","/field/manifest.webmanifest","/field/fonts/Figtree-Regular.ttf","/field/fonts/Figtree-SemiBold.ttf","/field/fonts/Figtree-Bold.ttf","/field/icons/seal-256.png","/field/icons/icon-192.png","/field/icons/icon-512.png","/field/icons/maskable-512.png"];
-const FONT_CSS = "https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800&display=swap";
+const FONT_CSS = "https://fonts.googleapis.com/css2?family=Figtree:wght@800;900&display=swap";
 
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(SHELL);
     await c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })));
-    // the display face comes from Google Fonts: keep a copy for days without signal (best effort)
+    // the heaviest Figtree weights come from Google Fonts: keep a copy for days without signal (best effort)
     try {
       const f = await caches.open(FONTS);
       if (!(await f.match(FONT_CSS))) {

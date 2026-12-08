@@ -16,7 +16,7 @@ const { FORM, COUNTIES, formVersion } = require('../../field/meta');
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'public', 'field');
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Big+Shoulders:wght@700;800&display=swap';
+const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@800;900&display=swap'; // must match the link in public/field/index.html
 const ICONS_USED = ['home', 'logout', 'sliders', 'doc', 'inbox', 'cloudup', 'check', 'pin', 'camera', 'rotate', 'shield', 'calendar'];
 
 (async () => {

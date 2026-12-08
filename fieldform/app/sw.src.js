@@ -12,7 +12,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const c = await caches.open(SHELL);
     await c.addAll(PRECACHE.map((u) => new Request(u, { cache: 'reload' })));
-    // the display face comes from Google Fonts: keep a copy for days without signal (best effort)
+    // the heaviest Figtree weights come from Google Fonts: keep a copy for days without signal (best effort)
     try {
       const f = await caches.open(FONTS);
       if (!(await f.match(FONT_CSS))) {

@@ -32,6 +32,8 @@
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2H4.4z"/><path d="M9.8 21a2.4 2.4 0 0 0 4.4 0"/>',
+    gear: '<path d="M10.4 4.9L10.6 2.2L13.4 2.2L13.6 4.9A7.3 7.3 0 0 1 15.9 5.8L18.0 4.1L19.9 6.0L18.2 8.1A7.3 7.3 0 0 1 19.1 10.4L21.8 10.6L21.8 13.4L19.1 13.6A7.3 7.3 0 0 1 18.2 15.9L19.9 18.0L18.0 19.9L15.9 18.2A7.3 7.3 0 0 1 13.6 19.1L13.4 21.8L10.6 21.8L10.4 19.1A7.3 7.3 0 0 1 8.1 18.2L6.0 19.9L4.1 18.0L5.8 15.9A7.3 7.3 0 0 1 4.9 13.6L2.2 13.4L2.2 10.6L4.9 10.4A7.3 7.3 0 0 1 5.8 8.1L4.1 6.0L6.0 4.1L8.1 5.8A7.3 7.3 0 0 1 10.4 4.9Z"/><circle cx="12" cy="12" r="2.9"/>',
   });
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
   const hm = (s) => (s ? new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -58,7 +60,9 @@
 
   // ---------------------------------------------------------------- the look: the NIIP seal and three characters
   // Three colour themes, each led by one NIIP colour (app.css, data-color); navy is the default. The characters
-  // (a tablet, a cloud and a map pin) are original drawings in NIIP colours only.
+  // (a tablet, a cloud and a map pin) are original drawings in NIIP colours only; the fourth, the robot turaco,
+  // is the bird from the website (public/robo-turaco.js) drawn flat, in its own colours. Each moving part is its
+  // own group with its joint in app.css, so the motion section below can move it like an animator would.
   const COLORS = { navy: '#0B2C63', blue: '#2456D8', red: '#C81E2A' };
   const CC = { navy: '#0B2C63', navyLip: '#061D45', screen: '#DCE7FF', blue: '#2456D8', blueLip: '#163C9C', red: '#C81E2A', redLip: '#8F1520', sky: '#8FB0FF', dark: '#0A1F4D' };
   // on a screen of the theme's colour, the tablet takes the other blue and the confetti a mix that shows on it
@@ -80,43 +84,101 @@
     const h = Math.round(w * 150 / 120), B = dom ? onDom().body : CC.navy, BL = dom ? onDom().lip : CC.navyLip;
     const mouth = mood === 'happy' ? '<path d="M47 71h26q0 15-13 15t-13-15z" fill="' + CC.navy + '"/><ellipse cx="60" cy="81.5" rx="6" ry="3.2" fill="' + CC.red + '"/>'
       : '<path d="M51 74q9 9 18 0" fill="none" stroke="' + CC.navy + '" stroke-width="4.5" stroke-linecap="round"/>';
-    return '<svg class="m" width="' + w + '" height="' + h + '" viewBox="0 0 120 150" aria-hidden="true">' +
+    return '<svg class="m tab" width="' + w + '" height="' + h + '" viewBox="0 0 120 150" aria-hidden="true">' +
       '<ellipse cx="60" cy="145" rx="42" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
-      ARMS[arms || 'rest'].map((d) => '<path d="' + d + '" fill="none" stroke="' + B + '" stroke-width="11" stroke-linecap="round"/>').join('') +
+      ARMS[arms || 'rest'].map((d, i) => '<g class="' + (i ? 't-ar' : 't-al') + '"><path d="' + d + '" fill="none" stroke="' + B + '" stroke-width="11" stroke-linecap="round"/></g>').join('') +
       '<ellipse cx="45" cy="139" rx="10" ry="6" fill="' + BL + '"/><ellipse cx="75" cy="139" rx="10" ry="6" fill="' + BL + '"/>' +
       '<rect x="18" y="14" width="84" height="122" rx="24" fill="' + BL + '"/><rect x="18" y="8" width="84" height="122" rx="24" fill="' + B + '"/>' +
       '<rect x="27" y="19" width="66" height="88" rx="14" fill="' + CC.screen + '"/>' +
       '<path d="M33 30q6-6 16-6" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".8"/><circle cx="60" cy="119" r="4" fill="#3A5C9E"/>' +
-      eyes([47, 73], 56, mood) + '<ellipse cx="37" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/><ellipse cx="83" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/>' + mouth + '</svg>';
+      '<g class="t-eyes">' + eyes([47, 73], 56, mood) + '</g><ellipse cx="37" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/><ellipse cx="83" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/>' + mouth + '</svg>';
   }
   // the cloud: visits waiting to be sent
   function cloud(mood, w) {
     const h = Math.round(w * 124 / 160);
     const shape = (f) => '<g fill="' + f + '"><circle cx="50" cy="64" r="30"/><circle cx="82" cy="46" r="34"/><circle cx="114" cy="64" r="28"/><rect x="24" y="62" width="116" height="40" rx="20"/></g>';
     const mouth = mood === 'sleep' ? '<ellipse cx="83" cy="86" rx="4" ry="3" fill="' + CC.dark + '"/>' : '<path d="M76 84q7 6 14 0" fill="none" stroke="' + CC.dark + '" stroke-width="4" stroke-linecap="round"/>';
-    return '<svg class="m" width="' + w + '" height="' + h + '" viewBox="0 0 160 124" aria-hidden="true"><ellipse cx="82" cy="117" rx="54" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
+    return '<svg class="m cloud" width="' + w + '" height="' + h + '" viewBox="0 0 160 124" aria-hidden="true"><ellipse cx="82" cy="117" rx="54" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
       '<g transform="translate(0 6)">' + shape(CC.blueLip) + '</g>' + shape(CC.blue) + '<ellipse cx="62" cy="38" rx="13" ry="6" transform="rotate(-24 62 38)" fill="#FFFFFF" opacity=".2"/>' +
       wEyes([70, 96], 64, mood, CC.dark) + mouth + '</svg>';
   }
   // the map pin: the location question
   function pin(w) {
     const h = Math.round(w * 144 / 110), P = 'M55 130C42 113 15 88 15 55A40 40 0 0 1 95 55C95 88 68 113 55 130Z';
-    return '<svg class="m" width="' + w + '" height="' + h + '" viewBox="0 0 110 144" aria-hidden="true"><ellipse cx="55" cy="139" rx="26" ry="5" fill="' + CC.navy + '" opacity=".14"/>' +
+    return '<svg class="m pin" width="' + w + '" height="' + h + '" viewBox="0 0 110 144" aria-hidden="true"><ellipse cx="55" cy="139" rx="26" ry="5" fill="' + CC.navy + '" opacity=".14"/>' +
       '<path d="' + P + '" transform="translate(0 5)" fill="' + CC.redLip + '"/><path d="' + P + '" fill="' + CC.red + '"/>' +
       '<ellipse cx="35" cy="32" rx="7" ry="12" transform="rotate(32 35 32)" fill="#FFFFFF" opacity=".22"/>' + wEyes([42, 68], 52, '', '#4A0A12') +
       '<path d="M48 72q7 7 14 0" fill="none" stroke="#4A0A12" stroke-width="4" stroke-linecap="round"/></svg>';
   }
+  // the padlock: signing in. It looks about while it checks the PIN, and smiles when it opens.
+  function padlock(w) {
+    const h = Math.round(w * 140 / 120), D = '#4A0A12';
+    return '<svg class="m lock" width="' + w + '" height="' + h + '" viewBox="0 0 120 140" aria-hidden="true">' +
+      '<g class="l-sh"><path d="M37 64V42a23 23 0 0 1 46 0v22" fill="none" stroke="#7F90B8" stroke-width="13" stroke-linecap="round"/>' +
+      '<path d="M43 40a17 17 0 0 1 12-14" fill="none" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" opacity=".6"/></g>' +
+      '<g class="l-body"><rect x="16" y="62" width="88" height="70" rx="22" fill="' + CC.redLip + '"/><rect x="16" y="56" width="88" height="70" rx="22" fill="' + CC.red + '"/>' +
+      '<ellipse cx="31" cy="69" rx="8" ry="4.5" transform="rotate(-24 31 69)" fill="#FFFFFF" opacity=".25"/>' +
+      '<g class="l-eyes"><g class="l-blink">' + wEyes([45, 75], 84, '', D) + '</g></g>' +
+      '<g class="l-joy">' + [45, 75].map((x) => '<path d="M' + (x - 8) + ' 88q8 -11 16 0" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>').join('') + '</g>' +
+      '<circle cx="60" cy="106" r="6" fill="' + D + '"/><path d="M57 107h6l2 11h-10z" fill="' + D + '"/></g></svg>';
+  }
+  // the robot turaco, the bird from the website: a Great Blue Turaco rebuilt as a small robot (steel legs, a
+  // steel neck ring, a rivet at the wing). Faces right; perch() puts it in a spot where it can be tapped.
+  const TU = { body: '#3B79BE', lip: '#2C5E9E', wing: '#2F64A6', wingLip: '#24508A', head: '#5E86C2', crest: '#11162E', crest2: '#1A2246', crestHi: '#2B3566',
+    tail: '#3568A8', band: '#161C42', breast: '#B9B654', breastHi: '#CFCB6A', thigh: '#5A2318', leg: '#A9B2C0', foot: '#3E4560', beak: '#F5C928', beakLo: '#D9A916',
+    tip: '#E64A35', steel: '#A9B2C0', steelHi: '#C9D0DA', joint: '#2A2F3B' };
+  let birdN = 0;
+  function turaco(w, left) {
+    const n = ++birdN, h = Math.round(w * 132 / 112);
+    const plates = [-72, -54, -36, -18, 0, 18, 36, 54, 72].map((a, i) => {
+      const r = a * Math.PI / 180, x = (70 + 10.5 * Math.sin(r)).toFixed(1), y = (33 - 10.5 * Math.cos(r)).toFixed(1);
+      return '<ellipse cx="' + x + '" cy="' + y + '" rx="5.4" ry="11.5" transform="rotate(' + a + ' ' + x + ' ' + y + ')" fill="' + (i % 2 ? TU.crest : TU.crest2) + '"/>';
+    }).join('');
+    const body = '<ellipse cx="56" cy="84" rx="24" ry="23" transform="rotate(-18 56 84)"';
+    return '<svg class="m bird' + (left ? ' flip' : '') + '" width="' + w + '" height="' + h + '" viewBox="0 0 112 132" aria-hidden="true"><defs><clipPath id="tu' + n + '">' + body + '/></clipPath></defs>' +
+      '<ellipse class="b-shadow" cx="52" cy="125" rx="25" ry="3.6" fill="' + CC.navy + '" opacity=".14"/><g class="b-all">' +
+      '<g class="b-tail"><path d="M49 96 26 129" stroke="' + TU.wingLip + '" stroke-width="7.5" stroke-linecap="round"/><path d="M30 123.3 26 129" stroke="' + TU.band + '" stroke-width="7.5" stroke-linecap="round"/>' +
+      '<path d="M45 93 12 124" stroke="' + TU.tail + '" stroke-width="8.5" stroke-linecap="round"/><path d="M17.8 118.6 12 124" stroke="' + TU.band + '" stroke-width="8.5" stroke-linecap="round"/></g>' +
+      '<g class="b-legs"><path d="M51 106 50 121M63 106 64 121" stroke="' + TU.leg + '" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<path d="M50 121l7 .6M50 121l5.4 3M50 121l-4.6 .8M64 121l7 .6M64 121l5.4 3M64 121l-4.6 .8" stroke="' + TU.foot + '" stroke-width="2.6" stroke-linecap="round"/>' +
+      '<circle cx="50.6" cy="113" r="2" fill="' + TU.foot + '"/><circle cx="63.6" cy="113" r="2" fill="' + TU.foot + '"/>' +
+      '<ellipse cx="51.5" cy="103" rx="5.2" ry="6.4" fill="' + TU.thigh + '"/><ellipse cx="63" cy="103" rx="5.2" ry="6.4" fill="' + TU.thigh + '"/></g>' +
+      '<g class="b-wingf"><path d="M52 62C64 66 64 84 54 96C47 103 36 104 28 101C35 93 38 76 52 62Z" fill="' + TU.wingLip + '"/></g>' +
+      '<ellipse cx="56" cy="88" rx="24" ry="23" transform="rotate(-18 56 88)" fill="' + TU.lip + '"/>' + body + ' fill="' + TU.body + '"/>' +
+      '<g clip-path="url(#tu' + n + ')"><ellipse cx="68" cy="91" rx="17" ry="17" fill="' + TU.breast + '"/><ellipse cx="72" cy="84" rx="6" ry="9" transform="rotate(-25 72 84)" fill="' + TU.breastHi + '" opacity=".7"/></g>' +
+      '<g class="b-wing"><path d="M55 64C67 68 66 86 56 98C49 105 38 107 29 104C36 96 40 78 55 64Z" fill="' + TU.wingLip + '"/><path d="M55 62C67 66 66 84 56 96C49 103 38 104 30 101C37 93 41 76 55 62Z" fill="' + TU.wing + '"/>' +
+      '<path d="M58 78C56 87 50 94 41 98M60 88C56 95 50 99 44 101" fill="none" stroke="' + TU.head + '" stroke-width="2" stroke-linecap="round" opacity=".7"/>' +
+      '<circle cx="55" cy="70" r="3.6" fill="' + TU.steel + '"/><circle cx="55" cy="70" r="1.4" fill="' + TU.joint + '"/></g>' +
+      '<ellipse cx="70" cy="64.5" rx="12.5" ry="4.6" fill="' + TU.steel + '"/><ellipse cx="70" cy="63.6" rx="12.5" ry="3.6" fill="' + TU.steelHi + '"/>' +
+      '<g class="b-head"><g class="b-crest"><ellipse cx="70" cy="31" rx="15" ry="9" fill="' + TU.crest + '"/>' + plates + '<path d="M60 20Q65 15 71 14" fill="none" stroke="' + TU.crestHi + '" stroke-width="2.4" stroke-linecap="round"/></g>' +
+      '<circle cx="71" cy="49" r="18.5" fill="' + TU.lip + '"/><circle cx="71" cy="47" r="18.5" fill="' + TU.head + '"/><path d="M56 41Q61 32 71 30" fill="none" stroke="#7FA0D3" stroke-width="2.2" stroke-linecap="round" opacity=".7"/>' +
+      '<g class="b-lower"><path d="M86 53Q94 53.5 98.5 53Q94 57 87 57.5Z" fill="' + TU.beakLo + '"/></g>' +
+      '<g class="b-upper"><path d="M85 46.5Q96 45.5 102.5 51Q96 53.6 86 54Z" fill="' + TU.beak + '"/><path d="M97.6 48.4Q100.6 49.4 102.5 51Q100.6 52.4 97.6 53Z" fill="' + TU.tip + '"/></g>' +
+      '<g class="b-eyes"><ellipse cx="72" cy="45" rx="6.6" ry="7.6" fill="#FFFFFF"/><circle cx="74" cy="46.2" r="3.9" fill="' + CC.navy + '"/><circle cx="75.4" cy="44.2" r="1.5" fill="#FFFFFF"/>' +
+      '<ellipse cx="84.6" cy="43.6" rx="4.3" ry="6.2" fill="#FFFFFF"/><circle cx="85.8" cy="44.8" r="2.8" fill="' + CC.navy + '"/><circle cx="86.7" cy="43.3" r="1.1" fill="#FFFFFF"/></g>' +
+      '<ellipse cx="66" cy="55.5" rx="4.6" ry="3" fill="' + CC.red + '" opacity=".22"/></g>' +
+      '<g class="b-note"><path d="M101 33V21l7-2v10" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="98.6" cy="33.4" rx="3.4" ry="2.7" fill="currentColor"/><ellipse cx="105.6" cy="29.6" rx="3.4" ry="2.7" fill="currentColor"/></g>' +
+      '</g></svg>';
+  }
+  // where the bird stands on a screen; left: it faces left, into the screen
+  const perch = (spot, w, left) => '<span class="perch ' + spot + '" data-bird="' + spot + '" data-keep="bird-' + spot + '">' + turaco(w, left) + '</span>';
   // confetti for a finished visit, placed by hand on both sides of the tablet (in a 372 x 270 box)
   const CONF = [[40, 40, 'r', 0, 20], [88, 22, 'c', 2], [24, 110, 'r', 2, -30], [70, 88, 'c', 3], [52, 162, 'r', 1, 60], [92, 136, 'r', 0, -15], [30, 214, 'c', 0], [82, 232, 'r', 2, 40],
     [332, 36, 'r', 2, -20], [286, 20, 'c', 0], [348, 110, 'r', 0, 35], [302, 86, 'c', 3], [322, 166, 'r', 1, -55], [284, 138, 'r', 2, 15], [344, 222, 'c', 2], [294, 236, 'r', 0, -35],
     [146, 16, 'r', 3, 70], [226, 12, 'c', 1]];
-  const confetti = () => '<svg class="conf" viewBox="0 0 372 270" aria-hidden="true">' + CONF.map(([x, y, k, c, a]) => (k === 'c'
+  const confetti = () => '<svg class="conf" viewBox="0 0 372 270" aria-hidden="true">' + CONF.map(([x, y, k, c, a], i) => '<g style="--dx:' + (186 - x) + 'px;--dy:' + (150 - y) + 'px;--i:' + i + '">' + (k === 'c'
     ? '<circle cx="' + x + '" cy="' + y + '" r="5" fill="' + onDom().conf[c] + '"/>'
-    : '<rect x="' + (x - 4) + '" y="' + (y - 8) + '" width="8" height="16" rx="3" fill="' + onDom().conf[c] + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>')).join('') + '</svg>';
+    : '<rect x="' + (x - 4) + '" y="' + (y - 8) + '" width="8" height="16" rx="3" fill="' + onDom().conf[c] + '" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>') + '</g>').join('') + '</svg>';
   // the NIIP seal on a white disc: the loading screen and sign-in
   const badge = (k) => '<span class="badge ' + k + '"><img src="/field/icons/seal-256.png" alt="NIIP seal"></span>';
-  const SPLASH = '<div class="splash"><svg class="ground" viewBox="0 0 412 200" preserveAspectRatio="none" aria-hidden="true"><g fill="#FFFFFF" opacity=".07"><circle cx="30" cy="210" r="120"/><circle cx="190" cy="236" r="110"/><circle cx="360" cy="200" r="126"/></g></svg>' +
-    badge('lg') + '<h1>NIIS</h1><p class="org">National ICT Intelligence Program</p><div class="load" role="progressbar" aria-label="Loading"><b></b></div><p class="ld">Opening NIIS…</p></div>';
+  const GROUND = '<svg class="ground" viewBox="0 0 412 200" preserveAspectRatio="none" aria-hidden="true"><g fill="#FFFFFF" opacity=".07"><circle cx="30" cy="210" r="120"/><circle cx="190" cy="236" r="110"/><circle cx="360" cy="200" r="126"/></g></svg>';
+  // the opening screen (the same as index.html paints before the app starts): the seal fades in, the letters rise
+  // and the bar fills while the bird flies in to land on the seal
+  const SPLASH = '<div class="splash boot">' + GROUND + '<div class="sealwrap">' + badge('lg') + '</div>' +
+    '<h1 aria-label="NIIS"><span style="--i:0">N</span><span style="--i:1">I</span><span style="--i:2">I</span><span style="--i:3">S</span></h1><p class="org">National ICT Intelligence Program</p><div class="load fill" role="progressbar" aria-label="Loading"><b></b></div></div>';
+  // signing in: the padlock works on the PIN with the bird on top, and opens when the officer is in
+  const SIGNING = (id) => '<div class="splash signing">' + GROUND + '<div class="sealwrap"><span class="badge lg">' + padlock(104) + '</span>' + perch('sign', 64, true) + '</div>' +
+    '<h1 class="sg">Signing In</h1><p class="org">Officer ' + esc(id) + '</p><div class="load" role="progressbar" aria-label="Signing in"><b></b></div></div>';
   const BRAND = '<span class="brand"><img src="/field/icons/seal-256.png" alt="" width="34" height="34">NIIS</span>';
 
   // ---------------------------------------------------------------- storage on the tablet
@@ -191,7 +253,7 @@
   }
   async function saveOfficer(o) {
     const rec = await db.get('officers', o.id); if (!rec || !S.key) return;
-    rec.secret = await seal(S.key, { name: o.name, county: o.county, token: o.token, expires: o.expires, canSet: !!o.canSet });
+    rec.secret = await seal(S.key, { name: o.name, county: o.county, token: o.token, expires: o.expires, canSet: !!o.canSet, photo: o.photo || null, photoSha: o.photoSha || null });
     await db.put('officers', rec);
   }
   // A tablet from before encryption kept this officer's visits and photos in the clear: lock them now.
@@ -256,8 +318,8 @@
     // hard limits, the same as the ODK form's (fieldform/data.js: min, hi, max and the "limit" message)
     if (q.type === 'count' && v != null && q.max) { const m = q.max(S.ans); if (m != null && v > m) return 'This cannot be more than ' + m + ', the answer to ' + (q.id === 'H2' ? 'H1' : 'S3') + '.'; }
     if (q.type === 'count' && v != null && (v < (q.min || 0) || (q.hi && v > q.hi))) return q.limit || 'Type a number of zero or more.';
-    if (q.type === 'number' && v && !v.na && v.v !== '') { const n = Number(v.v); if (!isFinite(n) || n < 0) return 'Type a number of zero or more.'; if (q.range && (n < q.range[0] || n > q.range[1])) return 'These questions are for people aged ' + q.range[0] + ' or older. Check the age.'; }
-    if (q.type === 'numbers' && v && v.some((x) => x !== '' && !(Number(x) >= 0))) return 'Type each result as a number of zero or more.';
+    if (q.type === 'number' && v && !v.na && v.v !== '') { const n = Number(v.v); if (!isFinite(n) || n < 0) return 'Type a number of zero or more.'; if (q.range && (n < q.range[0] || n > q.range[1])) return 'Must be ' + q.range[0] + ' or older. Check the age.'; }
+    if (q.type === 'numbers' && v && v.some((x) => x !== '' && !(Number(x) >= 0))) return 'Each result must be 0 or more.';
     return '';
   }
   // a soft check: an unusual answer the officer confirms before going on ('' when there is none)
@@ -313,7 +375,7 @@
     if (r && r.status === 'draft') {
       r.pos = S.pos; tally(r);
       if (!r.touched) recs().splice(recs().indexOf(r), 1);
-      else { saveNow(r); say('Your ' + VIS[r.visit].name.toLowerCase() + ' visit is saved as a draft. Carry on from Records.'); }
+      else { saveNow(r); say(VIS[r.visit].name + ' visit saved as a draft.'); }
     }
     clearOpen(); S.screen = to;
     if (S.upd && to === 'menu') reloadNow();
@@ -372,8 +434,8 @@
       S.ans[k] = { lat: +c.latitude.toFixed(6), lon: +c.longitude.toFixed(6), accuracy: Math.round(c.accuracy), at: new Date(pos.timestamp).toISOString() };
       S.gps = null; touch(); rerender();
     }, (err) => {
-      S.gps = { k, failed: true, err: err.code === 1 ? 'The tablet did not let the field app use the location. Allow it for this site in the browser settings, then try again.'
-        : err.code === 3 ? 'The tablet took too long. Go outside, away from walls and roofs, and try again.' : 'The tablet could not find the location. Try again.' };
+      S.gps = { k, failed: true, err: err.code === 1 ? 'Location is blocked. Allow it in the browser settings.'
+        : err.code === 3 ? 'Took too long. Go outside and try again.' : 'Location not found. Try again.' };
       rerender();
     }, { enableHighAccuracy: true, timeout: 45000, maximumAge: 0 });
   }
@@ -390,7 +452,7 @@
       return { ok: res.ok, status: res.status, body };
     } catch {
       S.reach = false;
-      return { ok: false, status: 0, body: { error: 'The NIIS server could not be reached. Check the signal and try again.' } };
+      return { ok: false, status: 0, body: { error: 'NIIS cannot be reached. Check the signal and try again.' } };
     } finally { clearTimeout(t); }
   }
   async function pinHash(id, pin, saltHex) {
@@ -411,8 +473,19 @@
   // PIN from the console, five wrong PINs, the first sign-in on this tablet), with the recovery key the server
   // gives once it has checked the PIN. Then the key is locked again with this PIN, and the officer goes in.
   async function signIn(id, pin) {
-    S.busy = true; say(''); rerender();
-    const fail = (msg) => { S.busy = false; S.prefill = id; say(msg, true); rerender(); };
+    S.busy = true; S.signing = id; say(''); S.screen = 'signing'; rerender();
+    // the preloader stays at least a moment, so it reads as a step and not a flicker; then the lock opens, or shakes
+    const t0 = performance.now(), hold = () => (still() ? null : wait(1400 - (performance.now() - t0)));
+    const shown = () => (still() ? null : el.screen.querySelector('.signing'));
+    const fail = async (msg) => {
+      await hold(); const v = shown(); if (v) { v.classList.add('no'); await wait(520); }
+      S.busy = false; S.prefill = id; say(msg, true); S.screen = 'login'; rerender();
+    };
+    const opened = async () => {
+      await hold(); const v = shown(); if (!v) return;
+      v.classList.add('open'); const b = v.querySelector('.perch'); if (b && b._b) { b._b.busy = false; b._b.act('hop'); }
+      await wait(760);
+    };
     try {
       const rec = await db.get('officers', id);
       const old = !!rec && !rec.v; // kept before encryption: a PIN check, and everything in the clear
@@ -425,18 +498,18 @@
       }
       // 2. with the server
       if (!raw) {
-        if (!rec && !navigator.onLine) return fail('The first sign-in on this tablet needs signal. Find signal, then try again.');
+        if (!rec && !navigator.onLine) return fail('First sign-in needs signal. Find signal and try again.');
         if (navigator.onLine) server = await serverSignIn(id, pin, tablet);
         if (!server || !server.status) {
           if (!rec) return fail(server.body.error);
-          return fail(rec.needServer ? 'This tablet needs signal for your next sign-in. Find signal, then try again.' : await wrongPin(rec));
+          return fail(rec.needServer ? 'Find signal to sign in.' : await wrongPin(rec));
         }
-        if (!server.ok) { if (rec) await wrongPin(rec); return fail(server.body.error || 'The sign-in did not work. Try again.'); }
+        if (!server.ok) { if (rec) await wrongPin(rec); return fail(server.body.error || 'Sign-in failed. Try again.'); }
         if (!rec || old) raw = crypto.getRandomValues(new Uint8Array(32)); // a new key for this officer on this tablet
         else {
           if (rec.recBox && server.body.recovery) raw = await openLock(await aes(b64u(server.body.recovery)), rec.recBox);
           if (!raw && rec.pinBox) { raw = await openLock(await pinKey(id, pin, rec.salt, rec.iter), rec.pinBox); byPin = !!raw; }
-          if (!raw) return fail('Your visits on this tablet are still locked with your old PIN. Sign in once with the old PIN, or ask your supervisor for help.');
+          if (!raw) return fail('Your visits are locked with your old PIN. Use it once, or ask your supervisor.');
         }
       }
       const key = await aes(raw);
@@ -445,9 +518,14 @@
       if (!server && navigator.onLine && (!tokenOk(info) || !rec.recBox)) {
         const r = await serverSignIn(id, pin, tablet);
         if (r.ok) server = r;
-        else if (r.status && !tokenOk(info)) say('The NIIS server did not accept this sign-in: ' + r.body.error + ' Your visits stay on this tablet.', true);
+        else if (r.status && !tokenOk(info)) say('NIIS refused the sign-in: ' + r.body.error, true);
       }
-      if (server && server.ok) info = { name: server.body.officer.name, county: server.body.officer.county, token: server.body.token, expires: server.body.expires, canSet: server.body.officer.settings === true };
+      if (server && server.ok) {
+        const was = info || {}, pic = server.body.photo;
+        info = { name: server.body.officer.name, county: server.body.officer.county, token: server.body.token, expires: server.body.expires, canSet: server.body.officer.settings === true,
+          // the profile photo an administrator added (null: none); when the server could not say, keep the one this tablet has
+          photo: pic === undefined ? was.photo || null : pic ? pic.data : null, photoSha: pic === undefined ? was.photoSha || null : pic ? pic.sha : null };
+      }
       // 4. lock the key again: with this PIN (unless it was the PIN that opened it) and with the recovery key
       const next = { id, v: 2, tablet, salt: byPin ? rec.salt : crypto.getRandomValues(new Uint8Array(16)), iter: byPin ? rec.iter : ITER,
         pinBox: byPin ? rec.pinBox : null, recBox: rec && !old ? rec.recBox || null : null, secret: await seal(key, info), tries: 0, needServer: false, at: nowIso() };
@@ -457,9 +535,10 @@
       await db.put('officers', next);
       S.key = key;
       if (old) await lockOld(id);
+      await opened();
       return enter(Object.assign({ id, tablet }, info), !!S.flash);
     } catch (e) {
-      return fail('The sign-in did not work on this tablet: ' + e.message);
+      return fail('Sign-in failed: ' + e.message);
     } finally { S.busy = false; }
   }
   // A wrong PIN on the tablet. After five, only an online sign-in opens the visits again (with the recovery key),
@@ -471,16 +550,16 @@
       if (rec.v && rec.recBox) rec.pinBox = null;
       if (!rec.v) rec.verifier = null;
       await db.put('officers', rec);
-      return 'Too many wrong PINs on this tablet. Find signal, then sign in again.';
+      return 'Too many wrong PINs. Find signal to sign in.';
     }
     await db.put('officers', rec);
-    return 'That number and PIN do not match. ' + plural(5 - rec.tries, 'try', 'tries') + ' left on this tablet.' + (navigator.onLine ? '' : ' If your PIN was changed, find signal first.');
+    return 'Wrong number or PIN. ' + plural(5 - rec.tries, 'try', 'tries') + ' left.' + (navigator.onLine ? '' : ' New PIN? Find signal first.');
   }
   async function enter(o, keepFlash) {
-    S.officer = { id: o.id, name: o.name, county: o.county, canSet: !!o.canSet }; S.offRec = o; applySet();
+    S.officer = { id: o.id, name: o.name, county: o.county, canSet: !!o.canSet, photo: o.photo || null }; S.offRec = o; applySet();
     try { sessionStorage.setItem(SESSION, o.id); localStorage.setItem(LAST, o.id); } catch { /* private mode */ }
     S.list = await listVisits(o.id);
-    S.screen = 'menu'; S.busy = false; if (!keepFlash) say('');
+    S.screen = 'menu'; S.busy = false; S.greet = true; if (!keepFlash) say('');
     // locked in the middle of a visit: back to the same question
     const back = S.resume && S.resume.officer === o.id && S.list.find((r) => r.cid === S.resume.cid && r.status === 'draft');
     S.resume = null; lastUse = Date.now();
@@ -493,7 +572,7 @@
   function logOut(msg) {
     try { sessionStorage.removeItem(SESSION); } catch { /* private mode */ }
     S.prefill = S.officer ? S.officer.id : ''; forget();
-    S.screen = 'login'; say(msg || 'You are logged out. Your visits stay on this tablet, locked.');
+    S.screen = 'login'; say(msg || 'Logged out. Your visits stay locked on this tablet.');
     if (S.upd) reloadNow();
   }
   // Left alone for ten minutes, the app locks: the open visit is saved and the officer types the PIN to carry on.
@@ -502,7 +581,7 @@
     const r = S.rec, id = S.officer.id;
     if (r && r.status === 'draft' && r.touched) { r.pos = S.pos; tally(r); await saveNow(r); S.resume = { officer: id, cid: r.cid }; }
     forget(); S.prefill = id; S.screen = 'login';
-    say('The field app locked itself after ten minutes without use. Your work is saved. Type your PIN to carry on.');
+    say('Locked after 10 minutes. Your work is saved.');
     rerender();
   }
 
@@ -572,6 +651,7 @@
         o.canSet = can; if (S.officer) S.officer.canSet = can;
         await saveOfficer(o); applySet(); soft();
       }
+      refreshPhoto(o).catch(() => {});
       if (!Array.isArray(res.body.visits)) return;
       let n = 0;
       for (const v of res.body.visits) {
@@ -586,8 +666,16 @@
         if (!have) S.list.push(r);
         await putVisit(r); n++;
       }
-      if (n && ['menu', 'records'].includes(S.screen)) { say(plural(n, 'visit was', 'visits were') + ' sent back to you to correct. Find ' + (n === 1 ? 'it' : 'them') + ' under Records.'); soft(); }
+      if (n && ['menu', 'records'].includes(S.screen)) { say(plural(n, 'visit', 'visits') + ' sent back to correct. See Records.'); soft(); }
     } finally { pulling = false; }
+  }
+  // the profile photo: asked for with the one this tablet has, so an unchanged photo costs nothing
+  async function refreshPhoto(o) {
+    const res = await api('me/photo', { method: 'GET', headers: { 'If-None-Match': o.photoSha || 'none' } }, o.token);
+    if (!res.ok || !('photo' in res.body) || S.offRec !== o) return;
+    const p = res.body.photo; o.photo = p ? p.data : null; o.photoSha = p ? p.sha : null;
+    if (S.officer) S.officer.photo = o.photo;
+    await saveOfficer(o); soft();
   }
   function payload(r) {
     const a = r.ans, c = r.visit === 'prices' ? a.consent_seller : a.consent;
@@ -624,20 +712,20 @@
       return '<div class="ans"><div class="step"><button type="button" data-act="dec" aria-label="One less">−</button><input id="in-' + esc(k) + '" inputmode="numeric" autocomplete="off" placeholder="–" data-act="cnt" value="' + (typeof v === 'number' ? v : '') + '" aria-label="Count"><button type="button" data-act="inc" aria-label="One more">+</button></div></div>';
     }
     if (q.type === 'photo') {
-      if (S.pmeta[k]) return '<div class="ans"><div class="shot">' + (S.photos[k] ? '<img src="' + S.photos[k] + '" alt="The photo you took">' : (S.pmeta[k].server ? '<span class="help">This photo is already with NIIS. Take it again only if the note asks for it.</span>' : '<span class="help">Photo kept on this tablet.</span>')) + '<button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
-      return '<div class="ans"><label class="drop" for="in-' + esc(k) + '">' + ic('camera') + '<b>Take a photo</b><span>This opens the camera.</span></label><input id="in-' + esc(k) + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
+      if (S.pmeta[k]) return '<div class="ans"><div class="shot">' + (S.photos[k] ? '<img src="' + S.photos[k] + '" alt="The photo you took">' : (S.pmeta[k].server ? '<span class="help">Already with NIIS. Retake only if the note asks.</span>' : '<span class="help">Photo saved.</span>')) + '<button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
+      return '<div class="ans"><label class="drop" for="in-' + esc(k) + '">' + ic('camera') + '<b>Take a photo</b></label><input id="in-' + esc(k) + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
     }
     if (q.type === 'text') return '<div class="ans"><input id="in-' + esc(k) + '" class="big txt" autocomplete="off" autocapitalize="' + (q.id === 'ea' ? 'characters' : 'words') + '" placeholder="' + esc(q.ph || 'First name') + '" data-act="text" value="' + esc(v || '') + '" aria-label="Answer"></div>';
     if (q.type === 'gps') {
       const g = S.gps && S.gps.k === k ? S.gps : null;
       if (v && v.lat != null) {
         const off = typeof GEO !== 'undefined' && GEO.check(COUNTIES[S.ans.county], v), good = v.accuracy <= 30 && !off; // precise, and in the county
-        return '<div class="ans gps"><div class="fix' + (good ? ' good' : '') + '"><b>' + v.lat.toFixed(5) + ', ' + v.lon.toFixed(5) + '</b><span>Within ' + v.accuracy + ' m' + (v.accuracy > 100 ? '. Not precise yet: wait a moment outside, then find it again.' : good ? '. Good.' : '') + '</span></div>' +
+        return '<div class="ans gps"><div class="fix' + (good ? ' good' : '') + '"><b>' + v.lat.toFixed(5) + ', ' + v.lon.toFixed(5) + '</b><span>Within ' + v.accuracy + ' m' + (v.accuracy > 100 ? '. Not precise yet. Wait outside and try again.' : good ? '. Good.' : '') + '</span></div>' +
           '<button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Find it again</button></div>';
       }
       if (v && v.missing) return '<div class="ans gps"><div class="fix"><b>No location</b><span>' + esc(v.missing) + '</span></div><button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Try again</button></div>';
-      return '<div class="ans gps"><div class="stage" aria-hidden="true"><i></i><i></i>' + pin(78) + '</div><button type="button" class="btn" data-act="gps"' + (g && g.busy ? ' disabled' : '') + '>' + ic('pin') + (g && g.busy ? 'Finding the location… stand still' : 'Find the location') + '</button>' +
-        (g && g.err ? '<p class="warn">' + esc(g.err) + '</p><button type="button" class="chip" data-act="nogps">Carry on without a location</button>' : '') + '</div>';
+      return '<div class="ans gps"><div class="stage' + (g && g.busy ? ' busy' : '') + '" aria-hidden="true"><i></i><i></i>' + pin(78) + '</div><button type="button" class="btn" data-act="gps"' + (g && g.busy ? ' disabled' : '') + '>' + ic('pin') + (g && g.busy ? 'Finding… stand still' : 'Find the location') + '</button>' +
+        (g && g.err ? '<p class="warn">' + esc(g.err) + '</p><button type="button" class="chip" data-act="nogps">Skip the location</button>' : '') + '</div>';
     }
     return '';
   }
@@ -647,7 +735,7 @@
     el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu">' + ic('home') + 'Menu</button>' : BRAND;
     el.app.dataset.sc = S.screen;
     // the phone's status bar takes the colour of the top of the screen
-    const top = getComputedStyle(document.documentElement).getPropertyValue(['boot', 'login', 'saved'].includes(S.screen) ? '--dom' : '--surface').trim();
+    const top = getComputedStyle(document.documentElement).getPropertyValue(['boot', 'signing', 'login', 'saved'].includes(S.screen) ? '--dom' : '--surface').trim();
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta && top) meta.setAttribute('content', top);
     const on = canSend();
     el.net.classList.toggle('on', on);
@@ -657,6 +745,18 @@
     const R = recs();
     return { r: R.filter((r) => r.status === 'draft' && r.returned).length, d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready').length, s: R.filter((r) => r.status === 'sent').length };
   }
+  // what the bell shows: things that need the officer, then the last visits sent
+  function notes() {
+    const R = recs(), o = S.offRec || {}, act = [], old = [];
+    if (S.officer && !tokenOk(o)) act.push({ ic: 'lock', b: 'Sign in again', s: 'Visits cannot be sent until you sign in with signal.', btn: ['resign', 'Sign in again'] });
+    R.filter((r) => r.status === 'draft' && r.returned).forEach((r) => act.push({ ic: 'rotate', b: 'Sent back: ' + labelOf(r), s: dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + r.receipt : ''),
+      e: r.returned.note ? 'Note: ' + r.returned.note : 'See your supervisor.', btn: ['resume', 'Correct it', r.cid] }));
+    R.filter((r) => r.status === 'ready' && r.err && r.err !== 'signin').forEach((r) => act.push({ ic: 'cloudup', b: 'Not sent yet: ' + labelOf(r), e: r.err }));
+    R.filter((r) => r.status === 'sent').sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 5)
+      .forEach((r) => old.push({ ic: 'check', cls: 'sent', b: 'Sent: ' + labelOf(r), s: dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + r.receipt : '') }));
+    return { act, old };
+  }
+  const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
   const flashHtml = () => { const f = S.flash; S.flash = ''; return f ? '<p class="flash' + (S.bad ? ' bad' : '') + '" role="alert">' + esc(f) + '</p>' : ''; };
 
   function renderScreen() {
@@ -664,136 +764,153 @@
     el.app.dataset.sc = sc;
     if (sc !== 'q' && sc !== 'end' && sc !== 'saved') el.prog.style.width = '0';
     if (sc === 'boot') { view.innerHTML = SPLASH; return; }
+    if (sc === 'signing') { el.where.textContent = ''; view.innerHTML = SIGNING(S.signing || ''); return; }
     if (sc === 'login') {
       el.where.textContent = 'Sign in';
-      view.innerHTML = '<div class="sealtop">' + badge('md') + '<p>National ICT Intelligence Program</p></div><div class="signin"><h1>Sign In to Start Work</h1>' +
-        '<p class="help">Use the officer number and the four-digit PIN your supervisor gave you.</p>' +
+      view.innerHTML = '<div class="sealtop"><div class="sealwrap">' + badge('md') + perch('seal', 60, true) + '</div><p>National ICT Intelligence Program</p></div><div class="signin"><h1>Sign In</h1>' +
         '<form class="lg" id="lg" autocomplete="off" novalidate>' + flashHtml() +
         '<label for="lg-id">Officer number<input id="lg-id" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Your number" value="' + esc(S.prefill) + '"></label>' +
         '<label for="lg-pin">PIN<input id="lg-pin" class="pin" type="text" inputmode="numeric" autocomplete="off" placeholder="····" maxlength="4"></label>' +
         '<button type="submit" class="btn" id="lg-go" disabled>' + (S.busy ? 'Signing in…' : 'Sign in') + '</button></form>' +
-        '<p class="fine">The first sign-in on a tablet needs signal; after that it works offline. Forgot your PIN? Ask your supervisor for a new one. <a href="/field/privacy.html" target="_blank" rel="noopener">Privacy policy</a>' +
-        (installed() ? '' : ' · <a href="/field/install.html">Install the Android app</a>') + '</p></div>';
+        '<p class="fine">Forgot your PIN? Ask your supervisor.<br><a href="/field/privacy.html" target="_blank" rel="noopener">Privacy</a>' +
+        (installed() ? '' : ' · <a href="/field/install.html">Get the app</a>') + '</p></div>';
       return;
     }
     if (sc === 'menu') {
-      const c = counts(), o = S.offRec || {};
+      const c = counts(), n = notes().act.length, me = S.officer;
       el.where.textContent = 'Menu';
-      const stat = (lab, v, cls) => '<div class="mst' + (cls ? ' ' + cls : '') + '"><span>' + lab + '</span><b>' + v + '</b></div>';
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">' + esc(today()) + '</div><h1 class="q">' + esc(S.officer.name) + '</h1>' +
-        '<div class="ids"><span>Officer <b>' + esc(S.officer.id) + '</b></span>' + (S.officer.county ? '<span><b>' + esc(S.officer.county) + '</b></span>' : '') + '</div>' +
-        '<div class="stats">' + stat(c.d === 1 ? 'Draft' : 'Drafts', c.d, 'a') + stat('Waiting to send', c.w) + stat('Sent', c.s, 'a') + '</div>' +
-        (!tokenOk(o) ? '<div class="alertbox"><b>Your visits cannot be sent from this tablet yet.</b><span>Sign in again while the tablet has signal, so NIIS knows the tablet is still yours. You can keep interviewing in the meantime.</span><button type="button" class="btn alt" data-act="resign">Sign in again</button></div>' : '') +
-        (c.r ? '<div class="alertbox"><b>' + plural(c.r, 'visit was', 'visits were') + ' sent back to you to correct.</b><span>Open Records, read the note, correct the visit and finish it again. It keeps its receipt.</span><button type="button" class="btn alt" data-act="records">Open Records</button></div>' : '') +
-        '<button type="button" class="go" data-act="interview"><span class="tx"><b>Interview</b><span class="w">Start a new visit and pick the place.</span></span>' + tablet('smile', 92, 'wave', true) + '</button>' +
-        '<div class="mtiles">' +
-        '<button type="button" class="mtile" data-act="records"><span class="ico">' + ic('inbox') + '</span><span class="tx"><b>Records</b><span class="w">' + (c.d + c.w ? [c.d ? plural(c.d, 'draft', 'drafts') : '', c.w ? c.w + ' waiting to send' : ''].filter(Boolean).join(', ') : 'Your visits on this tablet') + '</span></span></button>' +
-        '<button type="button" class="mtile" data-act="settings"><span class="ico">' + ic('sliders') + '</span><span class="tx"><b>Settings</b><span class="w">' + (may() ? 'Theme, text size, screen and sending' : 'Theme, and what NIIS sets') + '</span></span></button></div>' +
-        '<button type="button" class="mtile out" data-act="logout"><span class="ico">' + ic('logout') + '</span><span class="tx"><b>Log out</b><span class="w">End your turn on this tablet</span></span></button>' +
+      // a folder: papers or a character peek out of the top; a round chip shows what is inside
+      const fold = (k, act, label, line, peek, chip, dot) => '<div class="fcell f-' + k + '"><button type="button" class="fold" data-act="' + act + '"' + (act === 'records' ? ' data-g="' + k + '"' : '') + '>' +
+        '<span class="f-back" aria-hidden="true"><svg class="f-tab" viewBox="0 0 92 17"><path d="M0 17V9.5Q0 0 9.5 0H55C62 0 65.5 2.6 69.5 7.4L72.5 11C75.5 14.6 79 17 85 17Z"/></svg></span><span class="f-peek" aria-hidden="true">' + peek + '</span>' +
+        '<span class="f-front"><b>' + label + '</b><span class="w">' + line + '</span><span class="f-chip" aria-hidden="true">' + ic(chip) + (dot ? '<i class="dot"></i>' : '') + '</span></span></button>' +
+        (k === 'sent' ? perch('menu', 58, true) : '') + '</div>';
+      const papers = (m, kind) => Array.from({ length: Math.min(m, 3) }, (_, i) => '<i class="pp' + (kind ? ' ' + kind : '') + '" style="--i:' + i + '"></i>').join('');
+      const many = (m) => (m ? '<b data-n="' + m + '">' + m + '</b> ' + (m === 1 ? 'visit' : 'visits') : 'Empty');
+      view.innerHTML = '<div class="qa">' + flashHtml() +
+        '<div class="mhead"><span class="me">' + (me.photo ? '<img src="' + esc(me.photo) + '" alt="">' : esc(initials(me.name))) + '</span>' +
+        '<span class="rbs"><button type="button" class="rb" data-act="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">' + ic('bell') + (n ? '<i class="badge-n">' + n + '</i>' : '') + '</button>' +
+        '<button type="button" class="rb" data-act="settings" aria-label="Settings">' + ic('gear') + '</button></span></div>' +
+        '<div class="qk">' + esc(today()) + '</div><h1 class="q">' + esc(me.name) + '</h1>' +
+        '<div class="ids"><span>Officer <b>' + esc(me.id) + '</b></span>' + (me.county ? '<span><b>' + esc(me.county) + '</b></span>' : '') + '</div>' +
+        '<div class="folds">' +
+        fold('int', 'interview', 'Interview', 'New visit', tablet('smile', 74, 'wave').replace('class="m tab"', 'class="m tab waving" data-keep="go-tab"'), 'chev') +
+        fold('drafts', 'records', 'Drafts', many(c.d), papers(c.d), 'doc', c.r) +
+        fold('waiting', 'records', 'To Send', many(c.w), papers(c.w, 'env') + cloud(c.w ? 'smile' : 'sleep', 74), 'cloudup') +
+        fold('sent', 'records', 'Sent', many(c.s), papers(c.s, 'ok'), 'check') + '</div>' +
+        '<button type="button" class="mtile out" data-act="logout"><span class="ico">' + ic('logout') + '</span><span class="tx"><b>Log out</b><span class="w">End your turn</span></span></button>' +
         '</div>';
+      return;
+    }
+    if (sc === 'notes') {
+      const N = notes();
+      el.where.textContent = 'Notifications';
+      const item = (x) => '<div class="rec' + (x.cls ? ' ' + x.cls : '') + '"><span class="ico">' + ic(x.ic) + '</span><span class="tx"><b>' + x.b + '</b>' + (x.s ? '<span>' + esc(x.s) + '</span>' : '') + (x.e ? '<span class="err">' + esc(x.e) + '</span>' : '') + '</span>' +
+        (x.btn ? '<span class="acts"><button type="button" class="btn" data-act="' + x.btn[0] + '"' + (x.btn[2] ? ' data-id="' + x.btn[2] + '"' : '') + '>' + x.btn[1] + '</button></span>' : '') + '</div>';
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">Updates</div><h1 class="q">Notifications</h1>' +
+        (N.act.length ? '<div class="rgrp"><h3>Needs You <span class="on">' + N.act.length + '</span></h3>' + N.act.map(item).join('') + '</div>'
+          : '<div class="nempty">' + cloud('sleep', 104) + '<b>All caught up.</b></div>') +
+        (N.old.length ? '<div class="rgrp"><h3>Earlier</h3>' + N.old.map(item).join('') + '</div>' : '') + '</div>';
       return;
     }
     if (sc === 'records') {
       const R = recs().slice().sort((a, b) => String(b.doneAt || b.started).localeCompare(String(a.doneAt || a.started)));
       const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready'), sent = R.filter((r) => r.status === 'sent');
-      const grp = (t, list, row, none, m) => '<div class="rgrp"><h3>' + t + ' <span' + (list.length && t === 'Drafts' ? ' class="on"' : '') + '>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + (m || '') + '<span>' + none + '</span></p>') + '</div>';
-      const errOf = (r) => (r.err === 'signin' ? 'Sign in again with signal to send it.' : r.err ? r.err : '');
+      const grp = (t, list, row, none, m) => '<div class="rgrp" id="g-' + t.split(' ')[0].toLowerCase() + '"><h3>' + t + ' <span' + (list.length && t === 'Drafts' ? ' class="on"' : '') + '>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + (m || '') + '<span>' + none + '</span></p>') + '</div>';
+      const errOf = (r) => (r.err === 'signin' ? 'Sign in again with signal.' : r.err ? r.err : '');
       el.where.textContent = 'Records';
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">On This Tablet</div><h1 class="q">Records</h1><p class="help">Every visit you start stays here until it is sent. You see only your own.</p>' +
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">On This Tablet</div><h1 class="q">Records</h1>' +
         grp('Drafts', drafts, (r) => r.returned
-          ? '<div class="rec"><span class="ico">' + ic('rotate') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent back ' + dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span><span class="err">' + esc(r.returned.note ? 'Note: ' + r.returned.note : 'Check the answers with your supervisor.') + '</span></span><span class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Correct it</button></span></div>'
-          : '<div class="rec"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Started ' + dayHm(r.started) + (r.total ? ' · ' + r.done + ' of ' + r.total + ' questions answered' : '') + '</span></span><span class="acts"><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button></span></div>',
-          'No drafts. A visit you leave before the end waits here.') +
+          ? '<div class="rec"><span class="ico">' + ic('rotate') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent back ' + dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span><span class="err">' + esc(r.returned.note ? 'Note: ' + r.returned.note : 'See your supervisor.') + '</span></span><span class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Correct it</button></span></div>'
+          : '<div class="rec"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Started ' + dayHm(r.started) + (r.total ? ' · ' + r.done + ' of ' + r.total + ' answered' : '') + '</span></span><span class="acts"><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button></span></div>',
+          'No drafts.') +
         grp('Waiting to Send', wait, (r) => '<div class="rec ready"><span class="ico">' + ic(S.syncing ? 'cloudup' : 'calendar') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Finished ' + dayHm(r.doneAt) + (r.refused ? ' · they did not agree' : ' · feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>' + (errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '') + '</span><span class="st">' + (S.syncing ? 'Sending…' : canSend() ? 'Ready' : 'Waiting') + '</span></div>',
-          'Nothing waiting. A finished visit waits here until the tablet has signal.', cloud('sleep', 58)) +
+          'Nothing waiting.', cloud('sleep', 58)) +
         grp('Sent', sent, (r) => '<div class="rec sent"><span class="ico">' + ic('check') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent ' + dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span></span></div>',
           'Nothing sent yet.') + '</div>' +
-        '<div class="foot"><span class="note l">' + (canSend() ? 'The tablet can reach NIIS.' : navigator.onLine ? 'The NIIS server cannot be reached right now. Visits wait here and go by themselves later.' : 'No signal. Visits wait here and go by themselves later.') + '</span><button type="button" class="btn" data-act="sendnow"' + (navigator.onLine && wait.length && !S.syncing ? '' : ' disabled') + '>' + ic('cloudup') + 'Send now</button></div>';
+        '<div class="foot"><span class="note l">' + (canSend() ? 'Connected to NIIS.' : navigator.onLine ? 'NIIS unreachable. Visits send later.' : 'No signal. Visits send later.') + '</span><button type="button" class="btn" data-act="sendnow"' + (navigator.onLine && wait.length && !S.syncing ? '' : ' disabled') + '>' + ic('cloudup') + 'Send now</button></div>';
       return;
     }
     if (sc === 'discard') {
       const r = recs().find((x) => x.cid === S.discard);
       if (!r) { S.screen = 'records'; renderScreen(); return; }
       el.where.textContent = 'Records';
-      view.innerHTML = '<div class="qa"><div class="qk">Draft</div><h1 class="q">Delete This Draft?</h1><p class="help">' + labelOf(r) + ', started ' + dayHm(r.started) + '. Its answers and photos leave this tablet and cannot be brought back. Delete only a visit started by mistake.</p></div>' +
-        '<div class="foot"><button type="button" class="btn ghost" data-act="records">Keep it</button><button type="button" class="btn danger" data-act="discard">Delete the draft</button></div>';
+      view.innerHTML = '<div class="qa"><div class="qk">Draft</div><h1 class="q">Delete This Draft?</h1><p class="help">' + labelOf(r) + ', started ' + dayHm(r.started) + '. This cannot be undone.</p></div>' +
+        '<div class="foot"><button type="button" class="btn ghost" data-act="records">Keep it</button><button type="button" class="btn danger" data-act="discard">Delete</button></div>';
       return;
     }
     if (sc === 'settings') {
       const seg = (k, opts, lab) => '<div class="seg sm" role="group" aria-label="' + lab + '">' + opts.map(([v, t]) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (String(S.set[k]) === v) + '">' + (k === 'color' ? '<i class="sw sw-' + v + '"></i>' : '') + t + '</button>').join('') + '</div>';
       const row = (b, s, ctl) => '<div class="srow"><span class="tx"><b>' + b + '</b>' + (s ? '<span>' + s + '</span>' : '') + '</span>' + ctl + '</div>';
-      const locked = (b, s) => row(b, s, '<span class="lockd">' + ic('shield') + 'Supervisor</span>');
+      const locked = (b, v) => row(b, '', '<span class="lockd">' + ic('shield') + v + '</span>');
       const shut = (b, s, v) => row(b, s, '<span class="lockd">' + ic('lock') + v + '</span>');
       const box = (h, rows) => '<div class="sgrp"><h3>' + h + '</h3><div class="sbox">' + rows + '</div></div>';
       const SIZE = { m: 'Normal', l: 'Large', xl: 'Larger' }, SCREEN = { light: 'Light', dark: 'Dark', auto: 'Same as tablet' };
       el.where.textContent = 'Settings';
       view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">This Tablet</div><h1 class="q">Settings</h1>' +
-        box('You Can Change', row('Theme', 'The colour of the app. Navy unless you pick another.', seg('color', [['navy', 'Navy'], ['blue', 'Royal Blue'], ['red', 'Red']], 'Theme'))) +
+        box('You Can Change', row('Theme', '', seg('color', [['navy', 'Navy'], ['blue', 'Royal Blue'], ['red', 'Red']], 'Theme'))) +
         (may()
           ? box('Opened for You by NIIS',
-            row('Text size', 'For the questions and answers.', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
-            row('Screen', 'Light is easier to read in the sun.', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
-            row('Send finished visits by themselves', 'As soon as the tablet has signal.', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')))
+            row('Text size', '', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
+            row('Screen', '', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
+            row('Send automatically', '', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')))
           : box('Locked by NIIS',
-            shut('Text size', 'For the questions and answers.', SIZE[LOCKED.size]) +
-            shut('Screen', 'Light is easier to read in the sun.', SCREEN[LOCKED.theme]) +
-            shut('Send finished visits by themselves', 'As soon as the tablet has signal.', LOCKED.autosend ? 'On' : 'Off') +
-            '<p class="snote">An administrator can open these for you in the NIIS console.</p>')) +
-        box('Set by NIIS', row('Language', 'Translations can be added to the form later.', '<span class="val">English</span>') +
-        row('Server', 'Where finished visits go.', '<span class="val">' + esc(location.host) + '</span>') +
-        row('Form version', 'A new version arrives by itself the next time the app opens with signal.', '<span class="val">' + esc(FORM_VERSION) + '</span>') +
-        locked('Change a visit after finishing it', 'Off. If something needs fixing, the supervisor sorts it out with you.') +
-        locked('Remove visits once sent', 'On. Answers and photos leave the tablet once NIIS has them; Records keeps the receipt.') +
-        locked('Encryption', 'On. Your visits, photos and name are encrypted on this tablet; your PIN opens them.') +
-        locked('Lock when left alone', 'After ten minutes without use. Your work is saved; type your PIN to carry on.') +
-        row('Privacy policy', 'What the app keeps, where, and why.', '<a class="val" href="/field/privacy.html" target="_blank" rel="noopener">Read it</a>')) + '</div>';
+            shut('Text size', '', SIZE[LOCKED.size]) +
+            shut('Screen', '', SCREEN[LOCKED.theme]) +
+            shut('Send automatically', '', LOCKED.autosend ? 'On' : 'Off') +
+            '<p class="snote">An administrator can unlock these.</p>')) +
+        box('Set by NIIS', row('Language', '', '<span class="val">English</span>') +
+        row('Server', '', '<span class="val">' + esc(location.host) + '</span>') +
+        row('Form version', '', '<span class="val">' + esc(FORM_VERSION) + '</span>') +
+        locked('Edit finished visits', 'Off') +
+        locked('Remove sent visits', 'On') +
+        locked('Encryption', 'On') +
+        locked('Auto-lock', '10 min') +
+        row('Privacy policy', '', '<a class="val" href="/field/privacy.html" target="_blank" rel="noopener">Open</a>')) + '</div>';
       return;
     }
     if (sc === 'logout') {
       const c = counts(), kept = [c.d === 1 ? '1 draft' : c.d ? c.d + ' drafts' : '', c.w === 1 ? '1 visit waiting to send' : c.w ? c.w + ' visits waiting to send' : ''].filter(Boolean).join(' and ');
       el.where.textContent = 'Log Out';
-      view.innerHTML = '<div class="qa"><div class="qk">Officer ' + esc(S.officer.id) + '</div><h1 class="q">Log Out of NIIS?</h1><p class="help">' +
-        (kept ? 'Your ' + kept + (c.d + c.w === 1 ? ' stays' : ' stay') + ' on this tablet.' + (c.w ? ' Visits waiting to send still go when there is signal.' : '') : 'You have nothing waiting on this tablet.') +
-        ' The next person to sign in sees only their own visits.</p></div>' +
+      view.innerHTML = '<div class="qa"><div class="qk">Officer ' + esc(S.officer.id) + '</div><h1 class="q">Log Out?</h1>' +
+        (kept ? '<p class="help">Your ' + kept + (c.d + c.w === 1 ? ' stays' : ' stay') + ' on this tablet.</p>' : '') + '</div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Stay signed in</button><button type="button" class="btn danger" data-act="signout">' + ic('logout') + 'Log out</button></div>';
       return;
     }
     if (sc === 'start') {
       el.where.textContent = 'New Visit';
       const PI = { home: ['house', 'b-blue'], school: ['school', 'b-navy'], health: ['health', 'b-red'], business: ['biz', 'b-navy'], prices: ['shop', 'b-sky'] };
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">New Visit</div><h1 class="q">Where Are You Today?</h1><p class="help">Pick the place on your assignment sheet. The form then asks only the questions for that place.</p><div class="tiles">' +
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">New Visit</div><h1 class="q">Where Are You Today?</h1><div class="tiles">' +
         FORM.visits.map((v) => {
           const nq = QS.filter((q) => q.v === v.id && !q.loop).length, np = QS.filter((q) => q.v === v.id && q.loop).length;
           const pi = PI[v.id] || ['doc', 'b-navy'];
-          return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><span class="bub ' + pi[1] + '">' + ic(pi[0]) + '</span><span class="tx"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="w2">' + esc(v.note) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong> questions</span><span><strong>' + feedsOf(v.id).size + '</strong> indicators</span></span></span><span class="chev">' + ic('chev') + '</span></button>';
+          return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><span class="bub ' + pi[1] + '">' + ic(pi[0]) + '</span><span class="tx"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong> questions</span><span><strong>' + feedsOf(v.id).size + '</strong> indicators</span></span></span><span class="chev">' + ic('chev') + '</span></button>';
         }).join('') +
-        '</div><p class="sub">Every visit starts with where you are and their agreement, then a three-question signal check.</p></div>' +
-        '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><span class="note">Pick a place to begin</span></div>';
+        '</div></div>' +
+        '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button></div>';
       return;
     }
     if (sc === 'end') {
       el.where.textContent = VIS[S.visit].name; el.prog.style.width = '100%';
       if (refused()) {
-        view.innerHTML = '<div class="qa"><div class="qk">Their agreement</div><h1 class="q">They Did Not Agree</h1><p class="help">Thank them and end the visit. It is still saved and sent, so NIIS counts the refusal and the response rate stays right.</p></div>' +
+        view.innerHTML = '<div class="qa"><div class="qk">Their agreement</div><h1 class="q">They Did Not Agree</h1><p class="help">Thank them and end the visit. It still counts.</p></div>' +
           '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">End the visit</button></div>';
         return;
       }
       const fed = fedOf(), n = seq().length, d = dupOf(S.rec);
-      const dup = d ? '<p class="caution" role="status">You already have a ' + esc(VIS[S.visit].name.toLowerCase()) + ' visit for ' + esc(d.label) + ' in ' + esc(eaText(S.ans.ea)) + ' on this tablet (' + (d.status === 'sent' ? 'sent ' + dayHm(d.sentAt) : d.status === 'ready' ? 'waiting to send' : 'a draft') + '). Make sure this is a different one before you finish.</p>' : '';
-      view.innerHTML = '<div class="qa"><div class="qk">End of the Questions</div><h1 class="q">Finish This Visit?</h1><p class="help">All ' + n + ' questions are answered. Go back to check any answer. Once you finish, the visit waits to be sent and can no longer be changed.</p>' + dup +
-        '<p class="sub"><b style="color:var(--ink)">These answers feed ' + plural(fed.size, 'indicator', 'indicators') + '.</b> You never had to choose one.</p><div class="fed">' + [...fed].map((c) => '<span>' + esc(IND[c] || c) + '</span>').join('') + '</div></div>' +
+      const dup = d ? '<p class="caution" role="status">Already on this tablet: a ' + esc(VIS[S.visit].name.toLowerCase()) + ' visit for ' + esc(d.label) + ' in ' + esc(eaText(S.ans.ea)) + ' (' + (d.status === 'sent' ? 'sent ' + dayHm(d.sentAt) : d.status === 'ready' ? 'waiting to send' : 'a draft') + '). Check this is a different one.</p>' : '';
+      view.innerHTML = '<div class="qa"><div class="qk">End of the Questions</div><h1 class="q">Finish This Visit?</h1><p class="help">All ' + n + ' answered. You cannot edit it after finishing.</p>' + dup +
+        '<p class="sub"><b style="color:var(--ink)">Feeds ' + plural(fed.size, 'indicator', 'indicators') + '</b></p><div class="fed">' + [...fed].map((c) => '<span>' + esc(IND[c] || c) + '</span>').join('') + '</div></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">' + ic('check') + 'Finish visit</button></div>';
       return;
     }
     if (sc === 'saved') {
       const r = S.rec;
       el.where.textContent = VIS[r.visit].name; el.prog.style.width = '100%';
-      view.innerHTML = '<div class="qa"><div class="party">' + confetti() + tablet('happy', 128, 'up', true) + '</div><h1 class="q">' + (r.status === 'sent' ? 'Sent to NIIS' : 'Saved on This Tablet') + '</h1><p class="help">' +
-        (r.status === 'sent' ? 'NIIS has it. ' : S.syncing ? 'It is sending now. ' : 'It goes to NIIS by itself as soon as the tablet has signal. ') +
-        'A supervisor then accepts it, or flags a problem to sort out with you.</p>' +
-        (r.refused ? '' : '<div class="boxes"><div class="box"><span>Questions</span><div>' + ic('list') + (r.total || 0) + '</div></div><div class="box"><span>Indicators fed</span><div>' + ic('chart') + (r.fed || 0) + '</div></div></div>') +
+      view.innerHTML = '<div class="qa"><div class="party" data-keep="party">' + confetti() + tablet('happy', 128, 'up', true) + perch('saved', 62, true) + '</div><h1 class="q">' + (r.status === 'sent' ? 'Sent to NIIS' : 'Saved on This Tablet') + '</h1><p class="help">' +
+        (r.status === 'sent' ? 'A supervisor will review it.' : S.syncing ? 'Sending now.' : 'It sends when there is signal.') + '</p>' +
+        (r.refused ? '' : '<div class="boxes"><div class="box"><span>Questions</span><div>' + ic('list') + '<b data-n="' + (r.total || 0) + '">' + (r.total || 0) + '</b></div></div><div class="box"><span>Indicators fed</span><div>' + ic('chart') + '<b data-n="' + (r.fed || 0) + '">' + (r.fed || 0) + '</b></div></div></div>') +
         (r.receipt ? '<div class="receipt"><span>Receipt</span><b>' + esc(r.receipt) + '</b></div>' : '') +
-        '<p class="sub">You can follow it under Records.</p></div>' +
+        '</div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><button type="button" class="btn" data-act="restart">Start another visit</button></div>';
       return;
     }
@@ -810,22 +927,38 @@
       '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn' + (cw ? ' chk' : '') + '" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>' + (cw ? 'Checked, next' : 'Next') + '</button></div>';
   }
 
-  let lastScreen = '';
+  let lastScreen = '', lastSc = '', enterT = 0;
+  // redraw the same screen: what is moving (marked data-keep) carries on instead of starting again
+  function paint() {
+    const keep = {}; el.screen.querySelectorAll('[data-keep]').forEach((x) => { keep[x.dataset.keep] = x; });
+    el.screen.classList.remove('enter', 'up', 'fwd', 'back');
+    renderScreen();
+    // (a kept element inside another kept one comes back with its parent)
+    el.screen.querySelectorAll('[data-keep]').forEach((x) => { const o = keep[x.dataset.keep]; if (x.isConnected && o && o !== x) x.replaceWith(o); });
+    wake(false);
+  }
   function rerender() {
-    renderBar(); renderScreen();
     const at = S.screen === 'q' ? S.rec && S.rec.cid + ':' + S.pos : S.screen;
-    if (at !== lastScreen) {
-      lastScreen = at; window.scrollTo(0, 0);
-      const on = S.screen === 'q' && document.querySelector('.ans.tight .opt[aria-pressed="true"]');
-      if (on) on.scrollIntoView({ block: 'nearest' });
+    renderBar();
+    if (at === lastScreen) { paint(); return; }
+    const flow = ['q', 'end'], kind = flow.includes(S.screen) && flow.includes(lastSc) ? (S.dir < 0 ? 'back' : 'fwd') : 'up';
+    lastScreen = at; lastSc = S.screen; S.dir = 1;
+    renderScreen(); window.scrollTo(0, 0);
+    const on = S.screen === 'q' && document.querySelector('.ans.tight .opt[aria-pressed="true"]');
+    if (on) on.scrollIntoView({ block: 'nearest' });
+    if (!still()) {
+      const v = el.screen; v.classList.remove('enter', 'up', 'fwd', 'back'); void v.offsetWidth; v.classList.add('enter', kind);
+      clearTimeout(enterT); enterT = setTimeout(() => v.classList.remove('enter', 'up', 'fwd', 'back'), 800);
     }
+    wake(true);
   }
   // after a background change (sending), without rebuilding a question someone may be typing into
-  function soft() { renderBar(); if (!['q', 'login', 'boot', 'discard'].includes(S.screen)) renderScreen(); }
+  function soft() { renderBar(); if (!['q', 'login', 'boot', 'signing', 'discard'].includes(S.screen)) paint(); }
   let advance = null;
   function go(d) {
     clearTimeout(advance);
     const list = seq(), np = S.pos + d;
+    S.dir = d;
     if (np < 0) leave('start'); else if (np >= list.length) S.screen = 'end'; else S.pos = np;
     if (S.rec) { S.rec.pos = S.pos; if (S.rec.touched) saveNow(S.rec); }
     rerender();
@@ -834,9 +967,140 @@
     const it = seq()[S.pos]; if (!it) return;
     const pb = problem(it), ok = answered(it) && !pb, cw = ok ? caution(it) : '';
     const w = document.getElementById('warn'), c = document.getElementById('caution'), n = document.getElementById('next');
-    if (w) { w.textContent = pb; w.hidden = !pb; }
-    if (c) { c.textContent = cw; c.hidden = !cw; }
-    if (n) { n.disabled = !ok; n.textContent = cw ? 'Checked, next' : 'Next'; n.classList.toggle('chk', !!cw); }
+    if (w) { const was = w.hidden; w.textContent = pb; w.hidden = !pb; if (was && pb) kick('#warn', 'shake'); }
+    if (c) { const was = c.hidden; c.textContent = cw; c.hidden = !cw; if (was && cw) kick('#caution', 'rise'); }
+    if (n) { const was = n.disabled; n.disabled = !ok; n.textContent = cw ? 'Checked, next' : 'Next'; n.classList.toggle('chk', !!cw); if (was && ok) kick('#next', 'pop'); }
+  }
+
+  // ---------------------------------------------------------------- motion
+  // How the characters and screens move (.claude/skills/app-animation): only transform and opacity, nothing
+  // waits on an animation, and nothing moves under "reduce motion". Each part of the bird has its own joint
+  // (app.css); an action is a few overlapping moves, and it never does the same thing twice running.
+  const RM = matchMedia('(prefers-reduced-motion: reduce)');
+  const still = () => RM.matches;
+  const EASE = { out: 'cubic-bezier(.2,.8,.2,1)', io: 'cubic-bezier(.45,0,.55,1)' };
+  const play = (node, kf, o) => (node && node.animate && !still() ? node.animate(kf, Object.assign({ duration: 400, easing: EASE.out }, o)) : null);
+  // an animation, or an action that is itself a promise (the turn): either way, when it is over
+  const done = (a) => (!a ? Promise.resolve() : (a.finished || Promise.resolve(a)).catch(() => {}));
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  // a one-off class (a pop, a shake) on an element of the screen just drawn
+  function kick(sel, cls) {
+    const x = el.screen.querySelector(sel); if (!x || still()) return;
+    x.classList.remove(cls); void x.getBoundingClientRect(); x.classList.add(cls);
+    setTimeout(() => x.classList.remove(cls), 650);
+  }
+  // numbers on a new screen count up from nought
+  function countUp() {
+    if (still()) return;
+    el.screen.querySelectorAll('[data-n]').forEach((b) => {
+      const to = +b.dataset.n; if (!(to > 0)) return;
+      const t0 = performance.now(), dur = Math.min(900, 320 + to * 45);
+      const step = (t) => { const k = Math.min(1, (t - t0) / dur); b.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1 && b.isConnected) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+  }
+  // the robot turaco: idle life, actions, a tap, flying in and a party
+  const BIRD_ACTS = ['look', 'tilt', 'preen', 'stretch', 'bob', 'chirp', 'turn'];
+  function bird(spot) {
+    const svg = spot.querySelector('svg.bird'); if (!svg) return null;
+    const P = (c) => svg.querySelector('.b-' + c);
+    const B = { busy: false, last: '', timer: 0, home: svg.classList.contains('flip') };
+    const flap = (n, ms, delay) => {
+      play(P('wingf'), [{ transform: 'rotate(0deg)' }, { transform: 'rotate(96deg)' }, { transform: 'rotate(0deg)' }], { duration: ms, iterations: n, easing: EASE.io, delay: (delay || 0) + 30 });
+      return play(P('wing'), [{ transform: 'rotate(0deg)' }, { transform: 'rotate(108deg)' }, { transform: 'rotate(0deg)' }], { duration: ms, iterations: n, easing: EASE.io, delay: delay || 0 });
+    };
+    const hop = (high) => {
+      flap(2, 170, 110);
+      play(P('shadow'), [{ transform: 'none' }, { transform: 'scale(.6)', opacity: .06, offset: .5 }, { transform: 'none' }], { duration: 620, easing: EASE.io });
+      return play(P('all'), [{ transform: 'none' }, { transform: 'translateY(1.5px) scale(1.06,.9)', offset: .16 }, { transform: 'translateY(-' + (high || 20) + 'px) scale(.95,1.07)', offset: .5 },
+        { transform: 'translateY(0) scale(1.08,.9)', offset: .82 }, { transform: 'none' }], { duration: 620, easing: EASE.io });
+    };
+    const chirp = () => {
+      play(P('upper'), [{ transform: 'none' }, { transform: 'rotate(-9deg)' }, { transform: 'none' }], { duration: 190, iterations: 2, easing: EASE.io });
+      play(P('lower'), [{ transform: 'none' }, { transform: 'rotate(15deg)' }, { transform: 'none' }], { duration: 190, iterations: 2, easing: EASE.io });
+      play(P('head'), [{ transform: 'none' }, { transform: 'rotate(-6deg)', offset: .3 }, { transform: 'none' }], { duration: 520 });
+      return play(P('note'), [{ opacity: 0, transform: 'translate(0,4px) scale(.6)' }, { opacity: 1, transform: 'translate(3px,-4px)', offset: .3 }, { opacity: 0, transform: 'translate(9px,-16px) rotate(12deg)' }], { duration: 1100 });
+    };
+    const ACT = {
+      look: () => {
+        play(P('crest'), [{ transform: 'none' }, { transform: 'rotate(5deg)', offset: .2 }, { transform: 'rotate(5deg)', offset: .75 }, { transform: 'none' }], { duration: 1500, delay: 60 });
+        return play(P('head'), [{ transform: 'none' }, { transform: 'rotate(-11deg)', offset: .18 }, { transform: 'rotate(-11deg)', offset: .72 }, { transform: 'none' }], { duration: 1500 });
+      },
+      tilt: () => play(P('head'), [{ transform: 'none' }, { transform: 'rotate(15deg)', offset: .2 }, { transform: 'rotate(13deg)', offset: .7 }, { transform: 'none' }], { duration: 1400, easing: EASE.io }),
+      preen: () => {
+        play(P('wing'), [{ transform: 'none' }, { transform: 'rotate(18deg)', offset: .3 }, { transform: 'rotate(18deg)', offset: .7 }, { transform: 'none' }], { duration: 1300 });
+        return play(P('head'), [{ transform: 'none' }, { transform: 'translate(-5px,8px) rotate(-38deg)', offset: .28 }, { transform: 'translate(-4px,7px) rotate(-30deg)', offset: .42 },
+          { transform: 'translate(-5px,8px) rotate(-38deg)', offset: .56 }, { transform: 'translate(-4px,7px) rotate(-30deg)', offset: .7 }, { transform: 'none' }], { duration: 1300, easing: EASE.io });
+      },
+      stretch: () => {
+        play(P('wingf'), [{ transform: 'none' }, { transform: 'rotate(80deg)', offset: .3 }, { transform: 'rotate(80deg)', offset: .7 }, { transform: 'none' }], { duration: 1200, delay: 50 });
+        play(P('crest'), [{ transform: 'none' }, { transform: 'scale(1.14)', offset: .3 }, { transform: 'scale(1.14)', offset: .7 }, { transform: 'none' }], { duration: 1200 });
+        return play(P('wing'), [{ transform: 'none' }, { transform: 'rotate(92deg)', offset: .3 }, { transform: 'rotate(86deg)', offset: .7 }, { transform: 'none' }], { duration: 1200 });
+      },
+      bob: () => play(P('all'), [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.04,.92)' }, { transform: 'none' }], { duration: 260, iterations: 2, easing: EASE.io }),
+      chirp,
+      turn: async () => { const a = hop(14); await wait(300); svg.classList.toggle('flip'); return done(a); },
+      hop: () => hop(),
+    };
+    B.act = async (name) => {
+      if (B.busy || still()) return;
+      B.busy = true; B.last = name;
+      try { await done(ACT[name]()); } finally { B.busy = false; }
+    };
+    // now and then it does something of its own; it goes back to its usual side after turning away
+    const tick = () => {
+      if (!spot.isConnected) return;
+      B.timer = setTimeout(tick, rnd(3800, 8200));
+      if (document.hidden || B.busy || still()) return;
+      if (svg.classList.contains('flip') !== B.home && Math.random() < .7) { B.act('turn'); return; }
+      const opts = BIRD_ACTS.filter((a) => a !== B.last); B.act(opts[Math.floor(Math.random() * opts.length)]);
+    };
+    B.flyIn = async () => {
+      if (still()) return;
+      B.busy = true;
+      const r = spot.getBoundingClientRect(), dx = Math.max(160, innerWidth - r.left + 30), dy = -Math.min(150, r.top + 90);
+      svg.classList.add('fly');
+      await done(play(spot, [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'translate(' + Math.round(dx * .4) + 'px,' + Math.round(dy * .05 - 26) + 'px)', offset: .6 }, { transform: 'none' }],
+        { duration: 1000, easing: 'cubic-bezier(.25,.6,.3,1)' }));
+      svg.classList.remove('fly');
+      await done(play(P('all'), [{ transform: 'translateY(-4px) scale(.95,1.07)' }, { transform: 'scale(1.1,.88)', offset: .45 }, { transform: 'none' }], { duration: 340, easing: EASE.io }));
+      B.busy = false;
+    };
+    B.party = async () => {
+      B.busy = true;
+      for (let i = 0; i < 3; i++) await done(hop(i === 1 ? 26 : 18));
+      await done(chirp()); B.busy = false;
+    };
+    // a tap always gets an answer
+    spot.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (B.busy) { flap(1, 200); return; }
+      const next = B.last === 'hop' ? 'chirp' : 'hop';
+      B.act(next).then(() => { if (next === 'hop' && Math.random() < .5) chirp(); });
+    });
+    B.timer = setTimeout(tick, rnd(2600, 5200));
+    return B;
+  }
+  // after a screen is drawn: wake its characters; entered: the screen is new
+  function wake(entered) {
+    el.screen.querySelectorAll('.perch').forEach((spot) => {
+      if (spot._b) return;
+      const B = spot._b = bird(spot); if (!B || !entered || still()) return;
+      if (spot.dataset.bird === 'saved') B.flyIn().then(() => B.party());
+      else if (S.greet) { S.greet = false; B.flyIn(); }
+      else setTimeout(() => B.act('look'), 450);
+    });
+    if (!entered || still()) return;
+    if (S.screen === 'menu' || S.screen === 'saved') countUp();
+    if (S.screen === 'saved') {
+      const t = el.screen.querySelector('.party svg.tab');
+      play(t, [{ transform: 'none' }, { transform: 'translateY(-16px) scale(.97,1.04)', offset: .45 }, { transform: 'translateY(0) scale(1.05,.94)', offset: .8 }, { transform: 'none' }],
+        { duration: 560, iterations: 3, delay: 120, easing: EASE.io });
+    }
+    const p = el.screen.querySelector('.gps .stage svg.pin');
+    if (p) play(p, [{ transform: 'translateY(-90px)', opacity: 0 }, { transform: 'translateY(0) scale(1.06,.9)', opacity: 1, offset: .55 }, { transform: 'translateY(-10px)', offset: .75 }, { transform: 'none' }],
+      { duration: 760, delay: 80, easing: EASE.io });
   }
 
   // ---------------------------------------------------------------- events
@@ -845,9 +1109,15 @@
     const act = b.dataset.act;
     if (act === 'menu') { clearTimeout(advance); leave('menu'); rerender(); return; }
     if (act === 'interview') { S.screen = 'start'; rerender(); return; }
-    if (act === 'records' || act === 'settings' || act === 'logout') { S.screen = act; rerender(); return; }
+    if (act === 'records' || act === 'settings' || act === 'logout' || act === 'notes') {
+      S.screen = act; rerender();
+      // a folder on the home screen opens Records at its own group
+      const g = b.dataset.g && b.dataset.g !== 'drafts' && document.getElementById('g-' + b.dataset.g);
+      if (g) g.scrollIntoView({ block: 'start' });
+      return;
+    }
     if (act === 'signout') { logOut(); rerender(); return; }
-    if (act === 'resign') { logOut('Type your PIN to sign in again. The tablet needs signal for this.'); rerender(); return; }
+    if (act === 'resign') { logOut('Sign in again with signal.'); rerender(); return; }
     if (act === 'resume') { const r = recs().find((x) => x.cid === b.dataset.id); if (r) { load(r); S.screen = 'q'; rerender(); } return; }
     if (act === 'askdiscard') { S.discard = b.dataset.id; S.screen = 'discard'; rerender(); return; }
     if (act === 'discard') { discard(S.discard).then(() => { S.discard = null; S.screen = 'records'; rerender(); }); return; }
@@ -856,24 +1126,24 @@
     if (act === 'visit') { openNew(b.dataset.v); rerender(); return; }
     if (act === 'finish') { finish(); return; }
     if (act === 'restart') { leave('start'); rerender(); return; }
-    if (act === 'back') { if (S.screen === 'end') { S.screen = 'q'; S.pos = seq().length - 1; rerender(); } else go(-1); return; }
+    if (act === 'back') { if (S.screen === 'end') { S.screen = 'q'; S.pos = seq().length - 1; S.dir = -1; rerender(); } else go(-1); return; }
     if (act === 'next') { go(1); return; }
     if (S.screen !== 'q') return;
     const it = seq()[S.pos]; if (!it) return;
     const k = key(it), q = it.q;
     if (act === 'pick') {
       const i = +b.dataset.i;
-      if (q.type === 'choice') { S.ans[k] = i; touch(); rerender(); clearTimeout(advance); advance = setTimeout(() => go(1), 280); return; }
+      if (q.type === 'choice') { S.ans[k] = i; touch(); rerender(); kick('.opt[data-i="' + i + '"]', 'pop'); clearTimeout(advance); advance = setTimeout(() => go(1), 280); return; }
       let v = Array.isArray(S.ans[k]) ? S.ans[k].slice() : [];
       if (v.includes(i)) v = v.filter((x) => x !== i); else if (i === q.none) v = [i]; else v = v.filter((x) => x !== q.none).concat(i);
-      S.ans[k] = v; touch(); rerender(); return;
+      S.ans[k] = v; touch(); rerender(); if (v.includes(i)) kick('.opt[data-i="' + i + '"]', 'pop'); return;
     }
     if (act === 'cur') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.cur = b.dataset.c; S.ans[k] = v; touch(); rerender(); return; }
     if (act === 'na') { const v = S.ans[k] || { v: '', cur: 'L$', na: false }; v.na = !v.na; S.ans[k] = v; touch(); rerender(); return; }
-    if (act === 'inc' || act === 'dec') { const v = typeof S.ans[k] === 'number' ? S.ans[k] : (act === 'inc' && q.min ? q.min - 1 : 0); S.ans[k] = Math.max(0, v + (act === 'inc' ? 1 : -1)); touch(); rerender(); return; }
+    if (act === 'inc' || act === 'dec') { const v = typeof S.ans[k] === 'number' ? S.ans[k] : (act === 'inc' && q.min ? q.min - 1 : 0); S.ans[k] = Math.max(0, v + (act === 'inc' ? 1 : -1)); touch(); rerender(); kick('.step input', 'bump'); return; }
     if (act === 'retake') { if (S.photos[k]) URL.revokeObjectURL(S.photos[k]); delete S.photos[k]; delete S.pmeta[k]; db.del('photos', S.rec.cid + '|' + k); touch(); rerender(); return; }
     if (act === 'gps') { findLocation(k); return; }
-    if (act === 'nogps') { S.ans[k] = { missing: (S.gps && S.gps.err) || 'The tablet could not find the location.' }; S.gps = null; touch(); rerender(); }
+    if (act === 'nogps') { S.ans[k] = { missing: (S.gps && S.gps.err) || 'Location not found.' }; S.gps = null; touch(); rerender(); }
   });
   const loginOk = () => { const i = document.getElementById('lg-id'), p = document.getElementById('lg-pin'); return !!i && !!p && /^[A-Za-z0-9-]{2,20}$/.test(i.value.trim()) && /^\d{4}$/.test(p.value); };
   document.addEventListener('submit', (e) => {
@@ -930,8 +1200,17 @@
     navigator.serviceWorker.register('/field/sw.js', { scope: '/field/' }).catch((e) => console.warn('[field] offline use is not available:', e.message));
   }
 
+  // the opening screen: the bird flies in and lands on the seal while the tablet's storage opens
+  function splashBird() {
+    const w = el.screen.querySelector('.splash.boot .sealwrap'); if (!w) return Promise.resolve();
+    w.insertAdjacentHTML('beforeend', perch('opening', 70, true));
+    const spot = w.querySelector('.perch'), B = spot._b = bird(spot);
+    if (!B || still()) return Promise.resolve();
+    return B.flyIn().then(() => { B.act('chirp'); });
+  }
   (async function boot() {
     loadSet(); applySet();
+    const landed = splashBird();
     try { await db.open(); } catch (e) {
       el.screen.innerHTML = '<div class="signin"><h1>This tablet cannot store visits</h1><p class="help">The browser refused storage (' + esc(e && e.message) + '). Use Chrome, not a private window.</p></div>';
       return;
@@ -939,7 +1218,11 @@
     let id = null, upd = false;
     try { id = sessionStorage.getItem(SESSION); upd = !!sessionStorage.getItem(UPDATED); sessionStorage.removeItem(UPDATED); } catch { /* private mode */ }
     try { S.prefill = id || localStorage.getItem(LAST) || ''; } catch { /* private mode */ }
-    if (id) say(upd ? 'The field app was updated. Type your PIN to carry on.' : 'Type your PIN to carry on.');
+    if (id) say(upd ? 'App updated. Enter your PIN.' : 'Enter your PIN.');
+    if (!still()) {
+      await Promise.all([landed, wait(2400 - performance.now())]);
+      const ld = el.screen.querySelector('.load'); if (ld) { ld.classList.add('ready'); await wait(320); }
+    }
     S.screen = 'login'; rerender();
   })();
 })();

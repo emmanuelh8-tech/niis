@@ -3,6 +3,7 @@
 //
 //   POST /field/api/signin    { officer, pin, device, tablet }  ->  { token, officer, recovery }   (the first sign-in on a tablet needs signal)
 //   GET  /field/api/me        Bearer token              ->  { officer }          (is this tablet still allowed to send?)
+//   GET  /field/api/me/photo  Bearer token, If-None-Match  ->  { photo, sha } or 304  the profile photo an administrator added
 //   POST /field/api/photo     ?cid=<visit>&key=<question>, a JPEG body  ->  { sha256, bytes }
 //   POST /field/api/visits    one finished visit as JSON ->  { receipt, received_at, duplicate, resent }
 //   GET  /field/api/returned  Bearer token              ->  { officer, visits }  the officer's visits sent back to correct
@@ -95,12 +96,19 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
     if (tablet && S.keysReady) recovery = (await S.recoveryFor(id, tablet)) || crypto.randomBytes(32).toString('base64url');
     await S.addDevice({ token_hash: sha256(token), officer_id: id, label: clip(b.device, 80), expires_at: expires, ...(S.keysReady ? { tablet_id: tablet, recovery } : {}) });
     tries.delete(ip);
-    return out(res, 200, { token, expires, officer: card(S, o), ...(recovery ? { recovery } : {}) });
+    const pic = await photoOf(S, id).catch(() => undefined);
+    return out(res, 200, { token, expires, officer: card(S, o), ...(recovery ? { recovery } : {}), ...(pic !== undefined ? { photo: pic } : {}) });
   }
 
   // what the tablet learns about its officer; settings: may they change the app's settings beyond the theme
   // (an administrator opens them in the console; docs/sql/field-settings.sql)
   const card = (S, o) => ({ id: o.id, name: o.name, county: o.county, settings: !!(S.settingsReady && o.can_settings) });
+
+  // the officer's profile photo as a data URL with its SHA-256, or null when the administrator has added none
+  async function photoOf(S, id) {
+    const buf = await S.getOfficerPhoto(id);
+    return buf ? { data: 'data:image/jpeg;base64,' + Buffer.from(buf).toString('base64'), sha: sha256(buf) } : null;
+  }
 
   async function who(S, req) {
     const m = /^Bearer ([A-Za-z0-9_-]{20,80})$/.exec(req.headers.authorization || '');
@@ -208,6 +216,12 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
       const w = await who(S, req);
       if (!w) { req.resume(); return fail(res, 401, 'Sign in again on this tablet, with signal.', { signin: true }), true; }
       if (route === 'me' && req.method === 'GET') return out(res, 200, { officer: w.officer }), true;
+      if (route === 'me/photo' && req.method === 'GET') {
+        const pic = await photoOf(S, w.officer.id);
+        const tag = pic ? pic.sha : 'none';
+        if (String(req.headers['if-none-match'] || '').replace(/"/g, '') === tag) { res.writeHead(304, { 'Cache-Control': 'no-store' }); res.end(); return true; }
+        return out(res, 200, { photo: pic }), true;
+      }
       if (route === 'photo' && req.method === 'POST') return await photo(S, w, req, res, url), true;
       if (route === 'visits' && req.method === 'POST') return await visit(S, w, req, res), true;
       if (route === 'returned' && req.method === 'GET') {

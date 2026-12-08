@@ -2,7 +2,7 @@
 // Built by fieldform/app/build.js from fieldform/app/sw.src.js; do not edit by hand.
 // A new build has a new BUILD stamp, so the browser installs it and drops the old copy.
 'use strict';
-const BUILD = '74f766b0365d';
+const BUILD = '550b3f109ae1';
 const SHELL = 'niis-field-' + BUILD;
 const FONTS = 'niis-field-fonts';
 const PRECACHE = ["/field/index.html","/field/privacy.html","/field/app.css","/field/app.js","/field/form.js","/field/geo.js","/field/manifest.webmanifest","/field/fonts/Figtree-Regular.ttf","/field/fonts/Figtree-SemiBold.ttf","/field/fonts/Figtree-Bold.ttf","/field/icons/seal-256.png","/field/icons/icon-192.png","/field/icons/icon-512.png","/field/icons/maskable-512.png"];

@@ -401,7 +401,7 @@ const niis = createConsole({
 const fieldStore = createFieldStore({ sdb, root: __dirname });
 const fieldApi = createFieldApi({ store: fieldStore, readBody, readBodyBuffer, hashPassword, verifyPassword, REVIEW });
 const fieldAdmin = createFieldAdmin({ store: fieldStore, K: views._kit, P: require('./niis/console-views')._parts,
-  send, redirect, parseForm, readBody, hashPassword, audit: niis.audit,
+  send, redirect, parseForm, readBody, readBodyBuffer, parseMultipart: imagestore.parseMultipart, hashPassword, audit: niis.audit,
   // county supervisors are website accounts; a new one is a public account the administrator makes in Field Teams
   users: {
     byEmail: async (email) => (await sdb.sel(`users?select=id,name,email,role,status&email=eq.${sdb.enc(email)}`))[0] || null,

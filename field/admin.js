@@ -2,7 +2,7 @@
 //   /admin/field                    the Field Vault: every visit the tablets have sent, newest first
 //   /admin/field/visits/<id>        one visit: where, who, every answer and photo
 //   /admin/field/officers           the field officers: add one, suspend, sign out of every tablet, open their app settings
-//   /admin/field/officers/<id>/edit change the number, name, county or PIN, or delete an officer with no visits
+//   /admin/field/officers/<id>/edit change the number, name, county, PIN or profile photo, or delete an officer with no visits
 //   /admin/field/supervisors        one website account per county reviews that county's visits
 //   /field-review                   the county supervisor's own pages: accept a visit, or flag it with a note
 // The administrator types each PIN; it is kept only as a scrypt hash.
@@ -52,10 +52,25 @@ const STATUS = {
 const pinField = (name, label, required) => `<label>${label}<input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="new-password"${required ? ' required' : ' placeholder="Leave empty"'}></label>`;
 
 // users: { byEmail(email), byIds(ids), create({ email, name, password }) } for supervisor accounts (server.js)
-module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseForm, readBody, hashPassword, audit, users }) {
+// The officer's profile photo: an administrator uploads it on the officer's edit page; it is cut to a square and
+// kept in the private photo bucket. The app shows it on its home screen.
+const PHOTO_MAX = 8 * 1024 * 1024;
+let sharpLib;
+const sharp = () => { if (sharpLib === undefined) { try { sharpLib = require('sharp'); } catch { sharpLib = null; } } return sharpLib; };
+async function squarePhoto(buf) {
+  const sh = sharp();
+  if (sh) return sh(buf, { limitInputPixels: 80e6 }).rotate().resize(360, 360, { fit: 'cover', position: 'attention' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  if (buf[0] === 0xff && buf[1] === 0xd8 && buf.length <= 2e6) return buf; // no image library on this server: a JPEG as it is
+  throw new Error('unreadable');
+}
+const AV_CSS = '.ft-av{flex:none;display:inline-grid;place-items:center;overflow:hidden;border-radius:50%;background:#E8EEF8;color:#0B2C63;font-weight:800;line-height:1}.ft-av img{width:100%;height:100%;object-fit:cover;display:block}.ft-who{display:inline-flex;align-items:center;gap:10px}';
+const initialsOf = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+
+module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseForm, readBody, readBodyBuffer, parseMultipart, hashPassword, audit, users }) {
   const { esc, fmt, fmtTs } = K;
   const { shell, head, tabs, empty, pill, kv, kpis, noticeHtml } = P;
   const countyOpts = (sel) => `<option value="">Choose a county</option>${COUNTIES.map((c) => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
+  const avatar = (o, src, size = 36) => `<span class="ft-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px">${src ? `<img src="${src}" alt="" loading="lazy">` : esc(initialsOf(o.name))}</span>`;
   const back = (res, to, notice) => redirect(res, to + (notice ? (to.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent(notice) : ''));
   const localNote = (S) => (S.mode === 'local'
     ? '<div class="cx-demo" role="note"><b>Test store on this computer.</b> Officers and visits are kept in data/field/ and never leave this computer. This computer has no Supabase secret key, so it uses this test store; the live site uses the database.</div>'
@@ -214,7 +229,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       const st = o.status !== 'active' ? pill('mute', 'Suspended') : locked ? pill('warn', 'Locked: wrong PINs') : pill('ok', 'Active');
       const id = esc(o.id);
       return `<tr>
-        <td style="white-space:nowrap"><b class="mono">${id}</b></td><td>${esc(o.name)}</td><td>${esc(o.county || '')}</td><td>${st}</td>
+        <td style="white-space:nowrap"><b class="mono">${id}</b></td><td><span class="ft-who">${avatar(o, `/admin/field/officers/${id}/photo`)}${esc(o.name)}</span></td><td>${esc(o.county || '')}</td><td>${st}</td>
         <td class="num">${fmt(live[o.id] || 0)}</td><td class="muted">${esc(lastSeen[o.id] ? fmtTs(lastSeen[o.id]) : 'Never')}</td><td class="num">${fmt(sent[o.id] || 0)}</td>
         <td style="white-space:nowrap">${S.settingsReady ? `${o.can_settings ? pill('ok', 'Open') : pill('mute', 'Locked')}
           <form method="post" action="/admin/field/officers/${id}/settings" class="inline-form"><input type="hidden" name="to" value="${o.can_settings ? 'off' : 'on'}"><button class="btn btn-sm btn-ghost" type="submit" title="${o.can_settings ? 'Text size, screen and sending go back to the NIIS defaults on this officer&#39;s tablets' : 'Let this officer change the text size, the screen and sending on their tablet'}">${o.can_settings ? 'Lock' : 'Open'}</button></form>` : pill('mute', 'Locked')}</td>
@@ -228,7 +243,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline. Officers install the app from www.niiplr.org/app.', actions: '<a class="btn btn-ghost" href="/field/install.html" target="_blank" rel="noopener">App install page</a>' })}
       ${noticeHtml(notice)}${localNote(S)}
       ${sectionTabs('officers', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
-      <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}</style>
+      <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}${AV_CSS}</style>
       <section class="panel"><h3>Add an officer</h3>
         <form method="post" action="/admin/field/officers/add" class="cx-form" autocomplete="off">
           <label>Officer number<input name="id" required pattern="[A-Za-z0-9-]{2,20}" maxlength="20" placeholder="For example EN-001" value="${esc(f.id || '')}" class="ft-upper"></label>
@@ -243,14 +258,23 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         : empty('No field officers yet. Add the first one above.')}` });
   }
 
-  function editPage(ctx, S, { o, visitCount, notice, f = {} }) {
+  function editPage(ctx, S, { o, visitCount, photo, notice, f = {} }) {
     const id = esc(o.id);
     const v = (k) => esc(f[k] != null ? f[k] : o[k] || '');
     const locked = visitCount > 0;
     return shell(ctx, { title: 'Edit ' + o.id, active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams · Field officers', title: 'Edit officer ' + o.id, lede: 'Change the details below and save. To keep the current PIN, leave both PIN boxes empty.', actions: '<a class="btn btn-ghost" href="/admin/field/officers">All officers</a>' })}
       ${noticeHtml(notice)}${localNote(S)}
-      <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}</style>
+      <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}${AV_CSS}
+        .ft-photo{display:flex;gap:26px;align-items:center;flex-wrap:wrap}.ft-photo .ft-av{box-shadow:0 0 0 4px #fff,0 0 0 6px #CFD8E8}.ft-photo>div{flex:1;min-width:280px}
+        .ft-photo .ft-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}.ft-photo .ft-acts form{display:flex;gap:10px;align-items:center;margin:0}.ft-photo input[type=file]{max-width:300px}</style>
+      <section class="panel"><h3>Profile photo</h3>
+        <div class="ft-photo">${avatar(o, photo ? 'data:image/jpeg;base64,' + photo.toString('base64') : '', 112)}
+          <div><p class="muted" style="margin:0">Shown on the home screen of ${esc(o.name)}'s app, from the next time the tablet has signal. Use a clear photo of the face: JPEG, PNG or WebP, up to 8 MB.</p>
+            <div class="ft-acts"><form method="post" action="/admin/field/officers/${id}/photo" enctype="multipart/form-data"><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required><button class="btn btn-teal btn-sm" type="submit">${photo ? 'Replace photo' : 'Upload photo'}</button></form>
+            ${photo ? `<form method="post" action="/admin/field/officers/${id}/photo-remove" class="inline-form" data-confirm="Remove ${esc(o.name)}'s photo? The app shows their initials instead."><button class="btn btn-sm btn-ghost" type="submit">Remove photo</button></form>` : ''}</div></div>
+        </div>
+      </section>
       <section class="panel"><h3>Details</h3>
         <form method="post" action="/admin/field/officers/${id}/edit" class="cx-form" autocomplete="off">
           <label>Officer number<input name="id" required pattern="[A-Za-z0-9-]{2,20}" maxlength="20" value="${v('id')}" class="ft-upper"${locked ? ' readonly' : ''}></label>
@@ -379,7 +403,37 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     if (em && req.method === 'GET') {
       const o = await S.getOfficer(em[1]);
       if (!o) return back(res, '/admin/field/officers', 'That officer is not on the list.'), true;
-      return send(res, 200, editPage(ctx, S, { o, visitCount: await S.officerVisitCount(o.id), notice })), true;
+      const [visitCount, photo] = await Promise.all([S.officerVisitCount(o.id), S.getOfficerPhoto(o.id).catch(() => null)]);
+      return send(res, 200, editPage(ctx, S, { o, visitCount, photo, notice })), true;
+    }
+    // the officer's photo, or their initials when there is none
+    const phm = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/photo$/.exec(p);
+    if (phm && req.method === 'GET') {
+      const o = await S.getOfficer(phm[1]);
+      if (!o) return send(res, 404, 'No such officer'), true;
+      const buf = await S.getOfficerPhoto(o.id).catch(() => null);
+      const body = buf || Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="#E8EEF8"/><text x="40" y="51" text-anchor="middle" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="30" fill="#0B2C63">${esc(initialsOf(o.name))}</text></svg>`);
+      const etag = '"' + require('node:crypto').createHash('sha1').update(body).digest('hex').slice(0, 20) + '"';
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, { ETag: etag, 'Cache-Control': 'private, no-cache' }); res.end(); return true; }
+      res.writeHead(200, { 'Content-Type': buf ? 'image/jpeg' : 'image/svg+xml', ETag: etag, 'Cache-Control': 'private, no-cache', 'X-Content-Type-Options': 'nosniff' });
+      res.end(body);
+      return true;
+    }
+    // a new photo: a multipart upload, read before the form parser below
+    if (phm && req.method === 'POST') {
+      const o = await S.getOfficer(phm[1]);
+      if (!o) { req.resume(); return back(res, '/admin/field/officers', 'That officer is not on the list.'), true; }
+      const to = `/admin/field/officers/${o.id}/edit`;
+      if ((+req.headers['content-length'] || 0) > PHOTO_MAX + 64 * 1024) { req.resume(); return back(res, to, 'That photo is larger than 8 MB. Choose a smaller one.'), true; }
+      let parts;
+      try { parts = parseMultipart(await readBodyBuffer(req, PHOTO_MAX + 64 * 1024), req.headers['content-type']) || []; } catch { return back(res, to, 'That photo is larger than 8 MB. Choose a smaller one.'), true; }
+      const file = parts.find((x) => x.name === 'photo' && x.filename != null && x.data.length);
+      if (!file) return back(res, to, 'Choose a photo first.'), true;
+      let jpg;
+      try { jpg = await squarePhoto(file.data); } catch { return back(res, to, 'NIIS cannot read that file. Use a JPEG, PNG or WebP photo.'), true; }
+      await S.putOfficerPhoto(o.id, jpg);
+      audit(user, 'field.officer_photo', o.id, { bytes: jpg.length });
+      return back(res, to, `Photo saved. ${o.name} sees it in the app the next time the tablet has signal.`), true;
     }
     if (p === '/admin/field/officers' && req.method === 'GET') {
       const [officers, devices, visits, supervisors] = await Promise.all([S.listOfficers(), S.listDevices(), S.listVisits(5000), S.listSupervisors()]);
@@ -450,7 +504,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       audit(user, 'field.supervisor_set', county, { account: email, new_account: made });
       return back(res, '/admin/field/supervisors', `${u.name} now reviews ${county}.` + (made ? ' Their account was made: give them the email and the password in person. They sign in on the website and open Field review.' : ' They see it under Field review when they sign in.')), true;
     }
-    const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(edit|delete|status|signout|settings)$/.exec(p);
+    const om = /^\/admin\/field\/officers\/([A-Z0-9-]{2,20})\/(edit|delete|status|signout|settings|photo-remove)$/.exec(p);
     if (om) {
       const o = await S.getOfficer(om[1]);
       if (!o) return back(res, '/admin/field/officers', 'That officer is not on the list.'), true;
@@ -464,20 +518,27 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         const renamed = id !== o.id;
         if (!err && renamed && visitCount) err = `The number cannot change: ${o.id} has sent visits, and each one is kept under this number.`;
         if (!err && renamed && await S.getOfficer(id)) err = `That officer number, ${id}, is taken. Choose another.`;
-        if (err) return send(res, 200, editPage(ctx, S, { o, visitCount, notice: err, f: { id, name, county: f.county } })), true;
+        if (err) return send(res, 200, editPage(ctx, S, { o, visitCount, photo: await S.getOfficerPhoto(o.id).catch(() => null), notice: err, f: { id, name, county: f.county } })), true;
         const patch = { name: name.slice(0, 80), county: f.county };
         if (newPin) Object.assign(patch, { pin_hash: hashPassword(f.pin), failed_pins: 0, locked_until: null });
         const was = o.id, changed = [renamed && 'number', name !== o.name && 'name', f.county !== o.county && 'county', newPin && 'PIN'].filter(Boolean);
         if (renamed) { await S.deleteOfficerDevices(was); patch.id = id; } // tablets signed in under the old number must sign in again
         await S.updateOfficer(was, patch);
+        if (renamed) { const ph = await S.getOfficerPhoto(was).catch(() => null); if (ph) { await S.putOfficerPhoto(id, ph); await S.delOfficerPhoto(was); } } // the photo follows the new number
         audit(user, 'field.officer_edit', id, { changed: changed.join(', ') || 'nothing', ...(renamed ? { was } : {}) });
         const msg = !changed.length ? `Nothing changed for ${id}.`
           : `Saved ${id}: ${changed.join(', ')} changed.` + (renamed ? ` The officer now signs in as ${id}, with signal.` : newPin ? ' The officer uses the new PIN from the next sign-in with signal.' : '');
         return back(res, '/admin/field/officers', msg), true;
       }
+      if (om[2] === 'photo-remove') {
+        await S.delOfficerPhoto(o.id);
+        audit(user, 'field.officer_photo_remove', o.id);
+        return back(res, `/admin/field/officers/${o.id}/edit`, `Photo removed. The app shows ${o.name}'s initials instead.`), true;
+      }
       if (om[2] === 'delete') {
         if (await S.officerVisitCount(o.id)) return back(res, `/admin/field/officers/${o.id}/edit`, `${o.id} has sent visits, so the officer stays on record. Use Suspend instead.`), true;
         await S.deleteOfficer(o.id);
+        await S.delOfficerPhoto(o.id).catch(() => {});
         audit(user, 'field.officer_delete', o.id, { name: o.name });
         return back(res, '/admin/field/officers', `Officer ${o.id} deleted.`), true;
       }

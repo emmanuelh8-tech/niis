@@ -74,6 +74,15 @@ function supabaseStore(sdb, reviewReady, keysReady, settingsReady) {
       }
     },
     getPhoto: (cid, key) => sdb.storageGet(BUCKET, `${cid}/${key}.jpg`),
+    // the officer's profile photo, which an administrator adds in the console: officers/<id>.jpg in the same private bucket
+    async putOfficerPhoto(id, buf) { await sdb.storageDel(BUCKET, `officers/${id}.jpg`); await sdb.storagePut(BUCKET, `officers/${id}.jpg`, buf, 'image/jpeg'); },
+    async getOfficerPhoto(id) {
+      try { return await sdb.storageGet(BUCKET, `officers/${id}.jpg`); } catch (e) {
+        if (/ (400|404) |not.?found/i.test(e.message || '')) return null; // no photo yet
+        throw e;
+      }
+    },
+    delOfficerPhoto: (id) => sdb.storageDel(BUCKET, `officers/${id}.jpg`),
   };
 }
 
@@ -130,6 +139,9 @@ function localStore(root) {
       const f = path.join(d, safe(key) + '.jpg'); if (replace || !fs.existsSync(f)) fs.writeFileSync(f, buf);
     },
     async getPhoto(cid, key) { return fs.readFileSync(path.join(photoDir, safe(cid), safe(key) + '.jpg')); },
+    async putOfficerPhoto(id, buf) { const d = path.join(photoDir, '_officers'); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, safe(id) + '.jpg'), buf); },
+    async getOfficerPhoto(id) { try { return fs.readFileSync(path.join(photoDir, '_officers', safe(id) + '.jpg')); } catch { return null; } },
+    async delOfficerPhoto(id) { try { fs.unlinkSync(path.join(photoDir, '_officers', safe(id) + '.jpg')); } catch { /* none */ } },
   };
 }
 

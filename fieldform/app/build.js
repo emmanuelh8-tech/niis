@@ -2,7 +2,8 @@
 //   form.js   the questions (fieldform/data.js, verbatim), the form version and counties, indicator names, icons
 //   geo.js    the location check (fieldform/geo.js) with the county outlines
 //   sw.js     the service worker (fieldform/app/sw.src.js), stamped so tablets pick up each new build
-//   fonts/    Figtree, so the app reads well with no signal
+//   fonts/    Geist, the app's face (fieldform/app/fonts, SIL Open Font License), and Figtree for the privacy page
+//   bg/       the screen backgrounds: the website's own photos, cut down once here (names carry a hash) + bg.css
 //   icons/    the NIIP seal at the sizes a phone asks for
 // The hand-written files (index.html, app.js, app.css, manifest.webmanifest) are in public/field/.
 // Run after changing the form or the app: node fieldform/app/build.js
@@ -16,7 +17,14 @@ const { FORM, COUNTIES, formVersion } = require('../../field/meta');
 
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'public', 'field');
-const FONT_CSS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@800;900&display=swap'; // must match the link in public/field/index.html
+// the screen backgrounds (app.css uses them through bg.css): [name, photo in public/img, width, height, focus x (0-1), blur]
+const BACKGROUNDS = [
+  ['mast', 'about/hero.jpg', 540, 960, 0.68, 0],      // the mast over Monrovia at dusk: loading, sign-in (phone)
+  ['mast-wide', 'about/hero.jpg', 1280, 714, 0.5, 0], // the same on a tablet
+  ['haze', 'about/hero.jpg', 480, 268, 0.5, 14],      // the same, blurred: the glow at the top of the other screens
+  ['field', 'about/field.jpg', 1000, 746, 0.5, 0],    // two officers walking to a village: the home screen
+  ['server', 'about/sovereignty.jpg', 900, 1000, 0.5, 0], // the server room: a visit saved or sent
+];
 const ICONS_USED = ['home', 'logout', 'sliders', 'doc', 'inbox', 'cloudup', 'check', 'pin', 'camera', 'rotate', 'shield', 'calendar'];
 
 (async () => {
@@ -57,6 +65,28 @@ return makeGeo(${JSON.stringify(box.window.LIBERIA_COUNTIES.map((c) => ({ name: 
 
   // 2. fonts
   for (const f of ['Figtree-Regular.ttf', 'Figtree-SemiBold.ttf', 'Figtree-Bold.ttf']) fs.copyFileSync(path.join(ROOT, 'letters', 'fonts', f), path.join(OUT, 'fonts', f));
+  fs.copyFileSync(path.join(__dirname, 'fonts', 'Geist.woff2'), path.join(OUT, 'fonts', 'Geist.woff2'));
+  fs.copyFileSync(path.join(__dirname, 'fonts', 'OFL.txt'), path.join(OUT, 'fonts', 'Geist-OFL.txt'));
+
+  // 2b. screen backgrounds: each photo cropped around its subject and sized for a phone or tablet. A file's name
+  // carries a hash of its bytes, so the service worker keeps it until the picture itself changes.
+  const BGD = path.join(OUT, 'bg');
+  fs.mkdirSync(BGD, { recursive: true });
+  const media = [], vars = [];
+  for (const [name, src, w, h, fx, blur] of BACKGROUNDS) {
+    const img = sharp(path.join(ROOT, 'public', 'img', src));
+    const m = await img.metadata();
+    const r = Math.min(m.width / w, m.height / h), cw = Math.round(w * r), ch = Math.round(h * r);
+    const left = Math.max(0, Math.min(m.width - cw, Math.round(m.width * fx - cw / 2))), top = Math.round((m.height - ch) / 2);
+    let pipe = sharp(path.join(ROOT, 'public', 'img', src)).extract({ left, top, width: cw, height: ch }).resize(w, h);
+    if (blur) pipe = pipe.blur(blur);
+    const buf = await pipe.jpeg({ quality: blur ? 70 : 64, mozjpeg: true, progressive: true }).toBuffer();
+    const file = name + '-' + crypto.createHash('sha256').update(buf).digest('hex').slice(0, 8) + '.jpg';
+    fs.writeFileSync(path.join(BGD, file), buf);
+    media.push('bg/' + file); vars.push('--bg-' + name + ': url(/field/bg/' + file + ');');
+  }
+  for (const f of fs.readdirSync(BGD)) if (!media.includes('bg/' + f)) fs.unlinkSync(path.join(BGD, f));
+  fs.writeFileSync(path.join(OUT, 'bg.css'), '/* NIIS Field app: the screen backgrounds. Built by fieldform/app/build.js; do not edit by hand. */' + String.fromCharCode(10) + ':root { ' + vars.join(' ') + ' }' + String.fromCharCode(10));
 
   // 3. icons: the seal as it is, and a maskable one with room around it on navy, for the home screen
   const seal = path.join(ROOT, 'public', 'img', 'brand', 'niip-seal-512.png');
@@ -67,14 +97,14 @@ return makeGeo(${JSON.stringify(box.window.LIBERIA_COUNTIES.map((c) => ({ name: 
   await sharp({ create: { width: 512, height: 512, channels: 4, background: '#0B2C63' } }).composite([{ input: inner, gravity: 'center' }]).png().toFile(path.join(OUT, 'icons', 'maskable-512.png'));
 
   // 4. sw.js, stamped with a hash of everything it keeps
-  const shell = ['index.html', 'privacy.html', 'app.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
+  const shell = ['index.html', 'privacy.html', 'app.css', 'bg.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Geist.woff2', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
     'icons/seal-256.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
   const h = crypto.createHash('sha256');
   shell.forEach((f) => h.update(fs.readFileSync(path.join(OUT, f))));
   const src = fs.readFileSync(path.join(__dirname, 'sw.src.js'), 'utf8');
   h.update(src);
   const build = h.digest('hex').slice(0, 12);
-  const sw = src.replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(shell.map((f) => '/field/' + f))).replace('__FONT_CSS__', JSON.stringify(FONT_CSS))
+  const sw = src.replace('__BUILD__', build).replace('__PRECACHE__', JSON.stringify(shell.map((f) => '/field/' + f))).replace('__MEDIA__', JSON.stringify(media.map((f) => '/field/' + f)))
     .replace('// Built by fieldform/app/build.js into public/field/sw.js; edit this source, then rebuild.', '// Built by fieldform/app/build.js from fieldform/app/sw.src.js; do not edit by hand.');
   fs.writeFileSync(path.join(OUT, 'sw.js'), sw);
   console.log(`public/field: form version ${version}, ${FORM.questions.length} questions, ${Object.keys(IND).length} indicators, build ${build}`);

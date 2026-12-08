@@ -29,6 +29,7 @@
     biz: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/>',
     shop: '<path d="M4 10v10h16V10"/><path d="M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
+    chevl: '<path d="M15 6l-6 6 6 6"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -59,17 +60,17 @@
   ];
 
   // ---------------------------------------------------------------- the look: the NIIP seal and three characters
-  // Three colour themes, each led by one NIIP colour (app.css, data-color); navy is the default. The characters
+  // Three colour themes, each led by one NIIP colour (app.css, data-color); red is the default. The characters
   // (a tablet, a cloud and a map pin) are original drawings in NIIP colours only; the fourth, the robot turaco,
   // is the bird from the website (public/robo-turaco.js) drawn flat, in its own colours. Each moving part is its
   // own group with its joint in app.css, so the motion section below can move it like an animator would.
   const COLORS = { navy: '#0B2C63', blue: '#2456D8', red: '#C81E2A' };
   const CC = { navy: '#0B2C63', navyLip: '#061D45', screen: '#DCE7FF', blue: '#2456D8', blueLip: '#163C9C', red: '#C81E2A', redLip: '#8F1520', sky: '#8FB0FF', dark: '#0A1F4D' };
-  // on a screen of the theme's colour, the tablet takes the other blue and the confetti a mix that shows on it
+  // on the dark photo of the saved screen: the tablet in royal blue, and confetti that shows on it
   const ON = {
-    navy: { body: CC.blue, lip: CC.blueLip, conf: ['#FFFFFF', CC.sky, '#E9505B', '#5C86EE'] },
-    blue: { body: CC.navy, lip: CC.navyLip, conf: ['#FFFFFF', CC.navy, '#F0525D', '#A9C2FF'] },
-    red: { body: CC.navy, lip: CC.navyLip, conf: ['#FFFFFF', CC.navy, '#F7B5BB', '#8FB0FF'] },
+    navy: { body: CC.blue, lip: CC.blueLip, conf: ['#FFFFFF', '#A9C2FF', '#5C86EE', '#F48A92'] },
+    blue: { body: CC.blue, lip: CC.blueLip, conf: ['#FFFFFF', '#8FB0FF', '#2F63E8', '#F48A92'] },
+    red: { body: CC.blue, lip: CC.blueLip, conf: ['#FFFFFF', '#FF8C93', '#D42531', '#8FB0FF'] },
   };
   const onDom = () => ON[S.set.color] || ON.navy;
   const eyes = (xs, y, mood) => (mood === 'happy'
@@ -269,7 +270,7 @@
   const S = {
     screen: 'boot', officer: null, offRec: null, list: [], visit: null, pos: 0, ans: {}, pmeta: {}, photos: {}, rec: null,
     flash: '', bad: false, prefill: '', busy: false, syncing: false, gps: null, discard: null, upd: false, reach: null, key: null, resume: null,
-    set: { size: 'm', theme: 'light', autosend: true, color: 'navy' },
+    set: { size: 'm', theme: 'dark', autosend: true, color: 'red' },
   };
   const el = { app: document.getElementById('app'), bl: document.getElementById('bl'), where: document.getElementById('where'), net: document.getElementById('net'), netT: document.getElementById('net-t'), prog: document.getElementById('prog'), screen: document.getElementById('screen') };
   const recs = () => S.list;
@@ -279,14 +280,16 @@
   const canSend = () => navigator.onLine && S.reach !== false;
   const say = (msg, bad) => { S.flash = msg; S.bad = !!bad; };
 
-  // Settings. Every officer picks the colour theme (navy unless they change it). Text size, the screen and sending
+  // Settings. Every officer picks the colour theme (red unless they change it). Text size, the screen and sending
   // by themselves stay at the NIIS defaults in LOCKED unless an administrator opens them for the officer in the
   // console (Field officers, App settings); the server says so at sign-in and whenever the tablet checks for
   // visits sent back. What an officer chose is kept, and comes back if the administrator opens the settings again.
-  const LOCKED = { size: 'm', theme: 'light', autosend: true };
+  const LOCKED = { size: 'm', theme: 'dark', autosend: true };
   const may = () => !!(S.officer && S.officer.canSet);
   const eff = (k) => (k === 'color' || may() ? S.set[k] : LOCKED[k]);
-  function loadSet() { try { Object.assign(S.set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* defaults */ } if (!COLORS[S.set.color]) S.set.color = 'navy'; }
+  function loadSet() { try { Object.assign(S.set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* defaults */ } if (!COLORS[S.set.color]) S.set.color = 'red';
+    // the glass look (Dec 2026) starts every tablet once on red and the dark screen; a later choice is kept
+    if (S.set.look !== 2) { S.set.look = 2; S.set.color = 'red'; S.set.theme = 'dark'; } }
   function applySet() {
     const root = document.documentElement, th = eff('theme');
     if (th === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', th);
@@ -688,7 +691,7 @@
   }
 
   // ---------------------------------------------------------------- screens
-  const tickSvg = '<svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const tickSvg = '<svg width="16" height="16" viewBox="0 0 14 14" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function answerUI(it) {
     const q = it.q, k = key(it), v = S.ans[k];
     if (q.type === 'choice' || q.type === 'multi') {
@@ -732,10 +735,10 @@
 
   function renderBar() {
     const inside = S.officer && !['menu', 'login', 'logout', 'boot'].includes(S.screen);
-    el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu">' + ic('home') + 'Menu</button>' : BRAND;
+    el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu" aria-label="Menu">' + ic('home') + '</button>' : BRAND;
     el.app.dataset.sc = S.screen;
     // the phone's status bar takes the colour of the top of the screen
-    const top = getComputedStyle(document.documentElement).getPropertyValue(['boot', 'signing', 'login', 'saved'].includes(S.screen) ? '--dom' : '--surface').trim();
+    const top = getComputedStyle(el.app).getPropertyValue('--top').trim();
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta && top) meta.setAttribute('content', top);
     const on = canSend();
     el.net.classList.toggle('on', on);
@@ -788,10 +791,10 @@
       const many = (m) => (m ? '<b data-n="' + m + '">' + m + '</b> ' + (m === 1 ? 'visit' : 'visits') : 'Empty');
       view.innerHTML = '<div class="qa">' + flashHtml() +
         '<div class="mhead"><span class="me">' + (me.photo ? '<img src="' + esc(me.photo) + '" alt="">' : esc(initials(me.name))) + '</span>' +
+        '<div class="hi"><span>Welcome back</span><h1 class="q">' + esc(me.name) + '</h1></div>' +
         '<span class="rbs"><button type="button" class="rb" data-act="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">' + ic('bell') + (n ? '<i class="badge-n">' + n + '</i>' : '') + '</button>' +
         '<button type="button" class="rb" data-act="settings" aria-label="Settings">' + ic('gear') + '</button></span></div>' +
-        '<div class="qk">' + esc(today()) + '</div><h1 class="q">' + esc(me.name) + '</h1>' +
-        '<div class="ids"><span>Officer <b>' + esc(me.id) + '</b></span>' + (me.county ? '<span><b>' + esc(me.county) + '</b></span>' : '') + '</div>' +
+        '<div class="ids"><span>Officer <b>' + esc(me.id) + '</b></span>' + (me.county ? '<span><b>' + esc(me.county) + '</b></span>' : '') + '<span>' + ic('calendar') + esc(today()) + '</span></div>' +
         '<div class="folds">' +
         fold('int', 'interview', 'Interview', 'New visit', tablet('smile', 74, 'wave').replace('class="m tab"', 'class="m tab waving" data-keep="go-tab"'), 'chev') +
         fold('drafts', 'records', 'Drafts', many(c.d), papers(c.d), 'doc', c.r) +
@@ -893,14 +896,14 @@
       el.where.textContent = VIS[S.visit].name; el.prog.style.width = '100%';
       if (refused()) {
         view.innerHTML = '<div class="qa"><div class="qk">Their agreement</div><h1 class="q">They Did Not Agree</h1><p class="help">Thank them and end the visit. It still counts.</p></div>' +
-          '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">End the visit</button></div>';
+          '<div class="foot"><button type="button" class="btn ghost rnd" data-act="back" aria-label="Back">' + ic('chevl') + '</button><button type="button" class="btn" data-act="finish">End the visit</button></div>';
         return;
       }
       const fed = fedOf(), n = seq().length, d = dupOf(S.rec);
       const dup = d ? '<p class="caution" role="status">Already on this tablet: a ' + esc(VIS[S.visit].name.toLowerCase()) + ' visit for ' + esc(d.label) + ' in ' + esc(eaText(S.ans.ea)) + ' (' + (d.status === 'sent' ? 'sent ' + dayHm(d.sentAt) : d.status === 'ready' ? 'waiting to send' : 'a draft') + '). Check this is a different one.</p>' : '';
       view.innerHTML = '<div class="qa"><div class="qk">End of the Questions</div><h1 class="q">Finish This Visit?</h1><p class="help">All ' + n + ' answered. You cannot edit it after finishing.</p>' + dup +
         '<p class="sub"><b style="color:var(--ink)">Feeds ' + plural(fed.size, 'indicator', 'indicators') + '</b></p><div class="fed">' + [...fed].map((c) => '<span>' + esc(IND[c] || c) + '</span>').join('') + '</div></div>' +
-        '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn" data-act="finish">' + ic('check') + 'Finish visit</button></div>';
+        '<div class="foot"><button type="button" class="btn ghost rnd" data-act="back" aria-label="Back">' + ic('chevl') + '</button><button type="button" class="btn" data-act="finish">' + ic('check') + 'Finish visit</button></div>';
       return;
     }
     if (sc === 'saved') {
@@ -924,7 +927,7 @@
     view.innerHTML = '<div class="meta"><span>Question ' + (S.pos + 1) + ' of ' + list.length + (agreed() ? '' : '+') + '</span><span class="mr">' + (right ? '<span>' + right + '</span>' : '') + '<span class="type">' + esc(TYPE[q.type]) + '</span></span></div>' +
       '<div class="qa">' + flashHtml() + '<div class="qk">' + esc(VIS[S.visit].name) + (part ? ' · ' + esc(part) : '') + '</div><h1 class="q" id="qtext">' + esc(fill(q.q, it)) + '</h1>' + (q.read ? '<p class="read">' + esc(q.read) + '</p>' : '') + (q.help ? '<p class="help">' + esc(fill(q.help, it)) + '</p>' : '') +
       answerUI(it) + '<p class="warn" id="warn" role="alert"' + (pb ? '' : ' hidden') + '>' + esc(pb) + '</p><p class="caution" id="caution" role="status"' + (cw ? '' : ' hidden') + '>' + esc(cw) + '</p></div>' +
-      '<div class="foot"><button type="button" class="btn ghost" data-act="back">Back</button><button type="button" class="btn' + (cw ? ' chk' : '') + '" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>' + (cw ? 'Checked, next' : 'Next') + '</button></div>';
+      '<div class="foot"><button type="button" class="btn ghost rnd" data-act="back" aria-label="Back">' + ic('chevl') + '</button><button type="button" class="btn' + (cw ? ' chk' : '') + '" data-act="next" id="next"' + (ok ? '' : ' disabled') + '>' + (cw ? 'Checked, next' : 'Next') + '</button></div>';
   }
 
   let lastScreen = '', lastSc = '', enterT = 0;
@@ -943,7 +946,7 @@
     if (at === lastScreen) { paint(); return; }
     const flow = ['q', 'end'], kind = flow.includes(S.screen) && flow.includes(lastSc) ? (S.dir < 0 ? 'back' : 'fwd') : 'up';
     lastScreen = at; lastSc = S.screen; S.dir = 1;
-    renderScreen(); window.scrollTo(0, 0);
+    renderScreen(); window.scrollTo(0, 0); el.app.classList.remove('scrolled');
     const on = S.screen === 'q' && document.querySelector('.ans.tight .opt[aria-pressed="true"]');
     if (on) on.scrollIntoView({ block: 'nearest' });
     if (!still()) {
@@ -1182,6 +1185,9 @@
   });
   window.addEventListener('online', () => { S.reach = null; soft(); sync(false); });
   window.addEventListener('offline', soft);
+  // the bar is clear over the photo and turns to glass once the screen scrolls under it
+  const scrolled = () => el.app.classList.toggle('scrolled', window.scrollY > 6);
+  window.addEventListener('scroll', scrolled, { passive: true });
   ['pointerdown', 'keydown', 'input'].forEach((t) => document.addEventListener(t, () => { lastUse = Date.now(); }, true));
   const idle = () => S.officer && Date.now() - lastUse > LOCK_MS;
   document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (idle()) lockNow(); else sync(false); });

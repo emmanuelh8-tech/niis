@@ -75,16 +75,15 @@ function supabaseStore(sdb, reviewReady, keysReady, settingsReady) {
     },
     getPhoto: (cid, key) => sdb.storageGet(BUCKET, `${cid}/${key}.jpg`),
     // the officer's profile photo, which an administrator adds in the console: officers/<id>.jpg in the same private bucket
-    async putOfficerPhoto(id, buf) { await sdb.storageDel(BUCKET, `officers/${id}.jpg`); await sdb.storagePut(BUCKET, `officers/${id}.jpg`, buf, 'image/jpeg'); },
-    async getOfficerPhoto(id) {
-      try { return await sdb.storageGet(BUCKET, `officers/${id}.jpg`); } catch (e) {
-        if (/ (400|404) |not.?found/i.test(e.message || '')) return null; // no photo yet
-        throw e;
-      }
-    },
-    delOfficerPhoto: (id) => sdb.storageDel(BUCKET, `officers/${id}.jpg`),
+    // Supabase Storage answers a missing object with 400 or 404 ("failed: 400" in supadb's message): there is no photo yet
+    async putOfficerPhoto(id, buf) { await sdb.storageDel(BUCKET, `officers/${id}.jpg`).catch(noPhoto); await sdb.storagePut(BUCKET, `officers/${id}.jpg`, buf, 'image/jpeg'); },
+    async getOfficerPhoto(id) { try { return await sdb.storageGet(BUCKET, `officers/${id}.jpg`); } catch (e) { return noPhoto(e); } },
+    delOfficerPhoto: (id) => sdb.storageDel(BUCKET, `officers/${id}.jpg`).catch(noPhoto),
   };
 }
+
+// a storage error that only says the object is not there: null; anything else is a real failure
+function noPhoto(e) { if (/failed: 40[04]([^0-9]|$)|not.?found/i.test((e && e.message) || '')) return null; throw e; }
 
 function localStore(root) {
   const dir = path.join(root, 'data', 'field');

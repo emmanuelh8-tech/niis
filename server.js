@@ -371,7 +371,7 @@ function parseBulkCsv(text) {
 if (!REVIEW) setInterval(() => { setSetting('last_etl_sync', new Date().toISOString()).catch(() => {}); }, 5 * 60 * 1000).unref();
 
 // ---------- static files ----------
-const MIME = { '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.otf': 'font/otf', '.ttf': 'font/ttf', '.mjs': 'text/javascript', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive' };
+const MIME = { '.css': 'text/css', '.js': 'application/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.mp4': 'video/mp4', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.otf': 'font/otf', '.ttf': 'font/ttf', '.mjs': 'text/javascript', '.pdf': 'application/pdf', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.apk': 'application/vnd.android.package-archive' };
 function serveStatic(res, relPath) {
   const full = path.join(__dirname, 'public', path.normalize(relPath).replace(/^([.][.][\\/])+/, ''));
   if (!full.startsWith(path.join(__dirname, 'public'))) return send(res, 403, 'Forbidden');
@@ -412,7 +412,7 @@ const fieldAdmin = createFieldAdmin({ store: fieldStore, K: views._kit, P: requi
 // computer it is served here, never cached, so a change shows on the next load.
 function serveFieldApp(res, p) {
   const rel = p === '/field/' ? 'index.html' : p.slice('/field/'.length);
-  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*\.(html|js|css|webmanifest|png|ttf|woff2)$/i.test(rel)) return send(res, 404, views.notFound(null));
+  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*\.(html|js|css|webmanifest|png|jpg|ttf|woff2|txt)$/i.test(rel)) return send(res, 404, views.notFound(null));
   fs.readFile(path.join(__dirname, 'public', 'field', rel), (err, buf) => {
     if (err) return send(res, 404, views.notFound(null));
     res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)] || (rel.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'), 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });

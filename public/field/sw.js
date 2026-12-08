@@ -4,7 +4,7 @@
 // backgrounds are kept apart (MEDIA): their names carry a hash, so a new build fetches only a picture
 // that changed, and a tablet on a weak signal does not download them again with every update.
 'use strict';
-const BUILD = 'f288381f5832';
+const BUILD = 'ede6997c503a';
 const SHELL = 'niis-field-' + BUILD;
 const MEDIA = 'niis-field-media';
 const PRECACHE = ["/field/index.html","/field/privacy.html","/field/app.css","/field/bg.css","/field/app.js","/field/form.js","/field/geo.js","/field/manifest.webmanifest","/field/fonts/Geist.woff2","/field/fonts/Figtree-Regular.ttf","/field/fonts/Figtree-SemiBold.ttf","/field/fonts/Figtree-Bold.ttf","/field/icons/seal-256.png","/field/icons/icon-192.png","/field/icons/icon-512.png","/field/icons/maskable-512.png"];

@@ -63,6 +63,8 @@ function supabaseStore(sdb, reviewReady, keysReady, settingsReady) {
     updateVisit: (cid, patch) => sdb.upd('field_visits', `client_id=eq.${enc(cid)}`, patch),
     // the visits sent back to an officer, with their answers, for the tablet to load again
     returnedFor: (officerId) => sdb.sel(`field_visits?select=client_id,receipt,visit,version,form_version,started_at,answers,photos,admin_note,review_note,admin_at&status=eq.returned&officer_id=eq.${enc(officerId)}&order=admin_at.asc&limit=50`),
+    // the officer's visits a supervisor or an administrator accepted: the tablet files them under Approved
+    acceptedFor: (officerId) => sdb.sel(`field_visits?select=client_id,version,reviewed_at,admin_at&status=eq.accepted&officer_id=eq.${enc(officerId)}&order=received_at.desc&limit=1000`),
     listSupervisors: () => (reviewReady ? sdb.sel('field_supervisors?select=*&order=county') : Promise.resolve([])),
     setSupervisor: (county, userId, by) => sdb.ups('field_supervisors', [{ county, user_id: userId, assigned_by: by, assigned_at: new Date().toISOString() }]),
     removeSupervisor: (county) => sdb.del('field_supervisors', `county=eq.${enc(county)}`),
@@ -127,6 +129,7 @@ function localStore(root) {
     async listVisits(limit = 500, w) { return T.visits.filter((v) => match(v, w)).sort((a, b) => String(b.received_at).localeCompare(String(a.received_at))).slice(0, limit); },
     async updateVisit(cid, patch) { const v = T.visits.find((x) => x.client_id === cid); if (v) { Object.assign(v, patch); save('visits', T.visits); } },
     async returnedFor(officerId) { return T.visits.filter((v) => v.status === 'returned' && v.officer_id === officerId); },
+    async acceptedFor(officerId) { return T.visits.filter((v) => v.status === 'accepted' && v.officer_id === officerId); },
     async listSupervisors() { return T.supervisors.slice().sort((a, b) => a.county.localeCompare(b.county)); },
     async setSupervisor(county, userId, by) {
       T.supervisors = T.supervisors.filter((x) => x.county !== county).concat({ county, user_id: userId, assigned_by: by, assigned_at: now() }); save('supervisors', T.supervisors);

@@ -325,6 +325,7 @@ svg.m { display: block; overflow: visible; flex: none; }
 .ids > span { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--gb2); border-radius: 999px; background: color-mix(in srgb, var(--bg0) 50%, transparent); box-shadow: var(--gh); font-size: 13px; color: var(--muted); }
 .ids b { color: var(--ink); font-weight: 500; }
 .ids .ic { width: 15px; height: 15px; color: var(--ink); }
+.ids > span.dt { margin-left: auto; }
 .folds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; margin: 34px 0 24px; }
 .fcell { position: relative; }
 /* a folder: its back with the tab, what peeks out, then its glass front. Interview is the theme's colour. */
@@ -361,9 +362,17 @@ svg.m { display: block; overflow: visible; flex: none; }
 .pp.env { width: 56px; height: 70px; margin-left: -46px; bottom: 26px; transform: rotate(-11deg); }
 .pp.env[style*="--i:1"] { transform: translate(40px, 4px) rotate(12deg); }
 .f-int .f-peek svg.tab { left: 50%; bottom: 0; margin-left: -37px; }
-.f-waiting .f-peek svg.cloud { left: 50%; bottom: 22px; margin-left: -37px; }
-/* the turaco stands on the top edge of the Sent folder */
-.f-sent .perch.menu { right: 10px; bottom: calc(60% - 5px); }
+.f-sent .f-peek svg.cloud { left: 50%; bottom: 22px; margin-left: -37px; }
+/* the turaco stands on the top edge of the Approved folder */
+.f-approved .perch.menu { right: 10px; bottom: calc(60% - 5px); }
+/* how many of the sent ones are still on the tablet */
+.f-front .w .wt { display: block; font-weight: 500; color: var(--acci); }
+.f-int .f-front .w .wt { color: inherit; }
+/* a new visit: each place is a folder, its form peeking out with the place's sign; the chip says go */
+.f-place .f-chip { border-color: transparent; background: var(--acc2); color: #FFFFFF; }
+.pp.form { background-size: 0 0, 74% 4px, 60% 4px, 70% 4px; background-position: 0 0, 9px 44px, 9px 53px, 9px 62px; }
+.pp.form .ic { position: absolute; left: 8px; top: 8px; width: 30px; height: 30px; padding: 6px; border-radius: 10px; background: var(--acc-l); color: #FFFFFF; }
+.f-place .fold:active .f-peek .pp.form, .f-place .fold:hover .f-peek .pp.form { translate: 0 -10px; }
 .screen.enter .f-peek > * { animation: f-rise .62s cubic-bezier(.3,1.35,.5,1) both; animation-delay: .1s; }
 .screen.enter .f-peek > [style*="--i:1"] { animation-delay: .17s; }
 .screen.enter .f-peek > [style*="--i:2"] { animation-delay: .24s; }
@@ -381,7 +390,7 @@ svg.m { display: block; overflow: visible; flex: none; }
   .f-chip .ic { width: 23px; height: 23px; }
   .f-tab { width: 124px; height: 23px; }
   .f-back { top: 20px; }
-  .f-sent .perch.menu { right: 18px; bottom: calc(54% - 5px); }
+  .f-approved .perch.menu { right: 18px; bottom: calc(54% - 5px); }
   .me { width: 68px; height: 68px; font-size: 24px; }
   .hi .q { font-size: calc(27px * var(--k)); }
   .folds { margin-top: 44px; }
@@ -444,6 +453,7 @@ svg.m { display: block; overflow: visible; flex: none; }
 .rec .ico { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 15px; border: 1px solid var(--gb); background: var(--g2); color: var(--ink); }
 .rec .ico .ic { width: 22px; height: 22px; }
 .rec.sent .ico { border-color: transparent; background: var(--ok-soft); color: var(--ok); }
+.rec.ok .ico { background: var(--ok); color: #FFFFFF; }
 .rec.ready .ico { border-color: transparent; background: var(--sel); color: var(--acci); }
 .rec .tx { flex: 1 1 180px; min-width: 0; display: grid; }
 .rec .tx b { font-weight: 500; font-size: 16.5px; line-height: 1.25; color: var(--ink); }
@@ -516,6 +526,31 @@ svg.m g { transform-box: view-box; }
 .sealwrap { position: relative; }
 .perch.seal { left: calc(50% - 2px); bottom: calc(100% - 22px); }
 .perch.saved { left: calc(50% + 62px); top: 122px; }
+
+/* the tablet, the cloud and the map pin breathe, blink and look about. A touch (app.js poke) squashes or
+   wobbles the body and swaps the face: x-oh is "ouch", x-joy a giggle. Their eyes glance at other touches. */
+:is(svg.tab, svg.cloud, svg.pin) { touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.f-peek :is(svg.tab, svg.cloud) { pointer-events: auto; cursor: pointer; }
+:is(svg.tab, svg.cloud, svg.pin) .x-sh { transform-box: fill-box; transform-origin: center; }
+svg.tab .x-body { transform-origin: 60px 142px; animation: x-breathe 3.6s ease-in-out infinite; }
+svg.cloud .x-body { transform-origin: 82px 112px; animation: x-breathe 4.2s ease-in-out .6s infinite; }
+svg.cloud.sleep .x-body { animation: x-snore 5.2s ease-in-out infinite; }
+svg.pin .x-body { transform-origin: 55px 134px; animation: x-sway 4.4s ease-in-out infinite; }
+svg.tab .x-look { animation: x-look 7.4s ease-in-out 1.6s infinite; }
+svg.cloud .x-look { animation: x-look 8.6s ease-in-out .4s infinite; }
+svg.pin .x-look { animation: x-look 6.8s ease-in-out 2.2s infinite; }
+svg.cloud .x-blink { transform-origin: 83px 64px; animation: t-blink 5.4s .8s infinite; }
+svg.pin .x-blink { transform-origin: 55px 52px; animation: t-blink 4.7s 1.9s infinite; }
+.x-blush { opacity: .2; transition: opacity .2s; }
+.x-face { transition: opacity .08s; }
+.x-oh, .x-joy { opacity: 0; transition: opacity .08s; }
+svg.m.ouch .x-face, svg.m.joy .x-face { opacity: 0; }
+svg.m.ouch .x-oh, svg.m.joy .x-joy { opacity: 1; }
+svg.m.ouch .x-blush, svg.m.joy .x-blush { opacity: .5; }
+@keyframes x-breathe { 50% { transform: scale(1.02, .975); } }
+@keyframes x-snore { 45% { transform: scale(1.045, .955); } }
+@keyframes x-sway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
+@keyframes x-look { 0%, 30%, 100% { transform: none; } 36%, 52% { transform: translate(-2.6px, .4px); } 58%, 74% { transform: translate(2.6px, -.8px); } 80% { transform: none; } }
 
 /* the tablet blinks and waves; the cloud floats; the rings pulse while the location is found */
 .tab .t-eyes { transform-origin: 60px 56px; animation: t-blink 6.1s 1.2s infinite; }

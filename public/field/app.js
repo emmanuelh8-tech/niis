@@ -30,6 +30,8 @@
     shop: '<path d="M4 10v10h16V10"/><path d="M3 10l1.5-6h15L21 10a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0z"/><path d="M10 20v-5h4v5"/>',
     chev: '<path d="M9 6l6 6-6 6"/>',
     chevl: '<path d="M15 6l-6 6 6 6"/>',
+    // a rosette with a tick: a visit a supervisor accepted
+    approved: '<path d="M12 2.8l2.3 1.7 2.9-.2.9 2.7 2.3 1.8-.9 2.7.9 2.7-2.3 1.8-.9 2.7-2.9-.2L12 21.2l-2.3-1.7-2.9.2-.9-2.7-2.3-1.8.9-2.7-.9-2.7 2.3-1.8.9-2.7 2.9.2z"/><path d="M8.6 12.2l2.3 2.3 4.5-4.7"/>',
     lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
     list: '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
@@ -78,7 +80,14 @@
     : xs.map((x) => '<ellipse cx="' + x + '" cy="' + y + '" rx="7" ry="9" fill="' + CC.navy + '"/><circle cx="' + (x + 2.6) + '" cy="' + (y - 3.4) + '" r="2.6" fill="#FFFFFF"/>').join(''));
   const wEyes = (xs, y, mood, line) => (mood === 'sleep'
     ? xs.map((x) => '<path d="M' + (x - 8) + ' ' + y + 'q8 6 16 0" fill="none" stroke="' + line + '" stroke-width="4" stroke-linecap="round"/>').join('')
-    : xs.map((x) => '<ellipse cx="' + x + '" cy="' + y + '" rx="9" ry="11" fill="#FFFFFF"/><circle cx="' + (x + 2) + '" cy="' + (y + 2) + '" r="5" fill="' + CC.navy + '"/><circle cx="' + (x + 3.8) + '" cy="' + (y - 0.2) + '" r="1.7" fill="#FFFFFF"/>').join(''));
+    : xs.map((x) => '<ellipse cx="' + x + '" cy="' + y + '" rx="9" ry="11" fill="#FFFFFF"/>').join('') +
+      '<g class="x-look">' + xs.map((x) => '<circle cx="' + (x + 2) + '" cy="' + (y + 2) + '" r="5" fill="' + CC.navy + '"/><circle cx="' + (x + 3.8) + '" cy="' + (y - 0.2) + '" r="1.7" fill="#FFFFFF"/>').join('') + '</g>');
+  // the faces a character pulls when it is touched: "ouch" (eyes squeezed shut, mouth an O) and a giggle (happy eyes, open smile)
+  const squint = (xs, y, c) => xs.map((x, i) => '<path d="' + (i ? 'M' + (x + 5) + ' ' + (y - 6) + 'L' + (x - 4) + ' ' + y + 'L' + (x + 5) + ' ' + (y + 6)
+    : 'M' + (x - 5) + ' ' + (y - 6) + 'L' + (x + 4) + ' ' + y + 'L' + (x - 5) + ' ' + (y + 6)) + '" fill="none" stroke="' + c + '" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>').join('');
+  const arcs = (xs, y, c) => xs.map((x) => '<path d="M' + (x - 7) + ' ' + (y + 3) + 'q7 -9 14 0" fill="none" stroke="' + c + '" stroke-width="4.5" stroke-linecap="round"/>').join('');
+  const faces = (xs, y, eye, mx, my, mouth) => '<g class="x-oh">' + squint(xs, y, eye) + '<ellipse cx="' + mx + '" cy="' + (my + 2) + '" rx="5" ry="6" fill="' + mouth + '"/></g>' +
+    '<g class="x-joy">' + arcs(xs, y, eye) + '<path d="M' + (mx - 9) + ' ' + (my - 3) + 'h18q0 11-9 11t-9-11z" fill="' + mouth + '"/></g>';
   const ARMS = { rest: ['M22 76C11 84 9 96 12 104', 'M98 76C109 84 111 96 108 104'], wave: ['M22 76C11 84 9 96 12 104', 'M98 72C111 66 117 54 115 38'], up: ['M22 70C9 60 5 46 7 32', 'M98 70C111 60 115 46 113 32'] };
   // the tablet, the main character; dom: it stands on a screen of the theme's colour
   function tablet(mood, w, arms, dom) {
@@ -86,30 +95,32 @@
     const mouth = mood === 'happy' ? '<path d="M47 71h26q0 15-13 15t-13-15z" fill="' + CC.navy + '"/><ellipse cx="60" cy="81.5" rx="6" ry="3.2" fill="' + CC.red + '"/>'
       : '<path d="M51 74q9 9 18 0" fill="none" stroke="' + CC.navy + '" stroke-width="4.5" stroke-linecap="round"/>';
     return '<svg class="m tab" width="' + w + '" height="' + h + '" viewBox="0 0 120 150" aria-hidden="true">' +
-      '<ellipse cx="60" cy="145" rx="42" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
+      '<ellipse class="x-sh" cx="60" cy="145" rx="42" ry="5" fill="' + CC.navy + '" opacity=".12"/><g class="x-body">' +
       ARMS[arms || 'rest'].map((d, i) => '<g class="' + (i ? 't-ar' : 't-al') + '"><path d="' + d + '" fill="none" stroke="' + B + '" stroke-width="11" stroke-linecap="round"/></g>').join('') +
       '<ellipse cx="45" cy="139" rx="10" ry="6" fill="' + BL + '"/><ellipse cx="75" cy="139" rx="10" ry="6" fill="' + BL + '"/>' +
       '<rect x="18" y="14" width="84" height="122" rx="24" fill="' + BL + '"/><rect x="18" y="8" width="84" height="122" rx="24" fill="' + B + '"/>' +
       '<rect x="27" y="19" width="66" height="88" rx="14" fill="' + CC.screen + '"/>' +
       '<path d="M33 30q6-6 16-6" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".8"/><circle cx="60" cy="119" r="4" fill="#3A5C9E"/>' +
-      '<g class="t-eyes">' + eyes([47, 73], 56, mood) + '</g><ellipse cx="37" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/><ellipse cx="83" cy="71" rx="6" ry="4" fill="' + CC.red + '" opacity=".2"/>' + mouth + '</svg>';
+      '<ellipse class="x-blush" cx="37" cy="71" rx="6" ry="4" fill="' + CC.red + '"/><ellipse class="x-blush" cx="83" cy="71" rx="6" ry="4" fill="' + CC.red + '"/>' +
+      '<g class="x-face"><g class="x-look"><g class="t-eyes">' + eyes([47, 73], 56, mood) + '</g></g>' + mouth + '</g>' + faces([47, 73], 56, CC.navy, 60, 76, CC.navy) + '</g></svg>';
   }
   // the cloud: visits waiting to be sent
   function cloud(mood, w) {
     const h = Math.round(w * 124 / 160);
     const shape = (f) => '<g fill="' + f + '"><circle cx="50" cy="64" r="30"/><circle cx="82" cy="46" r="34"/><circle cx="114" cy="64" r="28"/><rect x="24" y="62" width="116" height="40" rx="20"/></g>';
     const mouth = mood === 'sleep' ? '<ellipse cx="83" cy="86" rx="4" ry="3" fill="' + CC.dark + '"/>' : '<path d="M76 84q7 6 14 0" fill="none" stroke="' + CC.dark + '" stroke-width="4" stroke-linecap="round"/>';
-    return '<svg class="m cloud" width="' + w + '" height="' + h + '" viewBox="0 0 160 124" aria-hidden="true"><ellipse cx="82" cy="117" rx="54" ry="5" fill="' + CC.navy + '" opacity=".12"/>' +
+    return '<svg class="m cloud' + (mood === 'sleep' ? ' sleep' : '') + '" width="' + w + '" height="' + h + '" viewBox="0 0 160 124" aria-hidden="true"><ellipse class="x-sh" cx="82" cy="117" rx="54" ry="5" fill="' + CC.navy + '" opacity=".12"/><g class="x-body">' +
       '<g transform="translate(0 6)">' + shape(CC.blueLip) + '</g>' + shape(CC.blue) + '<ellipse cx="62" cy="38" rx="13" ry="6" transform="rotate(-24 62 38)" fill="#FFFFFF" opacity=".2"/>' +
-      wEyes([70, 96], 64, mood, CC.dark) + mouth + '</svg>';
+      '<g class="x-face"><g class="x-blink">' + wEyes([70, 96], 64, mood, CC.dark) + '</g>' + mouth + '</g>' + faces([70, 96], 64, '#FFFFFF', 83, 84, CC.dark) + '</g></svg>';
   }
   // the map pin: the location question
   function pin(w) {
     const h = Math.round(w * 144 / 110), P = 'M55 130C42 113 15 88 15 55A40 40 0 0 1 95 55C95 88 68 113 55 130Z';
-    return '<svg class="m pin" width="' + w + '" height="' + h + '" viewBox="0 0 110 144" aria-hidden="true"><ellipse cx="55" cy="139" rx="26" ry="5" fill="' + CC.navy + '" opacity=".14"/>' +
+    return '<svg class="m pin" width="' + w + '" height="' + h + '" viewBox="0 0 110 144" aria-hidden="true"><ellipse class="x-sh" cx="55" cy="139" rx="26" ry="5" fill="' + CC.navy + '" opacity=".14"/><g class="x-body">' +
       '<path d="' + P + '" transform="translate(0 5)" fill="' + CC.redLip + '"/><path d="' + P + '" fill="' + CC.red + '"/>' +
-      '<ellipse cx="35" cy="32" rx="7" ry="12" transform="rotate(32 35 32)" fill="#FFFFFF" opacity=".22"/>' + wEyes([42, 68], 52, '', '#4A0A12') +
-      '<path d="M48 72q7 7 14 0" fill="none" stroke="#4A0A12" stroke-width="4" stroke-linecap="round"/></svg>';
+      '<ellipse cx="35" cy="32" rx="7" ry="12" transform="rotate(32 35 32)" fill="#FFFFFF" opacity=".22"/>' +
+      '<g class="x-face"><g class="x-blink">' + wEyes([42, 68], 52, '', '#4A0A12') + '</g><path d="M48 72q7 7 14 0" fill="none" stroke="#4A0A12" stroke-width="4" stroke-linecap="round"/></g>' +
+      faces([42, 68], 52, '#FFFFFF', 55, 72, '#4A0A12') + '</g></svg>';
   }
   // the padlock: signing in. It looks about while it checks the PIN, and smiles when it opens.
   function padlock(w) {
@@ -617,7 +628,7 @@
         if (Object.values(r.photos || {}).some((m) => !m.sent)) continue;
         const res = await api('visits', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload(r)) }, o.token);
         if (res.ok) {
-          r.status = 'sent'; r.sentAt = nowIso(); r.receipt = res.body.receipt; r.err = null; r.returned = null;
+          r.status = 'sent'; r.sentAt = nowIso(); r.receipt = res.body.receipt; r.err = null; r.returned = null; r.approved = null;
           // once NIIS has a visit, its answers and photos leave the tablet; the list keeps the receipt
           for (const k of Object.keys(r.photos || {})) await db.del('photos', r.cid + '|' + k);
           r.ans = null; r.photos = {}; r.purged = true;
@@ -655,6 +666,14 @@
         await saveOfficer(o); applySet(); soft();
       }
       refreshPhoto(o).catch(() => {});
+      // visits a supervisor accepted move from Sent to Approved
+      let ok = 0;
+      for (const v of Array.isArray(res.body.approved) ? res.body.approved : []) {
+        const have = S.list.find((r) => r.cid === v.client_id);
+        if (!have || have.status !== 'sent' || have.approved || !S.officer || S.officer.id !== o.id) continue;
+        have.approved = { at: v.at || nowIso() }; await putVisit(have); ok++;
+      }
+      if (ok && ['menu', 'records', 'notes'].includes(S.screen)) soft();
       if (!Array.isArray(res.body.visits)) return;
       let n = 0;
       for (const v of res.body.visits) {
@@ -663,7 +682,7 @@
         if (have && (have.status === 'ready' || S.rec === have || (have.returned && have.returned.version >= v.version))) continue;
         const photos = {}; (v.photos || []).forEach((p) => { photos[p.key] = { sha: p.sha256, bytes: p.bytes, sent: true, server: true }; });
         const r = Object.assign(have || {}, { cid: v.client_id, officer: o.id, visit: v.visit, started: v.started_at || nowIso(), ans: v.answers || {}, photos, pos: 0,
-          status: 'draft', formVersion: FORM_VERSION, touched: true, receipt: v.receipt, purged: false, err: null, total: 0, done: 0,
+          status: 'draft', formVersion: FORM_VERSION, touched: true, receipt: v.receipt, purged: false, err: null, total: 0, done: 0, approved: null,
           returned: { note: v.note || '', version: v.version || 1, at: v.returned_at || nowIso() } });
         r.label = recLabel(r);
         if (!have) S.list.push(r);
@@ -746,7 +765,8 @@
   }
   function counts() {
     const R = recs();
-    return { r: R.filter((r) => r.status === 'draft' && r.returned).length, d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready').length, s: R.filter((r) => r.status === 'sent').length };
+    return { r: R.filter((r) => r.status === 'draft' && r.returned).length, d: R.filter((r) => r.status === 'draft').length, w: R.filter((r) => r.status === 'ready').length,
+      s: R.filter((r) => r.status === 'sent' && !r.approved).length, a: R.filter((r) => r.status === 'sent' && r.approved).length };
   }
   // what the bell shows: things that need the officer, then the last visits sent
   function notes() {
@@ -755,10 +775,17 @@
     R.filter((r) => r.status === 'draft' && r.returned).forEach((r) => act.push({ ic: 'rotate', b: 'Sent back: ' + labelOf(r), s: dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + r.receipt : ''),
       e: r.returned.note ? 'Note: ' + r.returned.note : 'See your supervisor.', btn: ['resume', 'Correct it', r.cid] }));
     R.filter((r) => r.status === 'ready' && r.err && r.err !== 'signin').forEach((r) => act.push({ ic: 'cloudup', b: 'Not sent yet: ' + labelOf(r), e: r.err }));
-    R.filter((r) => r.status === 'sent').sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt))).slice(0, 5)
-      .forEach((r) => old.push({ ic: 'check', cls: 'sent', b: 'Sent: ' + labelOf(r), s: dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + r.receipt : '') }));
+    const when = (r) => String((r.approved && r.approved.at) || r.sentAt);
+    R.filter((r) => r.status === 'sent').sort((a, b) => when(b).localeCompare(when(a))).slice(0, 5)
+      .forEach((r) => old.push(r.approved ? { ic: 'approved', cls: 'sent', b: 'Approved: ' + labelOf(r), s: dayHm(r.approved.at) + (r.receipt ? ' · receipt ' + r.receipt : '') }
+        : { ic: 'check', cls: 'sent', b: 'Sent: ' + labelOf(r), s: dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + r.receipt : '') }));
     return { act, old };
   }
+  // a folder: its back with the tab, what peeks out of the top, then its glass front with a round chip
+  const folder = (k, attrs, label, line, peek, chip, dot, after) => '<div class="fcell f-' + k + '"><button type="button" class="fold" ' + attrs + '>' +
+    '<span class="f-back" aria-hidden="true"><svg class="f-tab" viewBox="0 0 92 17"><path d="M0 17V9.5Q0 0 9.5 0H55C62 0 65.5 2.6 69.5 7.4L72.5 11C75.5 14.6 79 17 85 17Z"/></svg></span><span class="f-peek" aria-hidden="true">' + peek + '</span>' +
+    '<span class="f-front"><b>' + label + '</b><span class="w">' + line + '</span><span class="f-chip" aria-hidden="true">' + ic(chip) + (dot ? '<i class="dot"></i>' : '') + '</span></span></button>' + (after || '') + '</div>';
+  const papers = (m, kind) => Array.from({ length: Math.min(m, 3) }, (_, i) => '<i class="pp' + (kind ? ' ' + kind : '') + '" style="--i:' + i + '"></i>').join('');
   const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
   const flashHtml = () => { const f = S.flash; S.flash = ''; return f ? '<p class="flash' + (S.bad ? ' bad' : '') + '" role="alert">' + esc(f) + '</p>' : ''; };
 
@@ -782,24 +809,22 @@
     if (sc === 'menu') {
       const c = counts(), n = notes().act.length, me = S.officer;
       el.where.textContent = 'Menu';
-      // a folder: papers or a character peek out of the top; a round chip shows what is inside
-      const fold = (k, act, label, line, peek, chip, dot) => '<div class="fcell f-' + k + '"><button type="button" class="fold" data-act="' + act + '"' + (act === 'records' ? ' data-g="' + k + '"' : '') + '>' +
-        '<span class="f-back" aria-hidden="true"><svg class="f-tab" viewBox="0 0 92 17"><path d="M0 17V9.5Q0 0 9.5 0H55C62 0 65.5 2.6 69.5 7.4L72.5 11C75.5 14.6 79 17 85 17Z"/></svg></span><span class="f-peek" aria-hidden="true">' + peek + '</span>' +
-        '<span class="f-front"><b>' + label + '</b><span class="w">' + line + '</span><span class="f-chip" aria-hidden="true">' + ic(chip) + (dot ? '<i class="dot"></i>' : '') + '</span></span></button>' +
-        (k === 'sent' ? perch('menu', 58, true) : '') + '</div>';
-      const papers = (m, kind) => Array.from({ length: Math.min(m, 3) }, (_, i) => '<i class="pp' + (kind ? ' ' + kind : '') + '" style="--i:' + i + '"></i>').join('');
+      // papers or a character peek out of the top of each folder; the round chip shows what is inside
+      const fold = (k, act, label, line, peek, chip, dot) => folder(k, 'data-act="' + act + '"' + (act === 'records' ? ' data-g="' + k + '"' : ''), label, line, peek, chip, dot,
+        k === 'approved' ? perch('menu', 58, true) : '');
       const many = (m) => (m ? '<b data-n="' + m + '">' + m + '</b> ' + (m === 1 ? 'visit' : 'visits') : 'Empty');
+      const sent = c.w + c.s;
       view.innerHTML = '<div class="qa">' + flashHtml() +
         '<div class="mhead"><span class="me">' + (me.photo ? '<img src="' + esc(me.photo) + '" alt="">' : esc(initials(me.name))) + '</span>' +
         '<div class="hi"><span>Welcome back</span><h1 class="q">' + esc(me.name) + '</h1></div>' +
         '<span class="rbs"><button type="button" class="rb" data-act="notes" aria-label="Notifications' + (n ? ', ' + n + ' new' : '') + '">' + ic('bell') + (n ? '<i class="badge-n">' + n + '</i>' : '') + '</button>' +
         '<button type="button" class="rb" data-act="settings" aria-label="Settings">' + ic('gear') + '</button></span></div>' +
-        '<div class="ids"><span>Officer <b>' + esc(me.id) + '</b></span>' + (me.county ? '<span><b>' + esc(me.county) + '</b></span>' : '') + '<span>' + ic('calendar') + esc(today()) + '</span></div>' +
+        '<div class="ids"><span>Officer <b>' + esc(me.id) + '</b></span>' + (me.county ? '<span><b>' + esc(me.county) + '</b></span>' : '') + '<span class="dt">' + ic('calendar') + esc(today()) + '</span></div>' +
         '<div class="folds">' +
         fold('int', 'interview', 'Interview', 'New visit', tablet('smile', 74, 'wave').replace('class="m tab"', 'class="m tab waving" data-keep="go-tab"'), 'chev') +
         fold('drafts', 'records', 'Drafts', many(c.d), papers(c.d), 'doc', c.r) +
-        fold('waiting', 'records', 'To Send', many(c.w), papers(c.w, 'env') + cloud(c.w ? 'smile' : 'sleep', 74), 'cloudup') +
-        fold('sent', 'records', 'Sent', many(c.s), papers(c.s, 'ok'), 'check') + '</div>' +
+        fold('sent', 'records', 'Sent', many(sent) + (c.w ? '<span class="wt">' + c.w + ' to send</span>' : ''), papers(sent, 'env') + cloud(c.w ? 'smile' : 'sleep', 74), 'cloudup') +
+        fold('approved', 'records', 'Approved', many(c.a), papers(c.a, 'ok'), 'approved') + '</div>' +
         '<button type="button" class="mtile out" data-act="logout"><span class="ico">' + ic('logout') + '</span><span class="tx"><b>Log out</b><span class="w">End your turn</span></span></button>' +
         '</div>';
       return;
@@ -817,7 +842,8 @@
     }
     if (sc === 'records') {
       const R = recs().slice().sort((a, b) => String(b.doneAt || b.started).localeCompare(String(a.doneAt || a.started)));
-      const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready'), sent = R.filter((r) => r.status === 'sent');
+      const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready'), sent = R.filter((r) => r.status === 'sent' && !r.approved),
+        okd = R.filter((r) => r.status === 'sent' && r.approved);
       const grp = (t, list, row, none, m) => '<div class="rgrp" id="g-' + t.split(' ')[0].toLowerCase() + '"><h3>' + t + ' <span' + (list.length && t === 'Drafts' ? ' class="on"' : '') + '>' + list.length + '</span></h3>' + (list.length ? list.map(row).join('') : '<p class="none">' + (m || '') + '<span>' + none + '</span></p>') + '</div>';
       const errOf = (r) => (r.err === 'signin' ? 'Sign in again with signal.' : r.err ? r.err : '');
       el.where.textContent = 'Records';
@@ -826,10 +852,12 @@
           ? '<div class="rec"><span class="ico">' + ic('rotate') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent back ' + dayHm(r.returned.at) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span><span class="err">' + esc(r.returned.note ? 'Note: ' + r.returned.note : 'See your supervisor.') + '</span></span><span class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Correct it</button></span></div>'
           : '<div class="rec"><span class="ico">' + ic('doc') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Started ' + dayHm(r.started) + (r.total ? ' · ' + r.done + ' of ' + r.total + ' answered' : '') + '</span></span><span class="acts"><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button></span></div>',
           'No drafts.') +
-        grp('Waiting to Send', wait, (r) => '<div class="rec ready"><span class="ico">' + ic(S.syncing ? 'cloudup' : 'calendar') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Finished ' + dayHm(r.doneAt) + (r.refused ? ' · they did not agree' : ' · feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>' + (errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '') + '</span><span class="st">' + (S.syncing ? 'Sending…' : canSend() ? 'Ready' : 'Waiting') + '</span></div>',
-          'Nothing waiting.', cloud('sleep', 58)) +
-        grp('Sent', sent, (r) => '<div class="rec sent"><span class="ico">' + ic('check') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent ' + dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span></span></div>',
-          'Nothing sent yet.') + '</div>' +
+        grp('Sent', wait.concat(sent), (r) => r.status === 'ready'
+          ? '<div class="rec ready"><span class="ico">' + ic(S.syncing ? 'cloudup' : 'calendar') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Finished ' + dayHm(r.doneAt) + (r.refused ? ' · they did not agree' : ' · feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>' + (errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '') + '</span><span class="st">' + (S.syncing ? 'Sending…' : 'To send') + '</span></div>'
+          : '<div class="rec sent"><span class="ico">' + ic('check') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Sent ' + dayHm(r.sentAt) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span></span><span class="st">In review</span></div>',
+          okd.length ? 'Nothing waiting for review.' : 'Nothing sent yet.', cloud('sleep', 58)) +
+        grp('Approved', okd, (r) => '<div class="rec sent ok"><span class="ico">' + ic('approved') + '</span><span class="tx"><b>' + labelOf(r) + '</b><span>Approved ' + dayHm(r.approved.at) + (r.receipt ? ' · receipt ' + esc(r.receipt) : '') + '</span></span></div>',
+          'Nothing approved yet.') + '</div>' +
         '<div class="foot"><span class="note l">' + (canSend() ? 'Connected to NIIS.' : navigator.onLine ? 'NIIS unreachable. Visits send later.' : 'No signal. Visits send later.') + '</span><button type="button" class="btn" data-act="sendnow"' + (navigator.onLine && wait.length && !S.syncing ? '' : ' disabled') + '>' + ic('cloudup') + 'Send now</button></div>';
       return;
     }
@@ -881,12 +909,13 @@
     }
     if (sc === 'start') {
       el.where.textContent = 'New Visit';
-      const PI = { home: ['house', 'b-blue'], school: ['school', 'b-navy'], health: ['health', 'b-red'], business: ['biz', 'b-navy'], prices: ['shop', 'b-sky'] };
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">New Visit</div><h1 class="q">Where Are You Today?</h1><div class="tiles">' +
+      const PI = { home: 'house', school: 'school', health: 'health', business: 'biz', prices: 'shop' };
+      // each place is a folder with its form peeking out: the place's sign on the top paper
+      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">New Visit</div><h1 class="q">Where Are You Today?</h1><div class="folds places">' +
         FORM.visits.map((v) => {
           const nq = QS.filter((q) => q.v === v.id && !q.loop).length, np = QS.filter((q) => q.v === v.id && q.loop).length;
-          const pi = PI[v.id] || ['doc', 'b-navy'];
-          return '<button type="button" class="tile" data-act="visit" data-v="' + v.id + '"><span class="bub ' + pi[1] + '">' + ic(pi[0]) + '</span><span class="tx"><b>' + esc(v.name) + '</b><span class="w">' + esc(v.who) + '</span><span class="c"><span><strong>' + (nq + np) + '</strong> questions</span><span><strong>' + feedsOf(v.id).size + '</strong> indicators</span></span></span><span class="chev">' + ic('chev') + '</span></button>';
+          return folder('place', 'data-act="visit" data-v="' + v.id + '"', esc(v.name), (nq + np) + ' questions<br>' + plural(feedsOf(v.id).size, 'indicator', 'indicators'),
+            '<i class="pp" style="--i:1"></i><i class="pp form" style="--i:0">' + ic(PI[v.id] || 'doc') + '</i>', 'chev');
         }).join('') +
         '</div></div>' +
         '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button></div>';
@@ -1085,6 +1114,49 @@
     B.timer = setTimeout(tick, rnd(2600, 5200));
     return B;
   }
+  // the tablet, the cloud and the map pin. A touch gets an answer, a different one each time: "ouch" (squashed,
+  // eyes squeezed shut), a giggle (a wobble and a happy face), a jump. Their eyes glance at any other touch.
+  const BUDDY = 'svg.m.tab, svg.m.cloud, svg.m.pin';
+  const POKES = ['ouch', 'giggle', 'jump'];
+  function poke(svg) {
+    const P = (c) => svg.querySelector('.' + c), tab = svg.classList.contains('tab');
+    const kind = POKES[(svg._poke = ((svg._poke == null ? -1 : svg._poke) + 1) % POKES.length)];
+    clearTimeout(svg._face); svg.classList.remove('ouch', 'joy');
+    svg.classList.add(kind === 'ouch' ? 'ouch' : 'joy');
+    svg._face = setTimeout(() => svg.classList.remove('ouch', 'joy'), kind === 'jump' ? 820 : 720);
+    (svg._anims || []).forEach((a) => a && a.cancel());
+    const arms = (l, r, ms) => tab ? [play(P('t-al'), [{ transform: 'none' }, { transform: 'rotate(' + l + 'deg)', offset: .3 }, { transform: 'none' }], { duration: ms, easing: EASE.io }),
+      play(P('t-ar'), [{ transform: 'none' }, { transform: 'rotate(' + r + 'deg)', offset: .3 }, { transform: 'none' }], { duration: ms, easing: EASE.io })] : [];
+    if (kind === 'ouch') {
+      if (navigator.vibrate) try { navigator.vibrate(12); } catch (e) { /* no buzz on this tablet */ }
+      svg._anims = arms(38, -38, 560).concat(
+        play(P('x-body'), [{ transform: 'none' }, { transform: 'scale(1.16,.8)', offset: .14 }, { transform: 'translateY(-13px) scale(.93,1.09)', offset: .45 }, { transform: 'scale(1.06,.94)', offset: .76 }, { transform: 'none' }], { duration: 600, easing: EASE.io }),
+        play(P('x-sh'), [{ transform: 'none' }, { transform: 'scale(1.1)', offset: .14 }, { transform: 'scale(.7)', opacity: .06, offset: .45 }, { transform: 'none' }], { duration: 600, easing: EASE.io }));
+    } else if (kind === 'giggle') {
+      svg._anims = arms(-24, 24, 680).concat(
+        play(P('x-body'), [{ transform: 'none' }, { transform: 'rotate(-8deg)', offset: .18 }, { transform: 'rotate(7deg)', offset: .38 }, { transform: 'rotate(-5deg)', offset: .58 }, { transform: 'rotate(3deg)', offset: .78 }, { transform: 'none' }], { duration: 700, easing: EASE.io }));
+    } else {
+      svg._anims = arms(-64, 64, 780).concat(
+        play(P('x-body'), [{ transform: 'none' }, { transform: 'translateY(2px) scale(1.1,.88)', offset: .14 }, { transform: 'translateY(-30px) scale(.94,1.07)', offset: .48 }, { transform: 'translateY(0) scale(1.12,.86)', offset: .8 }, { transform: 'none' }], { duration: 780, easing: EASE.io }),
+        play(P('x-sh'), [{ transform: 'none' }, { transform: 'scale(.5)', opacity: .04, offset: .48 }, { transform: 'none' }], { duration: 780, easing: EASE.io }));
+    }
+  }
+  // the others look toward where the officer touched, then back
+  function glance(x, y, skip) {
+    el.screen.querySelectorAll(BUDDY).forEach((svg) => {
+      const look = svg.querySelector('.x-look'); if (svg === skip || !look) return;
+      const r = svg.getBoundingClientRect(); if (!r.width) return;
+      const k = (v, d) => Math.max(-1, Math.min(1, v / d));
+      const to = 'translate(' + (k(x - (r.left + r.width / 2), 110) * 3.4).toFixed(1) + 'px,' + (k(y - (r.top + r.height * .38), 150) * 2.6).toFixed(1) + 'px)';
+      if (look._g) look._g.cancel();
+      look._g = play(look, [{ transform: 'none' }, { transform: to, offset: .14 }, { transform: to, offset: .78 }, { transform: 'none' }], { duration: 1600, easing: EASE.io });
+    });
+  }
+  document.addEventListener('pointerdown', (e) => {
+    const svg = e.target.closest && e.target.closest(BUDDY);
+    if (svg && el.screen.contains(svg)) { e.preventDefault(); poke(svg); }
+    if (!still()) glance(e.clientX, e.clientY, svg);
+  }, true);
   // after a screen is drawn: wake its characters; entered: the screen is new
   function wake(entered) {
     el.screen.querySelectorAll('.perch').forEach((spot) => {
@@ -1108,6 +1180,7 @@
 
   // ---------------------------------------------------------------- events
   document.addEventListener('click', (e) => {
+    if (e.target.closest(BUDDY)) return;
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
     if (act === 'menu') { clearTimeout(advance); leave('menu'); rerender(); return; }

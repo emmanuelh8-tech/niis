@@ -5,6 +5,7 @@
       "name": "nicd",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js"],
+      "env": { "NIIS_FIELD_STORE": "local" },
       "port": 4310,
       "autoPort": true
     },

@@ -225,10 +225,12 @@ module.exports = function createFieldApi({ store, readBody, readBodyBuffer, hash
       if (route === 'photo' && req.method === 'POST') return await photo(S, w, req, res, url), true;
       if (route === 'visits' && req.method === 'POST') return await visit(S, w, req, res), true;
       if (route === 'returned' && req.method === 'GET') {
-        const rows = S.reviewReady ? await S.returnedFor(w.officer.id) : [];
+        const [rows, ok] = S.reviewReady ? await Promise.all([S.returnedFor(w.officer.id), S.acceptedFor(w.officer.id)]) : [[], []];
         return out(res, 200, { officer: w.officer, visits: rows.map((v) => ({ client_id: v.client_id, receipt: v.receipt, visit: v.visit, version: v.version || 1,
           form_version: v.form_version, started_at: v.started_at, answers: v.answers || {}, photos: v.photos || [],
-          note: v.admin_note || v.review_note || '', returned_at: v.admin_at })) }), true;
+          note: v.admin_note || v.review_note || '', returned_at: v.admin_at })),
+          // accepted ones: the tablet moves them from Sent to Approved
+          approved: ok.map((v) => ({ client_id: v.client_id, version: v.version || 1, at: v.admin_at || v.reviewed_at || null })) }), true;
       }
       if (route === 'signout' && req.method === 'POST') { await S.revokeDevice(w.hash); seen.delete(w.hash); return out(res, 200, { ok: true }), true; }
       req.resume();

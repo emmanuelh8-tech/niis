@@ -1,0 +1,207 @@
+/* Board look (SAMPLE, 9 Dec 2026, not yet linked): the working area of the console and the workspace in the style of
+   the owner's monday.com draft board ("NIIS", Main table). The sidebar is left exactly as it is.
+   Taken from that board: Figtree text and Poppins titles; #323338 text, #676879 secondary text, #d0d4e4 grid lines,
+   #c3c6d4 control borders, #f6f7fb greys; flat white surfaces, 4 / 8 / 16 px corners; a spreadsheet table with grid
+   lines and status cells filled edge to edge; view tabs with an underline; flat primary buttons.
+   NIIP rules kept: royal blue #2456D8 stands in for monday's blue, NIIP red for "stuck"; status fills are dark enough
+   for a readable label; no coloured side strips; controls at least 48 px tall. Scoped to body.hk.board. */
+
+body.hk.board .content {
+  --bd-text: #323338; --bd-sub: #676879; --bd-line: #d0d4e4; --bd-ctl: #c3c6d4; --bd-grey: #f6f7fb; --bd-hover: #f0f1f6;
+  --bd-blue: #2456D8; --bd-blue-hover: #1B47BF; --bd-blue-tint: #E3EAFC; --bd-ok: #037F4C; --bd-warn: #FDAB3D; --bd-fail: #C81E2A; --bd-info: #2456D8; --bd-mute: #E7E9EF;
+  /* Classic's tokens re-pointed inside the working area only, so every part follows */
+  --hk-font-1: Poppins, Figtree, system-ui, sans-serif; --hk-font-2: Figtree, system-ui, sans-serif;
+  --hk-2: var(--bd-text); --hk-5: var(--bd-text); --hk-7: var(--bd-blue); --hk-8: var(--bd-sub); --hk-4: var(--bd-line); --hk-9: var(--bd-text);
+  --hk-1: var(--bd-grey); --hk-3: #fff; --hk-surface: #fff; --hk-key: #fff; --hk-dent: var(--bd-grey); --hk-blue-key: var(--bd-blue);
+  --hk-shadow-1: none; --hk-shadow-2: none; --hk-shadow-4: none; --hk-shadow-5: none; --hk-shadow-6: none; --hk-shadow-8: none;
+  --cl-ring: transparent; --cl-glow: transparent; --cl-halo: 0 0 0 transparent; --cl-edge: 0 0 0 0 transparent;
+  position: relative; isolation: isolate; margin: 14px 14px 14px 0; min-height: calc(100vh - 28px); border-radius: 16px; background: #fff;
+  box-shadow: 0 1px 3px rgba(50, 51, 56, .08); font-family: var(--hk-font-2); color: var(--bd-text); overflow: clip; }
+
+/* the bar above the page: a breadcrumb, then the role as a quiet button */
+body.hk.board .content-topbar { position: sticky; top: 0; margin: 0; min-height: 56px; padding: 8px 16px 8px 32px; border-radius: 16px 16px 0 0; background: #fff;
+  box-shadow: none; border-bottom: 1px solid var(--bd-line); }
+body.hk.board .crumb { display: inline-flex; align-items: baseline; gap: 8px; font-family: var(--hk-font-2); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--bd-sub); }
+body.hk.board .crumb strong { font-family: var(--hk-font-2); font-size: 16px; font-weight: 500; letter-spacing: 0; line-height: 1.4; color: var(--bd-text); text-shadow: none; }
+body.hk.board .role-chip, body.hk.board .role-chip.admin { min-height: 40px; padding: 0 16px; border: 1px solid var(--bd-ctl); border-radius: 4px; background: #fff; box-shadow: none;
+  font-family: var(--hk-font-2); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+body.hk.board .role-chip:hover { background: var(--bd-hover); box-shadow: none; }
+
+/* the page itself */
+body.hk.board .page-body { padding: 28px 32px 56px; }
+body.hk.board .hk-wm { opacity: .38; }
+body.hk.board .page-body .kicker { margin-bottom: 6px; font-family: var(--hk-font-2); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--bd-sub); }
+body.hk.board .page-body h1 { margin: 0 0 6px; font-family: var(--hk-font-1); font-stretch: normal; font-weight: 500; font-size: 32px; line-height: 1.25; letter-spacing: -.01em; color: var(--bd-text); text-shadow: none; }
+body.hk.board .page-body h2 { margin: 40px 0 14px; font-family: var(--hk-font-1); font-stretch: normal; font-weight: 500; font-size: 24px; line-height: 1.3; color: var(--bd-text); text-shadow: none; }
+body.hk.board .page-body h3 { font-family: var(--hk-font-2); font-stretch: normal; font-weight: 600; font-size: 18px; line-height: 1.35; color: var(--bd-blue); }
+body.hk.board .page-body :is(p, li, dd) { font-size: 14px; line-height: 1.55; }
+body.hk.board .page-body .lede-sm { font-size: 15px; color: var(--bd-sub); }
+body.hk.board .page-body .muted { color: var(--bd-sub); }
+body.hk.board .page-body a:not([class]) { color: var(--bd-blue); text-decoration: none; }
+body.hk.board .page-body a:not([class]):hover { text-decoration: underline; }
+body.hk.board .cx-head { align-items: center; gap: 16px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--bd-line); }
+body.hk.board .cx-actions { gap: 8px; }
+
+/* the "i": monday's quiet info icon */
+body.hk.board .gl-info { inline-size: 32px; block-size: 32px; margin-left: 8px; border-radius: 4px; background: transparent; color: var(--bd-sub); box-shadow: none; }
+body.hk.board .gl-info:hover, body.hk.board .gl-info[aria-expanded="true"] { background: var(--bd-hover); color: var(--bd-blue); box-shadow: none; }
+body.hk.board h3 .gl-info { inline-size: 28px; block-size: 28px; }
+
+/* buttons: flat; primary royal blue, the rest outlined */
+body.hk.board .page-body .btn { min-height: 48px; padding: 0 20px; border-radius: 4px; font-family: var(--hk-font-2); font-size: 16px; font-weight: 400; letter-spacing: 0; text-transform: none; transition: background .1s ease; }
+body.hk.board .page-body .btn-sm { min-height: 40px; padding: 0 14px; font-size: 14px; }
+body.hk.board .page-body :is(.btn-teal, .btn-gold, .btn-navy) { border: 0; background: var(--bd-blue); color: #fff; box-shadow: none; }
+body.hk.board .page-body :is(.btn-teal, .btn-gold, .btn-navy):hover { background: var(--bd-blue-hover); color: #fff; box-shadow: none; }
+body.hk.board .page-body :is(.btn-ghost, .btn-outline) { border: 1px solid var(--bd-ctl); background: #fff; color: var(--bd-text); box-shadow: none; }
+body.hk.board .page-body :is(.btn-ghost, .btn-outline):hover { background: var(--bd-hover); color: var(--bd-text); box-shadow: none; }
+body.hk.board .page-body .btn .icn { color: inherit; }
+body.hk.board .page-body .btn:active { transform: none; }
+body.hk.board .content :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--bd-blue); outline-offset: 2px; box-shadow: none; }
+
+/* view tabs: text with an underline under the open one */
+body.hk.board .cx-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 20px; padding: 0; border-bottom: 1px solid var(--bd-line); border-radius: 0; background: none; box-shadow: none; }
+body.hk.board .cx-tab { position: relative; min-height: 48px; padding: 0 12px; border-radius: 4px 4px 0 0; background: none; box-shadow: none; color: var(--bd-text); font-size: 14px; font-weight: 400; }
+body.hk.board .cx-tab:hover { background: var(--bd-hover); }
+body.hk.board .cx-tab.on { background: none; box-shadow: none; color: var(--bd-text); font-weight: 500; }
+body.hk.board .cx-tab.on::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: -1px; block-size: 2px; background: var(--bd-blue); }
+body.hk.board .cx-tab .n { min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--bd-mute); box-shadow: none; color: var(--bd-sub); font-size: 12px; font-weight: 500; }
+
+/* number tiles: monday's numbers widget */
+body.hk.board .kpi-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 0 0 28px; }
+body.hk.board .page-body h1 + .kpi-grid { margin-top: 20px; }
+body.hk.board .kpi { min-height: 0; gap: 10px; padding: 16px 20px 18px; border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: none; }
+body.hk.board .kpi::before { display: none; }
+body.hk.board .kpi-label { font-family: var(--hk-font-2); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+body.hk.board .page-body .kpi-value { margin: 0; font-family: var(--hk-font-1); font-stretch: normal; font-weight: 500; font-size: 36px; line-height: 1.1; color: var(--bd-text); text-shadow: none; }
+body.hk.board .page-body .kpi-value span { font-size: .45em !important; color: var(--bd-sub); font-weight: 400; }
+body.hk.board .page-body .kpi-value[style*="color"] { color: var(--bd-blue) !important; }
+body.hk.board .cx-kpi-note { font-size: 13px; color: var(--bd-sub); }
+body.hk.board a.cx-kpi-link:hover { background: var(--bd-grey); box-shadow: none; }
+
+/* panels: a board group, flat and outlined */
+body.hk.board :is(.panel, .chart-card, .msg-form, .api-block) { margin-bottom: 20px; padding: 20px 24px 24px; border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: none; }
+body.hk.board :is(.panel, .chart-card) h3 { margin-bottom: 12px; }
+body.hk.board .two-col { gap: 20px; }
+
+/* tables: the spreadsheet */
+body.hk.board .data-table { border: 1px solid var(--bd-line); border-collapse: separate; border-spacing: 0; border-radius: 8px; background: #fff; box-shadow: none; overflow: hidden; font-size: 14px; }
+body.hk.board .data-table th { height: 40px; padding: 8px 12px; border-bottom: 1px solid var(--bd-line); border-right: 1px solid var(--bd-line); background: #fff; color: var(--bd-sub);
+  font-family: var(--hk-font-2); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; text-align: center; white-space: nowrap; }
+body.hk.board .data-table td { height: 40px; padding: 8px 12px; border-top: 0; border-bottom: 1px solid var(--bd-line); border-right: 1px solid var(--bd-line); color: var(--bd-text); text-align: center; vertical-align: middle; }
+body.hk.board .data-table :is(th, td):first-child { text-align: left; }
+body.hk.board .data-table :is(th, td):last-child { border-right: 0; }
+body.hk.board .data-table tbody tr:last-child td { border-bottom: 0; }
+body.hk.board .data-table tr:hover td { background: var(--bd-hover); }
+body.hk.board .data-table tr.unread td { background: var(--bd-blue-tint); }
+body.hk.board .data-table td a:not([class]) { color: var(--bd-text); font-weight: 500; text-decoration: none; }
+body.hk.board .data-table td a:not([class]):hover { color: var(--bd-blue); text-decoration: underline; }
+body.hk.board .data-table .mono { font-family: var(--hk-font-2); font-variant-numeric: tabular-nums; }
+
+/* status: filled edge to edge when it is the cell's only content, like monday's status column */
+body.hk.board .page-body .cx-pill { gap: 0; padding: 4px 10px; border-radius: 4px; background: var(--pill, var(--bd-mute)); box-shadow: none; color: var(--pill-ink, #fff);
+  font-family: var(--hk-font-2); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+body.hk.board .page-body .cx-pill::before { display: none; }
+body.hk.board .page-body .cx-ok { --pill: var(--bd-ok); }
+body.hk.board .page-body .cx-warn { --pill: var(--bd-warn); --pill-ink: var(--bd-text); }
+body.hk.board .page-body .cx-fail { --pill: var(--bd-fail); }
+body.hk.board .page-body .cx-info { --pill: var(--bd-info); }
+body.hk.board .page-body .cx-mute { --pill: var(--bd-mute); --pill-ink: var(--bd-sub); }
+body.hk.board .data-table td:has(> .cx-pill:first-child) { position: relative; padding: 0; }
+body.hk.board .data-table td > .cx-pill:first-child { display: flex; align-items: center; justify-content: center; min-height: 40px; inline-size: 100%; border-radius: 0; }
+body.hk.board .data-table td > .cx-pill:first-child ~ :not(br) { display: block; padding: 6px 8px; font-size: 13px; }
+body.hk.board .data-table td > .cx-pill:first-child ~ br { display: none; }
+body.hk.board .page-body .tag { padding: 4px 10px; border-radius: 4px; background: var(--bd-mute); box-shadow: none; color: var(--bd-text); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+body.hk.board .page-body .tag-active { background: var(--bd-ok); color: #fff; }
+body.hk.board .page-body .tag-suspended { background: var(--bd-fail); color: #fff; }
+body.hk.board .page-body .tag-pending { background: var(--bd-warn); color: var(--bd-text); }
+body.hk.board .cx-q { border-radius: 4px; }
+body.hk.board .cx-q-pass { background: var(--bd-ok); color: #fff; }
+body.hk.board .cx-q-warn { background: var(--bd-warn); color: var(--bd-text); }
+body.hk.board .cx-q-fail { background: var(--bd-fail); color: #fff; }
+
+/* notices */
+body.hk.board :is(.alert, .cx-demo) { padding: 12px 16px 12px 44px; border: 0; border-radius: 4px; background: var(--bd-blue-tint); box-shadow: none; color: var(--bd-text); font-size: 14px; }
+body.hk.board .alert-ok { background: #D7EFE3; }
+body.hk.board .alert-error { background: #F7D6DA; }
+body.hk.board .cx-demo { background: #FFF0DA; }
+body.hk.board :is(.alert, .cx-demo)::before { left: 16px; inline-size: 12px; block-size: 12px; box-shadow: none; }
+body.hk.board .cx-demo::before { top: 16px; background: var(--bd-warn); }
+
+/* where the data is: flat number keys on a thin line */
+body.hk.board .cx-flow::before { block-size: 2px; top: 36px; border-radius: 0; background: var(--bd-line); box-shadow: none; }
+body.hk.board .cx-step-key { border: 1px solid var(--bd-ctl); background: #fff; box-shadow: none; font-family: var(--hk-font-1); font-weight: 500; color: var(--bd-text); }
+body.hk.board .cx-step:hover .cx-step-key { background: var(--bd-hover); box-shadow: none; }
+body.hk.board .cx-step.hot .cx-step-key, body.hk.board .cx-step.hot:hover .cx-step-key { border-color: var(--bd-blue); background: var(--bd-blue); color: #fff; box-shadow: none; }
+body.hk.board .cx-step-l { font-family: var(--hk-font-2); font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+body.hk.board .cx-step-s { font-size: 13px; color: var(--bd-sub); }
+
+/* the process button: a large flat key */
+body.hk.board .cx-go { border-radius: 16px; background: var(--bd-blue); box-shadow: none; }
+body.hk.board .cx-go::before { display: none; }
+body.hk.board .cx-go:not([disabled]):hover { background: var(--bd-blue-hover); box-shadow: none; }
+body.hk.board .cx-go b { font-family: var(--hk-font-1); font-stretch: normal; font-weight: 500; font-size: 26px; line-height: 1.15; }
+body.hk.board .cx-go[disabled] { border: 1px dashed var(--bd-ctl); background: var(--bd-grey); color: var(--bd-sub); box-shadow: none; }
+
+/* to do: rows of a board, the count as a filled status cell */
+body.hk.board .cx-todo { gap: 0; border: 1px solid var(--bd-line); border-radius: 8px; overflow: hidden; }
+body.hk.board .cx-todo li + li a { border-top: 1px solid var(--bd-line); }
+body.hk.board .cx-todo a { grid-template-columns: 56px minmax(0, 1fr) 20px; gap: 14px; padding: 0 16px 0 0; min-height: 48px; border-radius: 0; background: #fff; box-shadow: none; color: var(--bd-text); font-size: 14px; font-weight: 400; }
+body.hk.board .cx-todo a:hover { background: var(--bd-hover); box-shadow: none; }
+body.hk.board .cx-todo .n { inline-size: 56px; block-size: 100%; min-height: 48px; border-radius: 0; background: var(--bd-fail); box-shadow: none; color: #fff; font-family: var(--hk-font-1); font-weight: 500; font-size: 18px; }
+
+/* activity */
+body.hk.board .cx-feed li { padding: 10px 0; border-top: 1px solid var(--bd-line); font-size: 14px; }
+body.hk.board .cx-feed time { font-family: var(--hk-font-2); font-size: 13px; color: var(--bd-sub); }
+
+/* key and value lists: spreadsheet cells, the name small above its value */
+body.hk.board :is(.cx-meta, .ac-list) { gap: 0; border: 1px solid var(--bd-line); border-radius: 8px; overflow: hidden; background: #fff; }
+body.hk.board :is(.cx-meta, .ac-list) > div { gap: 4px; padding: 10px 14px 12px; border-top: 0; box-shadow: 1px 0 0 var(--bd-line), 0 1px 0 var(--bd-line); }
+body.hk.board :is(.cx-meta, .ac-list) dt { font-family: var(--hk-font-2); font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--bd-sub); }
+body.hk.board :is(.cx-meta, .ac-list) dd { margin: 0; font-size: 16px; font-weight: 500; color: var(--bd-text); overflow-wrap: normal; }
+
+/* forms */
+body.hk.board .page-body :is(.grid-form, .msg-form, form) label { font-family: var(--hk-font-2); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
+body.hk.board .page-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea) {
+  min-height: 48px; margin-top: 6px; padding: 10px 12px; border: 1px solid var(--bd-ctl); border-radius: 4px; background-color: #fff; box-shadow: none; color: var(--bd-text); font-family: var(--hk-font-2); font-size: 14px; }
+body.hk.board .page-body :is(input, select, textarea):hover { border-color: var(--bd-text); }
+body.hk.board .page-body :is(input, select, textarea):focus-visible { border-color: var(--bd-blue); outline: 1px solid var(--bd-blue); outline-offset: 0; }
+body.hk.board .page-body textarea { border-radius: 4px; }
+body.hk.board .page-body input[type="file"] { padding: 6px; border: 1px dashed var(--bd-ctl); border-radius: 8px; background: var(--bd-grey); box-shadow: none; color: var(--bd-sub); font-family: var(--hk-font-2); font-size: 14px; }
+body.hk.board .page-body input[type="file"]::file-selector-button { min-height: 40px; padding: 0 16px; border: 1px solid var(--bd-ctl); border-radius: 4px; background: #fff; box-shadow: none; color: var(--bd-text); font: 500 14px var(--hk-font-2); cursor: pointer; }
+body.hk.board .page-body input[type="file"]::file-selector-button:hover { background: var(--bd-hover); }
+body.hk.board .page-body select { padding-right: 40px; background-position: right 20px top 50%, right 14px top 50%; }
+body.hk.board .page-body .inline-form select { min-height: 40px; padding: 6px 36px 6px 12px; }
+body.hk.board .page-body ::placeholder { color: var(--bd-sub); }
+body.hk.board .page-body input[type="checkbox"] { inline-size: 18px; block-size: 18px; accent-color: var(--bd-blue); }
+body.hk.board .cx-drop { border: 1px dashed var(--bd-ctl); border-radius: 8px; background: var(--bd-grey); box-shadow: none; }
+body.hk.board .cx-drop.over { border-color: var(--bd-blue); background: var(--bd-blue-tint); }
+body.hk.board :is(.cx-method, .cx-gen-card) { border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: none; }
+body.hk.board :is(.cx-method, .cx-gen-card):hover { background: var(--bd-hover); box-shadow: none; }
+body.hk.board :is(.cx-method.on, .cx-gen-card.on) { border-color: var(--bd-blue); background: var(--bd-blue-tint); box-shadow: inset 0 0 0 1px var(--bd-blue); }
+body.hk.board .cx-method .icn, body.hk.board .cx-method.on .icn { background: none; box-shadow: none; color: var(--bd-blue); }
+
+/* cards: board cards on a workspace home */
+body.hk.board .card-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+body.hk.board :is(.portal-card, .media-card) { padding: 16px 20px 18px; border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: none; transition: box-shadow .2s ease; }
+body.hk.board :is(.portal-card, .media-card):hover { transform: none; box-shadow: 0 6px 20px rgba(50, 51, 56, .12); }
+body.hk.board .portal-card h3 { gap: 12px; margin-bottom: 8px; font-size: 16px; font-weight: 600; color: var(--bd-text); }
+body.hk.board :is(.portal-card, .media-card) p { font-size: 14px; color: var(--bd-sub); }
+body.hk.board .gl-pic, body.hk.board .portal-card:hover h3 .gl-pic { background: var(--bd-grey); box-shadow: none; }
+body.hk.board .portal-card h3 .gl-pic { inline-size: 44px; block-size: 44px; }
+body.hk.board .portal-card h3 .icn { background: var(--bd-grey); box-shadow: none; color: var(--bd-blue); }
+
+/* account head and messages */
+body.hk.board .ac-key { border-radius: 8px; background: var(--bd-blue); box-shadow: none; color: #fff; }
+body.hk.board .ac-key::before { display: none; }
+body.hk.board .msg { border: 1px solid var(--bd-line); border-radius: 8px; box-shadow: none; }
+body.hk.board .page-body code { border-radius: 4px; background: var(--bd-grey); box-shadow: none; }
+
+@media (max-width: 900px) {
+  body.hk.board .content { margin: 10px 10px 10px 0; min-height: calc(100vh - 20px); }
+  body.hk.board .content-topbar { padding: 8px 10px 8px 16px; }
+  body.hk.board .page-body { padding: 20px 14px 40px; }
+  body.hk.board .page-body h1 { font-size: 26px; }
+  body.hk.board .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  body.hk.board .page-body .kpi-value { font-size: 28px; }
+  body.hk.board .data-table th { white-space: normal; }
+}

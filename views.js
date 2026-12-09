@@ -320,6 +320,11 @@ const GLASS_PIC = {
 };
 const glassPic = (key) => `<span class="gl-pic"><img src="/img/icons/glass/${GLASS_PIC[key]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
 const iconOrPic = (ctx, key, icn) => (GLASS_PIC[key] ? glassPic(key) : icon(icn));
+// Classic's working area (everything right of the sidebar) is styled like the owner's monday.com board since 9 Dec 2026:
+// a flat white board, spreadsheet tables, filled status cells, Figtree text and Poppins titles. The sidebar keeps its look.
+// public/rg/board.css loads after the page's own sheets (console.css comes in extraHead) so it wins.
+const BOARD_HEAD = () => `<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/rg/board.css?v=${ASSET_V}">`;
 const GLASS_HEAD = () => `<link rel="stylesheet" href="/field/bg.css">
 <script src="/assets/rg/glass.js?v=${ASSET_V}" defer></script>
 <link rel="stylesheet" href="/assets/rg/glass.css?v=${ASSET_V}">`;
@@ -343,12 +348,11 @@ ${WS_HEAD}
 ${FAVICON}
 <script src="/assets/liberia-counties.js?v=${ASSET_V}" defer></script>
 ${SITE_HEAD}
-${extraHead}${isGlass(ctx) ? GLASS_HEAD() : ''}
-</head><body class="hk${isGlass(ctx) ? ' glass' : ''}${native ? ' hk-native' : ''}">
+${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}
+</head><body class="hk${isGlass(ctx) ? ' glass' : ' board'}${native ? ' hk-native' : ''}">
 <div class="app">
   <aside class="sidebar">
-    <a class="sb-brand" href="/portal">${sealImg(38, 'sb-seal')}
-      <span class="sb-brand-text"><strong>NIIP</strong><span>ICT Intelligence Program</span></span>
+    <a class="sb-brand" href="/portal" aria-label="NIIP, ICT Intelligence Program: workspace home">${sealImg(96, 'sb-seal')}
     </a>
     <nav class="sb-nav" aria-label="Workspace">
       <!-- an administrator works in the NIIS console first: its section leads the sidebar -->
@@ -356,7 +360,7 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : ''}
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
         ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
         ${item('/admin/field', 'field', 'pin', 'Field Teams', ctx.fieldBadge || 0)}
-        ${item('/admin/process', 'process', 'funnel', 'Process &amp; Publish', ctx.reviewBadge || 0)}
+        ${item('/admin/process', 'process', 'funnel', 'ETL', ctx.reviewBadge || 0)}
         ${item('/admin/analytics', 'niisanalytics', 'pie', 'Data Analytics')}
         ${item('/admin/reports', 'adminreports', 'chart', 'ICT Reports')}
         ${item('/admin/papers', 'adminpapers', 'book', 'Research Papers', ctx.paperReview || 0)}
@@ -397,7 +401,7 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : ''}
   </aside>
   <div class="content">
     <div class="content-topbar">
-      <span class="crumb">NIIP<strong>${esc(title)}</strong></span>
+      <span class="crumb"><strong>${esc(title)}</strong></span>
       <span class="topbar-actions"><a class="role-chip ${u.role === 'admin' ? 'admin' : ''}" href="/account">${esc(roleLabel)}</a></span>
     </div>
     <div class="page-body">${body}</div>

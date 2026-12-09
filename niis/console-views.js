@@ -324,7 +324,7 @@ exports.denominators = (ctx, { rows, counties, notice }) => shell(ctx, { title: 
     <td><form method="post" action="/admin/intake/denominators" class="inline-form" data-confirm="Remove this row?"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="${r.id}"><button class="btn btn-sm btn-ghost">Remove</button></form></td></tr>`).join('')}
   </tbody></table>` : empty('No agreed table is loaded yet. Until one is, national rates are computed only from numerators and denominators the providers send.')}` });
 
-// ---------------------------------------------------------------- Process & Publish
+// ---------------------------------------------------------------- ETL (named Process & Publish until 9 Dec 2026)
 exports.process = (ctx, { values, c, runs, tabCounts, status, sev, q, run, rule, approvers, checks, notice }) => {
   const groups = [];
   const gmap = new Map();
@@ -342,8 +342,8 @@ exports.process = (ctx, { values, c, runs, tabCounts, status, sev, q, run, rule,
     rejected: `<button class="btn btn-ghost" name="action" value="reopen">Back to draft</button>`,
     suppressed: `<button class="btn btn-ghost" name="action" value="reject">Reject</button>`,
   }[status] || '';
-  return shell(ctx, { title: 'Process & Publish', active: 'process', body: `
-  ${head({ title: 'Process & Publish', lede: 'Run new data through the checks, review what comes out, approve it, and release it to the public data. Every release is logged, and a revised figure keeps its old value on record.' })}
+  return shell(ctx, { title: 'ETL', active: 'process', body: `
+  ${head({ title: 'ETL', lede: 'Run new data through the checks, review what comes out, approve it, and release it to the public data. Every release is logged, and a revised figure keeps its old value on record.' })}
   ${noticeHtml(notice)}
   <section class="panel cx-run">
     <div class="cx-run-text"><h3>Where the data is</h3>${flow(c, c.published)}
@@ -385,7 +385,7 @@ exports.run = (ctx, { run, batches, by, checks }) => {
   const dur = run.finished_at ? Math.max(0, (new Date(run.finished_at) - new Date(run.started_at)) / 1000) : null;
   const tallyChips = (t) => Object.entries(t || {}).map(([q, x]) => `<span class="cx-tally"><b class="cx-q cx-q-${x.fail ? 'fail' : x.warn ? 'warn' : x.pass ? 'pass' : 'na'}" title="${esc(checks[q] || q)}">${esc(q)}</b> ${esc(checks[q] || '')}: ${[x.pass ? `${x.pass} passed` : '', x.warn ? `${x.warn} flagged` : '', x.fail ? `${x.fail} failed` : '', x.na ? `${x.na} not applicable` : ''].filter(Boolean).join(', ') || 'not run'}</span>`).join('');
   return shell(ctx, { title: 'Run #' + run.id, active: 'process', body: `
-  ${head({ kicker: 'NIIS System · Process & Publish', title: `Run #${run.id}`, lede: `${esc(fmtTs(run.started_at))}${by ? ' · started by ' + esc(by) : ''}${dur != null ? ` · ${dur < 1 ? 'under a second' : Math.round(dur) + ' seconds'}` : ''}`,
+  ${head({ kicker: 'NIIS System · ETL', title: `Run #${run.id}`, lede: `${esc(fmtTs(run.started_at))}${by ? ' · started by ' + esc(by) : ''}${dur != null ? ` · ${dur < 1 ? 'under a second' : Math.round(dur) + ' seconds'}` : ''}`,
     actions: `<a class="btn btn-teal" href="/admin/process?run=${run.id}">Review its values</a>` })}
   ${run.status === 'failed' ? `<div class="alert alert-error">This run stopped: ${esc(run.error || 'unknown error')}. Nothing from it was published.</div>` : ''}
   ${kpis([{ label: 'Values produced', value: fmt(s.values) }, { label: 'Clean', value: fmt(s.ok) }, { label: 'Flagged', value: fmt(s.warn), hot: s.warn > 0 }, { label: 'Failed', value: fmt(s.fail), hot: s.fail > 0 }, { label: 'National figures computed', value: fmt(s.derived) }, { label: 'Earlier drafts replaced', value: fmt(s.superseded) }])}

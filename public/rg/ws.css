@@ -74,7 +74,9 @@ body.hk {
 .hk .app { grid-template-columns: 284px minmax(0, 1fr); background: linear-gradient(180deg, var(--hk-6), var(--hk-1) 440px); }
 .hk .sidebar { position: sticky; top: 14px; height: calc(100vh - 28px); margin: 14px 0 14px 14px; padding: 6px; border: 0; border-radius: 34px;
   background: var(--hk-surface); box-shadow: var(--hk-shadow-8); color: var(--hk-2); font-family: var(--hk-font-2); overflow-y: auto; scrollbar-width: thin; }
-.hk .sb-brand { border: 0; padding: 16px 14px 10px; color: var(--hk-5); gap: 12px; }
+.hk .sb-brand { justify-content: center; border: 0; padding: 18px 14px 12px; color: var(--hk-5); gap: 12px; }
+/* the seal alone, large and centred (owner, 9 Dec 2026: no NIIP or programme name beside it) */
+.hk .sb-brand .sb-seal { inline-size: 96px; block-size: 96px; }
 .hk .sb-seal { border-radius: 50%; box-shadow: var(--hk-shadow-1); }
 .hk .sb-brand-text strong { font-family: var(--hk-font-1); font-stretch: 75%; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: .03em; color: var(--hk-5); text-shadow: var(--hk-shadow-6); }
 .hk .sb-brand-text span { font-family: var(--hk-font-2); font-size: 9.5px; font-weight: 400; letter-spacing: .26em; color: var(--hk-8); }
@@ -111,6 +113,7 @@ body.hk {
   .hk .app { grid-template-columns: 76px minmax(0, 1fr); }
   .hk .sidebar { margin: 10px 0 10px 10px; top: 10px; height: calc(100vh - 20px); border-radius: 30px; padding: 4px; }
   .hk .sb-brand { justify-content: center; padding: 12px 0 6px; }
+  .hk .sb-brand .sb-seal { inline-size: 54px; block-size: 54px; }
   .hk .sb-nav { padding: 4px 6px 10px; gap: 10px; }
   .hk .sb-item { justify-content: center; min-height: 46px; padding: 0; border-radius: 50%; inline-size: 46px; margin-inline: auto; }
   .hk .sb-item .badge { position: absolute; top: -4px; right: -6px; font-size: 10px; padding: .05rem .35rem; }

@@ -620,7 +620,7 @@ module.exports = function createConsole(d) {
           return back(res, `/admin/intake/batch/${b.id}`, 'Provider sign-off recorded (Q10). Its approved values can now be released.');
         }
         if (isPost && act === 'archive') {
-          if (b.status === 'processed') return back(res, `/admin/intake/batch/${b.id}`, 'A processed batch stays on record. Reject its values in Process & Publish instead.');
+          if (b.status === 'processed') return back(res, `/admin/intake/batch/${b.id}`, 'A processed batch stays on record. Reject its values in ETL instead.');
           await sdb.upd('niis_batches', `id=eq.${b.id}`, { status: 'archived' });
           audit(user, 'batch.archive', b.ref);
           return back(res, '/admin/intake', `Batch ${b.ref} archived: kept on record, never processed.`);
@@ -702,7 +702,7 @@ module.exports = function createConsole(d) {
         return page(res, 200, V.denominators(ctx, { rows, counties: cache.counties, notice }));
       }
 
-      // ===== Process & Publish
+      // ===== ETL (Process & Publish)
       if (want('/admin/process/run') && isPost) {
         const wantsJson = /json/.test(String(req.headers.accept || ''));
         try {

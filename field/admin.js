@@ -229,16 +229,21 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       const locked = o.locked_until && new Date(o.locked_until) > new Date();
       const st = o.status !== 'active' ? pill('mute', 'Suspended') : locked ? pill('warn', 'Locked: wrong PINs') : pill('ok', 'Active');
       const id = esc(o.id);
-      return `<tr>
-        <td style="white-space:nowrap"><b class="mono">${id}</b></td><td><span class="ft-who">${avatar(o, `/admin/field/officers/${id}/photo`)}${esc(o.name)}</span></td><td>${esc(o.county || '')}</td><td>${st}</td>
-        <td class="num">${fmt(live[o.id] || 0)}</td><td class="muted">${esc(lastSeen[o.id] ? fmtTs(lastSeen[o.id]) : 'Never')}</td><td class="num">${fmt(sent[o.id] || 0)}</td>
-        <td style="white-space:nowrap">${S.settingsReady ? `${o.can_settings ? pill('ok', 'Open') : pill('mute', 'Locked')}
-          <form method="post" action="/admin/field/officers/${id}/settings" class="inline-form"><input type="hidden" name="to" value="${o.can_settings ? 'off' : 'on'}"><button class="btn btn-sm btn-ghost" type="submit" title="${o.can_settings ? 'Text size, screen and sending go back to the NIIS defaults on this officer&#39;s tablets' : 'Let this officer change the text size, the screen and sending on their tablet'}">${o.can_settings ? 'Lock' : 'Open'}</button></form>` : pill('mute', 'Locked')}</td>
-        <td class="cx-row-actions">
+      // each officer is a staff ID badge on a lanyard (owner, 9 Dec 2026; public/rg/objects.css)
+      return `<li class="ob-badge"><i class="ob-strap" aria-hidden="true"></i><i class="ob-bclip" aria-hidden="true"></i><article class="ob-bcard">
+        <p class="ob-bhd">NIIS Field Team</p>
+        <span class="ob-bph">${avatar(o, `/admin/field/officers/${id}/photo`, 74)}</span>
+        <h4 class="ob-bnm">${esc(o.name)}</h4><p class="ob-brl">Field officer</p>
+        <dl class="ob-bdl"><div><dt>Number</dt><dd class="mono">${id}</dd></div><div><dt>County</dt><dd>${esc(o.county || '')}</dd></div>
+          <div><dt>Status</dt><dd>${st}</dd></div><div><dt>Visits</dt><dd>${fmt(sent[o.id] || 0)}</dd></div>
+          <div><dt>Tablets</dt><dd>${fmt(live[o.id] || 0)}</dd></div><div><dt>Last seen</dt><dd>${esc(lastSeen[o.id] ? fmtTs(lastSeen[o.id]) : 'Never')}</dd></div>
+          <div class="ob-bwide"><dt>App settings</dt><dd>${S.settingsReady ? `${o.can_settings ? pill('ok', 'Open') : pill('mute', 'Locked')}
+          <form method="post" action="/admin/field/officers/${id}/settings" class="inline-form"><input type="hidden" name="to" value="${o.can_settings ? 'off' : 'on'}"><button class="btn btn-sm btn-ghost" type="submit" title="${o.can_settings ? 'Text size, screen and sending go back to the NIIS defaults on this officer&#39;s tablets' : 'Let this officer change the text size, the screen and sending on their tablet'}">${o.can_settings ? 'Lock' : 'Open'}</button></form>` : pill('mute', 'Locked')}</dd></div></dl>
+        <i class="ob-bar" aria-hidden="true"></i><div class="ob-bact">
           <a class="btn btn-sm btn-ghost" href="/admin/field/officers/${id}/edit">Edit</a>
           <form method="post" action="/admin/field/officers/${id}/status" class="inline-form"><input type="hidden" name="to" value="${o.status === 'active' ? 'suspended' : 'active'}"><button class="btn btn-sm btn-ghost" type="submit">${o.status === 'active' ? 'Suspend' : 'Reactivate'}</button></form>
           ${live[o.id] ? `<form method="post" action="/admin/field/officers/${id}/signout" class="inline-form"><button class="btn btn-sm btn-ghost" type="submit" title="Every tablet this officer signed in on must sign in again, with signal">Sign out of tablets</button></form>` : ''}
-        </td></tr>`;
+        </div></article></li>`;
     }).join('');
     return shell(ctx, { title: 'Field officers', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline. Officers install the app from www.niiplr.org/app.', actions: '<a class="btn btn-ghost" href="/field/install.html" target="_blank" rel="noopener">App install page</a>' })}
@@ -254,7 +259,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
           <p><button class="btn btn-teal" type="submit">Add officer</button></p>
         </form>
       </section>
-      ${officers.length ? `<table class="data-table cx-table"><thead><tr><th>Number</th><th>Name</th><th>County</th><th>Status</th><th class="num">Tablets</th><th>Last seen</th><th class="num">Visits</th><th>App settings</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>
+      ${officers.length ? `<ul class="ob-badges">${rows}</ul>
         <p class="muted" style="margin-top:12px">App settings: every officer can pick the app's colour theme. Text size, light or dark screen and sending finished visits by themselves stay at the NIIS defaults until you open them for an officer here. The tablet takes the change at its next sign-in with signal, or when it next sends.${S.settingsReady ? '' : ' To open them for anyone, first run <b>docs/sql/field-settings.sql</b> once in the Supabase SQL editor, then redeploy.'}</p>`
         : empty('No field officers yet. Add the first one above.')}` });
   }

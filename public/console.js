@@ -52,7 +52,7 @@
           clearInterval(tick);
           items.forEach(function (li) { li.className = ''; });
           list.hidden = true; out.hidden = false; out.textContent = err.message;
-          btn.classList.remove('is-running'); btn.disabled = false; $('b', btn).textContent = 'Process new data';
+          btn.classList.remove('is-running'); btn.disabled = false; $('b', btn).textContent = btn.getAttribute('data-label') || 'Process new data';
         });
     });
   });

@@ -349,7 +349,7 @@ ${WS_HEAD}
 ${FAVICON}
 <script src="/assets/liberia-counties.js?v=${ASSET_V}" defer></script>
 ${SITE_HEAD}
-${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}">
+${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}"><script src="/assets/rg/objects.js?v=${ASSET_V}" defer></script>
 </head><body class="hk${isGlass(ctx) ? ' glass' : ' board'}${native ? ' hk-native' : ''}">
 <div class="app">
   <aside class="sidebar">
@@ -4722,7 +4722,7 @@ exports.CAREER_ROLES = CAREER_ROLES;
 exports.careerSlug = careerSlug;
 // Three.js comes from jsDelivr, as in niip-3d; careers.js draws the star only when it loads.
 // Careers and About: their chrome star (three.js comes from the site-wide import map)
-const CAREERS_HEAD = `<script type="module" src="/assets/careers.js?v=${ASSET_V}"></script>`;
+const CAREERS_HEAD = `<script type="module" src="/assets/careers.js?v=${ASSET_V}"></script><link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}">`;
 const csBtn = (href, label, cls = '') => `<a class="cs-btn${cls ? ' ' + cls : ''}" href="${esc(href)}"><span>${esc(label)}</span><i aria-hidden="true">${icon('arrow')}</i></a>`;
 // A line whose letters arrive in random order (careers.js); the parent heading carries the words.
 const csDecode = (text, cls = '') => `<span class="cs-line${cls ? ' ' + cls : ''}" data-decode aria-hidden="true">${esc(text)}</span>`;
@@ -4745,11 +4745,15 @@ exports.careers = (ctx) => {
   const roles = CAREER_ROLES.map((r, i) => `<li class="cs-role${i === 0 ? ' is-on' : ''}" data-role="${i}">
           <div class="cs-role-l">
             <h3 class="cs-role-t" aria-label="${esc(r.title)}">${csDecode(r.title)}</h3>
-            <p class="cs-role-m"><span>${esc(r.unit)}</span><span>${esc(r.type)}</span><span>${esc(r.place)}</span></p>
           </div>
           <div class="cs-role-r">
-            <p>${esc(r.desc)}</p>
-            ${csBtn('/careers/apply/' + careerSlug(r), 'Apply for this role', 'cs-btn-sm')}
+            <div class="ob-pass${r.type === 'Full-time' ? '' : ' red'}"><div class="ob-pin2">
+              <p class="ob-pbd"><b>NIIP</b><span>${esc(r.year)}</span></p>
+              <p class="ob-prt" aria-hidden="true"><b>You</b><i></i><b>NIIP</b></p>
+              <dl class="ob-pff"><div><dt>Team</dt><dd>${esc(r.unit)}</dd></div><div><dt>Type</dt><dd>${esc(r.type)}</dd></div><div><dt>Place</dt><dd>${esc(r.place)}</dd></div></dl>
+              <p class="ob-pdesc">${esc(r.desc)}</p>
+              <div class="ob-pstub"><i class="ob-pbar" aria-hidden="true"></i>${csBtn('/careers/apply/' + careerSlug(r), 'Apply for this role', 'cs-btn-sm')}</div>
+            </div></div>
           </div>
         </li>`).join('');
   const faq = [
@@ -5116,6 +5120,9 @@ const wsCard = (ctx) => ([id, href, icn, t, d]) => (isGlass(ctx)
   ? `<a class="portal-card" href="${href}" title="${esc(WS_SHORT[id] || d)}"><h3>${iconOrPic(ctx, id, icn)} ${esc(t)}</h3></a>`
   : `<a class="portal-card" href="${href}"><h3>${iconOrPic(ctx, id, icn)} ${esc(t)}</h3><p>${esc(d)}</p></a>`);
 
+// "Your services" as apps on a tablet's home screen (owner, 9 Dec 2026; public/rg/objects.css)
+const wsTablet = (ctx, items) => `<div class="ob-tablet"><div class="ob-tscreen"><p class="ob-tsb"><span>NIIS</span><span>${esc(ctx.user.name.split(' ')[0])}</span></p>
+  <nav class="ob-apps" aria-label="Your services">${items.map(([id, href, icn, t, d]) => `<a class="ob-app" href="${href}" title="${esc(d)}"><i class="ob-appi">${iconOrPic(ctx, id, icn)}</i><span>${esc(t)}</span></a>`).join('')}</nav><i class="ob-home" aria-hidden="true"></i></div></div>`;
 exports.portal = (ctx, stats) => {
   const u = ctx.user;
   const role = WS_ROLES[u.role] || WS_ROLES.public;
@@ -5142,7 +5149,7 @@ exports.portal = (ctx, stats) => {
       ${stats.unread ? stat('Unread messages', fmt(stats.unread), true, '/messages') : ''}
     </div>
     <h2>Your services</h2>
-    <div class="card-grid">${first.map(wsCard(ctx)).join('')}</div>
+    ${wsTablet(ctx, first)}
     ${rest.length ? `<h2>Everything else</h2>
     <div class="card-grid">${rest.map(wsCard(ctx)).join('')}</div>` : ''}`,
   });
@@ -5168,18 +5175,20 @@ exports.account = (ctx) => {
       <span class="ac-key" aria-hidden="true">${esc(initials)}</span>
       <div><h1>${esc(u.name)}</h1><p class="lede-sm" style="margin:0">${esc(role.title)}${u.organization ? ' · ' + esc(u.organization) : ''}. ${esc(roleLine(ctx, u.role, role))}</p></div>
     </div>
-    <div class="panel"><h3>Your details</h3>
-      <dl class="ac-list">
-        ${row('Name', u.name)}${row('Email', u.email)}${row('Organization', u.organization)}
-        ${row('Account type', ROLE_LABEL[u.role] || u.role)}${row('Status', u.status)}${row('Member since', since)}
-      </dl>
-    </div>
-    <div class="panel"><h3>What your account can do</h3>
-      <div class="ac-perms">${ctx.perms.filter((p) => WS_PERM[p]).map((p) => `<span class="tag">${esc(WS_PERM[p])}</span>`).join('')}</div>
+    <section class="ob-zone"><h3>Your details</h3>
+      <div class="ob-idcard"><span class="ob-idhole" aria-hidden="true"></span>
+        <div class="ob-idband">${sealImg(56, 'ob-idseal')}<p><b>National ICT Intelligence Program</b><small>NIIS account</small></p></div>
+        <div class="ob-idbody"><span class="ob-idface" aria-hidden="true">${esc(initials)}</span>
+          <dl class="ob-iddl">${row('Name', u.name)}${row('Email', u.email)}${row('Organization', u.organization)}${row('Account type', ROLE_LABEL[u.role] || u.role)}${u.status ? `<div><dt>Status</dt><dd><span class="ob-chip">${esc(u.status)}</span></dd></div>` : ''}${row('Member since', since)}</dl></div>
+        <i class="ob-holo" aria-hidden="true">${sealImg(54)}</i></div>
+    </section>
+    <section class="ob-zone"><h3>What your account can do</h3>
+      <div class="ob-passport"><p class="ob-pt">NIIS · Access</p>
+        <ul class="ob-stamps">${ctx.perms.filter((p) => WS_PERM[p]).map((p, i) => `<li class="ob-stamp ob-s${i % 3 === 0 && /\S{9,}|\S+\s+\S+\s+\S|.{17,}/.test(WS_PERM[p]) ? 2 : i % 3} ob-c${(i + 1) % 3}" style="--r:${[-10, 6, -4, 9, -7, 3, -12, 5, 8, -3, 11][i % 11]}deg">${esc(WS_PERM[p])}<small>Allowed</small></li>`).join('')}</ul></div>
       <p class="muted" style="margin-top:14px">An administrator sets what each account type may do, in the Admin Panel.</p>
-    </div>
+    </section>
     <h2>Your services</h2>
-    <div class="card-grid">${first.map(wsCard(ctx)).join('')}</div>
+    ${wsTablet(ctx, first)}
     <div class="panel" style="margin-top:28px"><h3>Change your details</h3>
       <p class="muted">To change your name, email, organization or password, write to the team and an administrator will make the change.</p>
       <div class="ac-actions">
@@ -5202,8 +5211,8 @@ exports.requestIndicator = (ctx, { sent = false, error = '', values = {}, indica
     <p class="lede-sm">Ask the team to measure something NIIS does not track yet. The request goes to the NIIP team’s inbox, and the reply comes to your <a href="/messages">Messages</a>. ${indicatorCount ? `NIIS tracks ${fmt(indicatorCount)} indicators today; see them in the <a href="/data">Data Explorer</a>.` : 'See what NIIS tracks today in the <a href="/data">Data Explorer</a>.'}</p>
     ${sent ? '<div class="alert alert-ok">Sent to the team. The reply comes to your Messages.</div>' : ''}
     ${error ? `<div class="alert alert-error" role="alert">${esc(error)}</div>` : ''}
-    <div class="panel">
-      <form method="post" action="/portal/request-indicator" class="grid-form">
+    <div class="ob-slipwrap"><div class="ob-slip"><span class="ob-perf" aria-hidden="true"></span><p class="ob-sliphd"><b>Indicator request</b><span>NIIS</span></p>
+      <form method="post" action="/portal/request-indicator" class="grid-form ob-slipform">
         <label>Indicator<input name="indicator" required maxlength="160" value="${v('indicator')}" placeholder="e.g. Share of schools with an internet connection"></label>
         <label>How it would be defined (optional)<textarea name="definition" rows="2" maxlength="1000" placeholder="What is counted, and over what">${v('definition')}</textarea></label>
         <div class="two-col" style="grid-template-columns:1fr 1fr">
@@ -5213,7 +5222,7 @@ exports.requestIndicator = (ctx, { sent = false, error = '', values = {}, indica
         <label>What it is for<textarea name="why" rows="4" required maxlength="2000" placeholder="The decision, study or report it would serve">${v('why')}</textarea></label>
         <button class="btn btn-teal" type="submit">Send the request</button>
       </form>
-    </div>`,
+    </div></div>`,
   });
 };
 
@@ -5230,21 +5239,23 @@ exports.submitData = (ctx, { indicators = [], counties = [], list = [], added = 
     <p class="lede-sm">Send ${ctx.user.organization ? esc(ctx.user.organization) + '’s' : 'your institution’s'} figures into NIIS. Every value passes the automated checks, then waits in the review queue until an administrator approves it for publication.</p>
     ${added ? `<div class="alert alert-ok">${added} ${added === 1 ? 'value' : 'values'} sent to the review queue.</div>` : ''}
     ${errors.length ? `<div class="alert alert-error" role="alert">${errors.length === 1 ? esc(errors[0]) : `Some rows could not be read:<br>${errors.slice(0, 12).map(esc).join('<br>')}${errors.length > 12 ? `<br>and ${errors.length - 12} more` : ''}`}</div>` : ''}
-    <div class="two-col" style="grid-template-columns:1fr 1fr">
-      <div class="panel"><h3>One value</h3>
-        <form method="post" action="/portal/submit-data" class="grid-form">
+    <div class="two-col ob-sendpair">
+      <div class="ob-calc"><h3 class="ob-calc-h">One value</h3>
+        <form method="post" action="/portal/submit-data" class="grid-form ob-calcform">
           <input type="hidden" name="mode" value="value">
           <label>Indicator<select name="indicator_code" required>${indicators.map((i) => `<option value="${esc(i.code)}">${esc(i.name)}</option>`).join('')}</select></label>
           <label>County<select name="county_id"><option value="">National</option>${counties.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select></label>
-          <div class="two-col" style="grid-template-columns:1fr 1fr">
-            <label>Year<input name="year" type="number" min="2000" max="2100" value="${new Date().getFullYear()}" required></label>
-            <label>Value<input name="value" type="number" step="any" required></label>
+          <div class="ob-lcd">
+            <label class="ob-lcd-y">Year<input id="ob-calc-y" name="year" type="number" min="2000" max="2100" value="${new Date().getFullYear()}" required></label>
+            <label class="ob-lcd-v">Value<input id="ob-calc-v" name="value" type="text" inputmode="decimal" pattern="-?[0-9]*[.]?[0-9]+" autocomplete="off" required placeholder="0"></label>
           </div>
+          <div class="ob-keys" data-ob-keypad="ob-calc-v" aria-hidden="true">${['7', '8', '9', 'back', '4', '5', '6', '.', '1', '2', '3', '0'].map((k) => `<button type="button" tabindex="-1" data-ob-k="${k}">${k === 'back' ? '⌫' : k}</button>`).join('')}</div>
           <label>Source note (optional)<input name="source" maxlength="120" placeholder="e.g. 2026 returns, quarter 2"></label>
-          <button class="btn btn-teal" type="submit">Send for review</button>
+          <button class="btn btn-teal ob-send" type="submit">Send for review</button>
         </form>
       </div>
-      <div class="panel"><h3>A CSV file</h3>
+      <div class="ob-airmail"><span class="ob-air" aria-hidden="true">Via NIIS</span><span class="ob-astamp" aria-hidden="true"><i><img src="/img/icons/glass/outbox.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></i></span>
+        <h3>A CSV file</h3>
         <form method="post" action="/portal/submit-data" class="grid-form" enctype="multipart/form-data">
           <input type="hidden" name="mode" value="file">
           <p class="muted" style="margin:0">One row a line: <code>indicator_code, county (or National), year, value</code>, and a source at the end if you like. A header row is fine. Up to 1 MB.</p>
@@ -5324,42 +5335,33 @@ function messageThread(msgs) {
       <div class="msg-body">${esc(m.body)}</div>
     </div>`).join('')}</div>`;
 }
+// conversations inside a phone (owner, 9 Dec 2026; public/rg/objects.css)
+const phone = (title, sub, inner) => `<div class="ob-phone"><div class="ob-pscreen"><i class="ob-notch" aria-hidden="true"></i><p class="ob-phd"><b>${title}</b><small>${sub}</small></p>${inner}</div></div>`;
+const compose = (action, { subject = false, label = 'Message', ph = 'Write to the team…' } = {}) => `<form method="post" action="${action}" class="ob-compose">
+  ${subject ? '<label class="ob-csub">Subject<input name="subject" maxlength="120" placeholder="What is this about?"></label>' : ''}
+  <div class="ob-crow"><label class="ob-sr" for="ob-msg">${label}</label><textarea id="ob-msg" name="body" rows="2" required maxlength="4000" placeholder="${ph}"></textarea><button class="ob-sendbtn" type="submit" aria-label="Send">${icon('arrow')}</button></div></form>`;
 exports.messages = (ctx, { conv, msgs }) => appLayout(ctx, {
   title: 'Messages', active: 'messages', body: `
   <p class="kicker">Messaging</p>
   <h1>Message box</h1>
   <p class="lede-sm">A direct line between your account and the NIIP team, no outside email needed. Messages are answered from a shared team inbox (checked regularly, not real-time chat).</p>
-  ${conv && conv.subject ? `<p class="mono muted">Subject: ${esc(conv.subject)}</p>` : ''}
-  ${messageThread(msgs)}
-  <form method="post" action="/messages" class="msg-form">
-    ${!conv ? '<label>Subject<input name="subject" maxlength="120" placeholder="What is this about?"></label>' : ''}
-    <label>Message<textarea name="body" rows="4" required maxlength="4000" placeholder="Write to the team…"></textarea></label>
-    <button class="btn btn-teal" type="submit" style="margin-top:.8rem">Send</button>
-  </form>`,
+  ${phone('Message box', conv && conv.subject ? esc(conv.subject) : 'NIIP team', `<div class="ob-pthread">${messageThread(msgs)}</div>${compose('/messages', { subject: !conv })}`)}`,
 });
 exports.adminInbox = (ctx, convs) => appLayout(ctx, {
   title: 'Team Inbox', active: 'inbox', body: `
   <p class="kicker">Administration · shared team inbox</p>
   <h1>Team inbox</h1>
   <p class="lede-sm">Every conversation is visible to the whole administration team for accountability and continuity.</p>
-  ${convs.length ? `<table class="data-table"><thead><tr><th>User</th><th>Role</th><th>Subject</th><th>Updated</th><th></th></tr></thead>
-  <tbody>${convs.map((c) => `<tr class="${c.unread ? 'unread' : ''}">
-    <td>${esc(c.user_name)}<br><span class="mono muted">${esc(c.email)}</span></td>
-    <td><span class="tag">${esc(c.role)}</span></td>
-    <td>${esc(c.subject || ', ')} ${c.unread ? `<span class="badge">${c.unread} new</span>` : ''}</td>
-    <td class="mono muted">${esc(fmtTs(c.updated_at))}</td>
-    <td><a href="/admin/inbox/${c.id}">Open →</a></td></tr>`).join('')}</tbody></table>` : '<p class="muted">No conversations yet.</p>'}`,
+  ${phone('Team inbox', 'Shared with the administration team', convs.length ? `<ul class="ob-plist">${convs.map((c) => `<li><a class="${c.unread ? 'unread' : ''}" href="/admin/inbox/${c.id}">
+    <i class="ob-pav" aria-hidden="true">${esc(String(c.user_name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase())}</i>
+    <span class="ob-pm"><b>${esc(c.user_name)}</b><span>${esc(c.subject || 'No subject')}</span></span>
+    <span class="ob-pr"><time>${esc(fmtTs(c.updated_at))}</time><span class="ob-prole">${esc(c.role)}</span>${c.unread ? `<span class="badge">${c.unread} new</span>` : ''}</span></a></li>`).join('')}</ul>` : '<p class="ob-pempty">No conversations yet.</p>')}`,
 });
 exports.adminConversation = (ctx, { conv, msgs }) => appLayout(ctx, {
   title: `Conversation, ${conv.user_name}`, active: 'inbox', body: `
   <p class="kicker"><a href="/admin/inbox">← Team inbox</a></p>
   <h1>${esc(conv.user_name)} <span class="mono muted" style="font-size:.5em">${esc(conv.email)}</span></h1>
-  ${conv.subject ? `<p class="mono muted">Subject: ${esc(conv.subject)}</p>` : ''}
-  ${messageThread(msgs)}
-  <form method="post" action="/admin/inbox/${conv.id}" class="msg-form">
-    <label>Reply as the NIIP team<textarea name="body" rows="4" required maxlength="4000"></textarea></label>
-    <button class="btn btn-teal" type="submit" style="margin-top:.8rem">Send reply</button>
-  </form>`,
+  ${phone(esc(conv.user_name), conv.subject ? esc(conv.subject) : esc(conv.email), `<div class="ob-pthread">${messageThread(msgs)}</div>${compose('/admin/inbox/' + conv.id, { label: 'Reply as the NIIP team', ph: 'Reply as the NIIP team…' })}`)}`,
 });
 
 // The administration's building blocks, used by the NIIS console pages (niis/console-views.js): access
@@ -5421,10 +5423,11 @@ const adminParts = {
         <label>Body<textarea name="body" rows="3" required></textarea></label>
         <button class="btn btn-teal">Publish update</button>
       </form>
-      ${updatesList.length ? `<table class="data-table" style="margin-top:.8rem"><thead><tr><th>Published updates</th><th></th></tr></thead><tbody>
-        ${updatesList.map((u) => `<tr><td>${esc(u.title)} <span class="tag tag-${esc(u.category)}">${esc(u.category.replace('_', ' '))}</span><br><span class="mono muted">${esc(u.published_on)}</span></td>
-        <td><form method="post" action="/admin/updates/delete" class="inline-form"><input type="hidden" name="id" value="${u.id}"><button class="btn btn-ghost btn-sm">Delete</button></form></td></tr>`).join('')}
-      </tbody></table>` : ''}
+      ${updatesList.length ? `<h4 class="ob-cliph">Published updates</h4><ul class="ob-clips">
+        ${updatesList.map((u) => `<li class="ob-clip"><span class="ob-tape" aria-hidden="true"></span><p class="ob-mast"><span>NIIS Updates</span><time>${esc(u.published_on)}</time></p>
+          <b class="ob-hl">${esc(u.title)}</b><span class="ob-ctag">${esc(u.category.replace('_', ' '))}</span>
+          <form method="post" action="/admin/updates/delete" class="inline-form"><input type="hidden" name="id" value="${u.id}"><button class="btn btn-ghost btn-sm">Delete</button></form></li>`).join('')}
+      </ul>` : ''}
     </div>
     <div class="panel"><h3>New research paper</h3>
       <form method="post" action="/admin/papers/create" class="grid-form">
@@ -5600,9 +5603,11 @@ const apiDocsBody = `
     ['GET /api/v1/dashboards/:topic', 'The aggregated payload behind a topic dashboard. Optional: county.', '{ "topic": "connectivity", "heroStats": [...], "trend": {...}, "ranking": { "top": [...], "bottom": [...] } }'],
     ['GET /api/v1/query', 'Run a Data Query builder extract. Params: indicators (comma list), counties (comma list or "all"), year_from, year_to, format (csv|json|xlsx).', 'GET /api/v1/query?indicators=internet_penetration,mobile_subscriptions&counties=all&year_from=2020&year_to=2025&format=csv'],
     ['GET /api/v1/download/data.csv', 'Full open dataset as CSV (same filters as /data). Also available as data.json.', 'indicator_code,indicator,domain,unit,county,year,value,source'],
-  ].map(([sig, desc, ex]) => `<div class="api-block">
-    <h3 class="mono">${esc(sig)}</h3><p class="muted">${esc(desc)}</p><pre class="mono">${esc(ex)}</pre>
-  </div>`).join('')}
+  ].map(([sig, desc, ex]) => `<section class="ob-term-item">
+    <p class="muted">${esc(desc)}</p>
+    <div class="ob-term"><p class="ob-term-bar"><i></i><i></i><i></i><span>NIIS open data API</span></p>
+      <h3 class="ob-term-sig"><span class="ob-term-p" aria-hidden="true">$</span> ${esc(sig)}</h3><pre class="mono">${esc(ex)}</pre></div>
+  </section>`).join('')}
   <h2>Errors</h2>
   <p class="muted"><span class="mono">403 access_restricted</span>, the indicator requires a registered or stakeholder account. <span class="mono">404 unknown_indicator</span>, check <span class="mono">/api/v1/indicators</span>.</p>
   <h2>Schema</h2>
@@ -5612,7 +5617,7 @@ const apiDocsBody = `
 // slot back to the image the platform ships with. Collections are kept apart on purpose so the
 // hero slider, research papers, ICT reports and news never share a picture.
 exports.adminImages = (ctx, { groups = [], notice = '' }) => {
-  const card = (collection, s) => `<div class="imglib-card">
+  const card = (collection, s) => `<div class="imglib-card ob-photo"><span class="ob-tape" aria-hidden="true"></span>
     <div class="imglib-thumb" style="${slotBg(collection, s.key, false)}"></div>
     <div class="imglib-info">
       <strong>${esc(s.label)}</strong>
@@ -5643,7 +5648,7 @@ exports.adminImages = (ctx, { groups = [], notice = '' }) => {
       <h3>${esc(g.label)}</h3>
       <p>${esc(g.note)}</p>
     </div>
-    <div class="imglib-grid">${g.slots.map((s) => card(g.collection, s)).join('')}</div>
+    <div class="imglib-grid ob-photos">${g.slots.map((s) => card(g.collection, s)).join('')}</div>
   </section>`).join('');
 
   return shell(ctx, { title: 'Image Library', workspaceActive: 'images', body: `
@@ -5673,7 +5678,7 @@ exports.adminImages = (ctx, { groups = [], notice = '' }) => {
   </script>` });
 };
 
-exports.apiDocs = (ctx) => shell(ctx, { title: 'API Documentation', workspaceActive: 'apidocs', body: `<div class="wrap section narrow">${apiDocsBody}</div>` });
+exports.apiDocs = (ctx) => shell(ctx, { title: 'API Documentation', workspaceActive: 'apidocs', extraHead: ctx.user ? '' : `<link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}">`, body: `<div class="wrap section narrow">${apiDocsBody}</div>` });
 
 // ============ misc ============
 const wrapMisc = (ctx, title, inner) => shell(ctx || { user: null, perms: [] }, { title, body: `<div class="wrap section narrow">${inner}</div>` });

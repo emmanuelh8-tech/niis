@@ -14,6 +14,8 @@ const head = ({ kicker = 'NIIS System', title, lede = '', actions = '' }) => `${
 const ERR = /^(Choose|Give|Say|Name|Paste|Tick|That |This |There is no|Nothing|Only|Hide|A processed|The link|The World Bank|The file|Processing stopped|No rows|Not released|.*could not|.*not valid|.*larger than)/;
 const noticeHtml = (n) => (n ? `<div class="alert ${ERR.test(n) ? 'alert-error' : 'alert-ok'}" role="status">${esc(n)}</div>` : '');
 const tabs = (items, on) => `<nav class="cx-tabs" aria-label="Sections">${items.map(([key, href, label, n]) => `<a class="cx-tab${key === on ? ' on' : ''}" href="${esc(href)}"${key === on ? ' aria-current="page"' : ''}>${esc(label)}${n != null ? `<span class="n">${fmt(n)}</span>` : ''}</a>`).join('')}</nav>`;
+// Submissions' sections as the drawers of a filing cabinet; the open one is pulled out (owner, 9 Dec 2026)
+const cabinet = (items, on) => `<nav class="ob-cabinet" aria-label="Sections">${items.map(([key, href, label, n]) => `<a class="ob-drawer${key === on ? ' on' : ''}" href="${esc(href)}"${key === on ? ' aria-current="page"' : ''}><span class="ob-dlab">${esc(label)}</span><span class="ob-dcnt">${n == null ? '' : fmt(n)}</span><i class="ob-dhdl" aria-hidden="true"></i></a>`).join('')}</nav>`;
 const empty = (text, action = '') => `<div class="cx-empty"><p>${text}</p>${action}</div>`;
 const pill = (cls, text) => `<span class="cx-pill cx-${cls}">${esc(text)}</span>`;
 const kv = (pairs) => `<dl class="cx-meta">${pairs.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
@@ -52,11 +54,14 @@ function flow(c, total) {
 const STAGES = [['Validate', 'Q02 · Q04 · Q07'], ['Clean', 'Q12'], ['Integrate', 'Q04 · Q06'], ['Transform', 'Q11'], ['Analyse', 'Q01 · Q03 · Q05 · Q09'], ['Enrich', 'Q10 · Q12']];
 function processButton(c) {
   const waiting = c.batches + (c.pendingSubs ? 1 : 0);
-  return `<form method="post" action="/admin/process/run" class="cx-go-form" data-cx-run>
-    <button class="cx-go" type="submit"${waiting ? '' : ' disabled'}>
-      <b>Process new data</b>
-      <span>${waiting ? `${fmt(c.batches)} batch${c.batches === 1 ? '' : 'es'} · ${fmt(c.waitingRows)} rows${c.pendingSubs ? ` · ${fmt(c.pendingSubs)} portal rows` : ''}` : 'Nothing new to process'}</span>
-    </button>
+  // a red push button in a steel case; grey and locked when nothing waits (owner, 9 Dec 2026)
+  const word = waiting ? 'Run' : 'Locked';
+  return `<form method="post" action="/admin/process/run" class="cx-go-form ob-push-form" data-cx-run>
+    <div class="ob-housing${waiting ? '' : ' off'}"><i class="ob-screw" aria-hidden="true"></i><i class="ob-screw" aria-hidden="true"></i><i class="ob-screw" aria-hidden="true"></i><i class="ob-screw" aria-hidden="true"></i>
+      <span class="ob-ring"><button class="cx-go ob-push" type="submit"${waiting ? '' : ' disabled'} data-label="${word}" aria-labelledby="ob-run-b ob-run-plate"><b id="ob-run-b">${word}</b></button></span>
+      <span class="ob-plate" id="ob-run-plate">${waiting ? 'Process new data' : 'Nothing new to process'}</span>
+      ${waiting ? `<span class="ob-plate-sub">${fmt(c.batches)} batch${c.batches === 1 ? '' : 'es'} · ${fmt(c.waitingRows)} rows${c.pendingSubs ? ` · ${fmt(c.pendingSubs)} portal rows` : ''}</span>` : ''}
+    </div>
     <ol class="cx-stages" data-cx-stages hidden>${STAGES.map(([t, q], i) => `<li data-stage="${t.toLowerCase()}"><span class="dot">${i + 1}</span><span><b>${t}</b> <em>${q}</em><span class="sum"></span></span></li>`).join('')}</ol>
     <p class="cx-run-out" data-cx-out hidden></p>
   </form>`;
@@ -88,6 +93,11 @@ const ACTION_LABEL = {
   'registration.update': 'edited the Talent Pool registration of', 'registration.status': 'changed the status of the registration of', 'registration.delete': 'deleted the Talent Pool registration of',
 };
 const feed = (rows) => (rows.length ? `<ul class="cx-feed">${rows.map((r) => `<li><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} <span class="cx-target">${esc(r.target || '')}</span></span><time class="mono muted">${esc(fmtTs(r.created_at))}</time></li>`).join('')}</ul>` : empty('No activity yet.'));
+// the recent activity as a till receipt coming out of a printer slot (owner, 9 Dec 2026)
+const receipt = (rows) => (rows.length ? `<div class="ob-printer"><i class="ob-printer-slot" aria-hidden="true"></i><div class="ob-receipt">
+  <p class="ob-r-head" aria-hidden="true">NIIS</p><p class="ob-r-sub">Recent activity</p>
+  <ul>${rows.map((r) => { const ts = fmtTs(r.created_at); const [d, t] = ts.split(' '); return `<li><time datetime="${esc(String(r.created_at || ''))}"><b>${esc(t || ts)}</b>${t ? `<small>${esc(d)}</small>` : ''}</time><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} ${esc(r.target || '')}</span></li>`; }).join('')}</ul>
+  <a class="ob-r-foot" href="/admin/audit"><span>The full audit log</span>${icon('arrow')}</a></div></div>` : empty('No activity yet.'));
 const batchTable = (batches) => (batches.length ? `<table class="data-table cx-table"><thead><tr><th>Batch</th><th>How it came in</th><th>Provider</th><th class="num">Rows</th><th>Status</th><th>Received</th></tr></thead><tbody>
   ${batches.map((b) => `<tr><td><a href="/admin/intake/batch/${b.id}"><b class="mono">${esc(b.ref)}</b></a><br><span class="muted">${esc(b.title)}</span></td><td>${esc(METHOD[b.method] || b.method)}</td>
   <td>${esc(b.provider || '')}${b.signoff_at ? `<br>${pill('ok', 'Signed off')}` : ''}</td><td class="num">${fmt(b.row_count)}</td><td>${bpill(b.status)}</td><td class="mono muted">${esc(fmtTs(b.created_at))}</td></tr>`).join('')}
@@ -124,11 +134,11 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
     { label: 'Values to review', value: fmt(c.drafts), href: '/admin/process', hot: c.drafts > 0 },
     { label: 'Approved, to release', value: fmt(c.approved), href: '/admin/process?status=approved', hot: c.approved > 0 },
   ])}
-  <div class="two-col">
-    <section class="panel"><h3>Needs your attention</h3>
-      ${todo.length ? `<ul class="cx-todo">${todo.map(([n, l, href]) => `<li><a class="hot" href="${href}"><span class="n">${fmt(n)}</span><span>${esc(l)}</span>${icon('arrow')}</a></li>`).join('')}</ul>` : empty('Nothing is waiting. New data, papers and requests appear here.')}
+  <div class="two-col ob-desk">
+    <section class="ob-zone"><h3>Needs your attention</h3>
+      ${todo.length ? `<ul class="ob-memos">${todo.map(([n, l, href]) => `<li><a class="ob-memo" href="${href}"><i class="ob-pin" aria-hidden="true"></i><b>${fmt(n)}</b><span>${esc(l)}</span><em>Open ${icon('arrow')}</em></a></li>`).join('')}</ul>` : empty('Nothing is waiting. New data, papers and requests appear here.')}
     </section>
-    <section class="panel"><h3>Recent activity</h3>${feed(auditRows)}<p class="cx-more"><a href="/admin/audit">The full audit log</a></p></section>
+    <section class="ob-zone"><h3>Recent activity</h3>${receipt(auditRows)}</section>
   </div>
   <h2>Latest batches</h2>
   ${batchTable(batches)}
@@ -154,7 +164,7 @@ exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, do
   const t = M.some((m) => m[0] === tab) ? tab : 'file';
   const panels = {
     file: `<form method="post" action="/admin/intake/upload" enctype="multipart/form-data" class="cx-form">
-      <label class="cx-drop wide" data-cx-drop>${icon('cloudup')}<b>Drop a file here, or choose one</b><span class="muted">.xlsx, .csv, .tsv, .txt or .json · up to 4 MB · aggregate figures only</span>
+      <label class="cx-drop wide ob-letterbox" data-cx-drop><span class="ob-engrave" aria-hidden="true">NIIS · Intake</span><span class="ob-mslot" aria-hidden="true"><i class="ob-letter"><i>Via NIIS</i></i><i class="ob-flap"></i></span><b>Drop a file here, or choose one</b><span class="muted">.xlsx, .csv, .tsv, .txt or .json · up to 4 MB · aggregate figures only</span>
         <input type="file" name="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,.json" required><span class="cx-drop-name" data-cx-drop-name></span></label>
       <label>Title<input name="title" maxlength="160" placeholder="e.g. LTA subscriptions return, Q4"></label>
       ${signoffFields()}
@@ -468,9 +478,9 @@ exports.analytics = (ctx, { ind, year, years, drafts, series, counties, cov, qua
     </div>
   </section>
   <h2 id="coverage">Coverage</h2>
-  <p class="muted">The share of each domain's indicators with a national figure, by year. Darker is fuller; hover a cell for the counts. A ring marks a cell holding real (released, not demonstration) figures.</p>
-  <div class="cx-heat-wrap"><table class="cx-heat"><thead><tr><th>Domain</th>${years.map((y) => `<th class="num">${y}</th>`).join('')}</tr></thead><tbody>
-    ${heat.map((r) => `<tr><th>${esc(domainLabels[r.dm] || r.dm)} <span class="muted">${r.n}</span></th>${r.cells.map((c) => `<td style="--a:${(0.08 + c.share * 0.92).toFixed(2)}" class="${c.share > 0.55 ? 'dark' : ''}${c.real ? ' real' : ''}" title="${esc(`${domainLabels[r.dm]}, ${c.y}: ${c.nat} of ${r.n} indicators with a national figure; ${Math.round(c.cty * 10) / 10} counties on average`)}">${Math.round(c.share * 100)}%</td>`).join('')}</tr>`).join('')}
+  <p class="muted">Each light is the share of a domain's indicators with a national figure, by year. Brighter is fuller; hover a light for the counts. A red ring marks real (released, not demonstration) figures.</p>
+  <div class="cx-heat-wrap ob-score"><p class="ob-score-h"><span>Coverage · % with a national figure</span><span>${years.length ? `${years[0]}–${years[years.length - 1]}` : ''}</span></p><table class="cx-heat"><thead><tr><th>Domain</th>${years.map((y) => `<th class="num">${y}</th>`).join('')}</tr></thead><tbody>
+    ${heat.map((r) => `<tr><th>${esc(domainLabels[r.dm] || r.dm)} <span class="muted">${r.n}</span></th>${r.cells.map((c) => `<td style="--a:${(0.08 + c.share * 0.92).toFixed(2)}" class="${c.share > 0 ? 'on' : ''}${c.share > 0.55 ? ' dark' : ''}${c.real ? ' real' : ''}" title="${esc(`${domainLabels[r.dm]}, ${c.y}: ${c.nat} of ${r.n} indicators with a national figure; ${Math.round(c.cty * 10) / 10} counties on average`)}"><b>${Math.round(c.share * 100)}</b><small>%</small></td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
   <h2 id="quality">Data quality</h2>
   ${quality.length ? `<p class="muted">Across the last ${fmt(quality.length)} values processed: ${pill('ok', `${fmt(sevT.ok || 0)} clean`)} ${pill('warn', `${fmt(sevT.warn || 0)} flagged`)} ${pill('fail', `${fmt(sevT.fail || 0)} failed`)}</p>
@@ -484,6 +494,7 @@ exports.analytics = (ctx, { ind, year, years, drafts, series, counties, cov, qua
 };
 
 // ---------------------------------------------------------------- ICT Reports
+const FOLDER_TAB = { indicator: 'Brief', county: 'County', domain: 'Theme', annual: 'Annual' };
 exports.reports = (ctx, { list, builtIn, indicators, counties, domainLabels, domainOrder, years, kinds, pre, notice }) => {
   const yearSel = (sel) => `<label>Year<select name="year">${years.map((y) => `<option${String(y) === String(sel) ? ' selected' : ''}>${y}</option>`).join('')}</select></label>`;
   const gen = {
@@ -498,7 +509,8 @@ exports.reports = (ctx, { list, builtIn, indicators, counties, domainLabels, dom
     actions: `<a class="btn btn-ghost" href="/reports">${icon('globe')} The public page</a>` })}
   ${noticeHtml(notice)}
   <h2>Generate from the data</h2>
-  <div class="cx-gen">${Object.entries(kinds).map(([k, v]) => `<form method="post" action="/admin/reports/generate" class="panel cx-gen-card${pre.kind === k ? ' on' : ''}">
+  <div class="cx-gen ob-folders">${Object.entries(kinds).map(([k, v]) => `<form method="post" action="/admin/reports/generate" class="panel cx-gen-card ob-folder${pre.kind === k ? ' on' : ''}">
+    <span class="ob-ftab" aria-hidden="true">${esc(FOLDER_TAB[k] || v.label)}</span><i class="ob-fpaper" aria-hidden="true"></i>
     <input type="hidden" name="kind" value="${k}"><h3>${esc(v.label)}</h3><p class="muted">${esc(v.hint)}</p>
     <div class="cx-form">${gen[k]}${yearSel(pre.year || years[0])}</div><button class="btn btn-teal">Generate</button></form>`).join('')}</div>
   <section class="panel"><h3>Upload a finished report (PDF)</h3>
@@ -515,7 +527,7 @@ exports.reports = (ctx, { list, builtIn, indicators, counties, domainLabels, dom
     ${list.map((r) => `<tr><td><a href="/admin/reports/${r.id}"><b>${esc(r.title)}</b></a>${r.status === 'published' ? `<br><a class="cx-tiny" href="/reports/${esc(r.slug)}">On the site</a>` : ''}</td><td>${esc(r.tag)}</td><td>${esc(r.period || '')}</td><td>${r.generated ? 'NIIS, from the data' : 'Uploaded PDF'}</td><td>${pill(...(ST[r.status] || ['mute', r.status]))}</td><td class="mono muted">${esc(fmtTs(r.updated_at))}</td></tr>`).join('')}
   </tbody></table>` : empty('No reports yet. Generate one above, or upload a PDF.')}
   ${builtIn.length ? `<h3 class="cx-h3">Written into the site</h3><p class="muted">These ${builtIn.length} reports are part of the site's code. Their PDFs are not on the platform yet; upload each one above when it is ready.</p>
-    <ul class="cx-plain">${builtIn.map((r) => `<li><b>${esc(r.title)}</b> · ${esc(r.tag)} · ${esc(r.date)}</li>`).join('')}</ul>` : ''}` });
+    <div class="ob-shelf"><ul class="ob-books">${builtIn.map((r, i) => `<li class="ob-book ob-b${i % 4}" title="${esc(`${r.title} · ${r.tag} · ${r.date}`)}"><span class="ob-bt">${esc(r.title)}</span><span class="ob-bp">${esc(r.date)}</span></li>`).join('')}</ul><i class="ob-plank" aria-hidden="true"></i></div>` : ''}` });
 };
 
 exports.report = (ctx, { r, notice }) => {
@@ -647,7 +659,7 @@ exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox
   return shell(ctx, { title: 'Submissions', active: 'submissions', body: `
   ${head({ title: 'Submissions', lede: 'Everything people send in, in one place: data from providers, research papers, Talent Pool registrations, job applications and messages.' })}
   ${noticeHtml(notice)}
-  ${tabs([['data', '?tab=data', 'Provider data', data.filter((s) => s.status === 'pending').length], ['papers', '?tab=papers', 'Research papers', papers.length], ['access', '?tab=access', 'Talent Pool registrations', pendingReq.length], ['jobs', '?tab=jobs', 'Job applications', newApps], ['messages', '?tab=messages', 'Messages', unread]], t)}
+  ${cabinet([['data', '?tab=data', 'Provider data', data.filter((s) => s.status === 'pending').length], ['papers', '?tab=papers', 'Research papers', papers.length], ['access', '?tab=access', 'Talent Pool registrations', pendingReq.length], ['jobs', '?tab=jobs', 'Job applications', newApps], ['messages', '?tab=messages', 'Messages', unread]], t)}
   ${body[t]}` });
 };
 
@@ -674,31 +686,44 @@ exports.studio = (ctx, { parts, data, notice }) => shell(ctx, { title: 'Content 
   ${noticeHtml(notice)}
   ${parts.studio(ctx, data)}` });
 
+const KEY = '<span class="ob-key"><i class="ob-kbw"></i><i class="ob-ksh"></i><i class="ob-kbt"></i></span>';
 exports.settings = (ctx, { parts, settings, rolePerms, rule, keys, newKey, notice }) => shell(ctx, { title: 'Settings & Audit', active: 'settings', body: `
   ${head({ title: 'Settings & Audit', lede: 'How publishing works, who may push data by API, who may register, and what each role may do.', actions: `<a class="btn btn-ghost" href="/admin/audit">${icon('eye')} Audit log</a>` })}
   ${noticeHtml(notice)}
   <section class="panel cx-look" id="look"><h3>Look</h3>
     <p class="muted">How the console and every signed-in page look, for everyone.</p>
-    <form method="post" action="/admin/settings/view" class="cx-radios">
-      <label class="check"><input type="radio" name="workspace_view" value="classic"${K.isGlass(ctx) ? '' : ' checked'}> <span><b>Classic</b> (the default): the original light look.</span></label>
-      <label class="check"><input type="radio" name="workspace_view" value="glass"${K.isGlass(ctx) ? ' checked' : ''}> <span><b>Glass</b>: dark smoked glass, like the NIIS Field app, with shorter text.</span></label>
+    <form method="post" action="/admin/settings/view" class="ob-switch-form">
+      <div class="ob-switch">
+        <span class="ob-swplate"><span class="ob-rocker">
+          <input class="ob-vh-input" type="radio" id="ob-look-classic" name="workspace_view" value="classic"${K.isGlass(ctx) ? '' : ' checked'}><label class="ob-rk ob-rk-top" for="ob-look-classic" aria-hidden="true"><i class="ob-led"></i></label>
+          <input class="ob-vh-input" type="radio" id="ob-look-glass" name="workspace_view" value="glass"${K.isGlass(ctx) ? ' checked' : ''}><label class="ob-rk ob-rk-bot" for="ob-look-glass" aria-hidden="true"></label>
+        </span></span>
+        <span class="ob-swlabels"><label for="ob-look-classic"><b>Classic</b> The default: the original light look.</label><label for="ob-look-glass"><b>Glass</b> Dark smoked glass, like the NIIS Field app, with shorter text.</label></span>
+      </div>
       <button class="btn btn-teal">Save</button></form></section>
-  <div class="two-col">
-    <section class="panel"><h3>Release rule</h3>
-      <form method="post" action="/admin/settings/niis" class="cx-radios">
-        <label class="check"><input type="radio" name="release_rule" value="two_person"${rule === 'two_person' ? ' checked' : ''}> <span><b>Two people</b> (the System Plan): one administrator approves a value, a different one releases it.</span></label>
-        <label class="check"><input type="radio" name="release_rule" value="one_person"${rule === 'one_person' ? ' checked' : ''}> <span><b>One person</b>: the administrator who approves may also release. For a pilot only.</span></label>
-        <button class="btn btn-teal">Save</button></form></section>
-    <section class="panel" id="api"><h3>Provider API keys</h3>
-      ${newKey ? `<div class="cx-newkey" role="alert"><p><b>The key for ${esc(newKey.label)} (${esc(newKey.provider)}).</b> Copy it now: it is shown only this once, and NIIS keeps only its fingerprint.</p>
-        <code class="cx-code" data-cx-copy-src>${esc(newKey.key)}</code><button class="btn btn-sm btn-ghost" type="button" data-cx-copy>${icon('copy')} Copy</button></div>` : ''}
-      <form method="post" action="/admin/settings/apikey" class="cx-form"><label>Label<input name="label" maxlength="80" required placeholder="e.g. LTA data system"></label>
-        <label>Provider<input name="provider" maxlength="120" required placeholder="Liberia Telecommunications Authority"></label><div><button class="btn btn-teal">Issue a key</button></div></form>
-      ${keys.length ? `<table class="data-table cx-table"><thead><tr><th>Key</th><th>Provider</th><th>Last used</th><th></th></tr></thead><tbody>
-        ${keys.map((k) => `<tr><td><b>${esc(k.label)}</b><br><span class="mono muted">${esc(k.key_prefix)}…</span></td><td>${esc(k.provider)}</td><td class="mono muted">${k.revoked_at ? 'Revoked ' + esc(fmtTs(k.revoked_at)) : esc(fmtTs(k.last_used_at) || 'Never')}</td>
-        <td>${k.revoked_at ? '' : `<form method="post" action="/admin/settings/apikey" class="inline-form" data-confirm="Revoke this key? Anything using it will be refused."><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="${k.id}"><button class="btn btn-sm btn-ghost">Revoke</button></form>`}</td></tr>`).join('')}
-      </tbody></table>` : ''}</section>
-  </div>
+  <section class="panel"><h3>Release rule</h3>
+    <form method="post" action="/admin/settings/niis" class="ob-vault-form">
+      <div class="ob-vaults">
+        <label class="ob-vault"><input class="ob-vh-input" type="radio" name="release_rule" value="two_person"${rule === 'two_person' ? ' checked' : ''}><span class="ob-sel" aria-hidden="true"></span>
+          <b class="ob-vt">Two people</b><span class="ob-vp">The System Plan: one administrator approves a value, a different one releases it.</span>
+          <span class="ob-krows" aria-hidden="true">${KEY}<span class="ob-kl">Key 1<small>Approves</small></span>${KEY}<span class="ob-kl">Key 2<small>Releases</small></span></span></label>
+        <label class="ob-vault"><input class="ob-vh-input" type="radio" name="release_rule" value="one_person"${rule === 'one_person' ? ' checked' : ''}><span class="ob-sel" aria-hidden="true"></span>
+          <b class="ob-vt">One person</b><span class="ob-vp">The administrator who approves may also release. For a pilot only.</span>
+          <span class="ob-krows" aria-hidden="true">${KEY}<span class="ob-kl">One key<small>Approves and releases</small></span></span></label>
+      </div>
+      <button class="btn btn-teal">Save</button></form></section>
+  <section class="panel" id="api"><h3>Provider API keys</h3>
+    ${newKey ? `<div class="cx-newkey" role="alert"><p><b>The key for ${esc(newKey.label)} (${esc(newKey.provider)}).</b> Copy it now: it is shown only this once, and NIIS keeps only its fingerprint.</p>
+      <code class="cx-code" data-cx-copy-src>${esc(newKey.key)}</code><button class="btn btn-sm btn-ghost" type="button" data-cx-copy>${icon('copy')} Copy</button></div>` : ''}
+    <div class="ob-keybox"><p class="ob-eng">Key cabinet</p><ul class="ob-hangs">
+      ${keys.map((k) => `<li class="ob-hang"><i class="ob-peg" aria-hidden="true"></i><i class="ob-rg" aria-hidden="true"></i><div class="ob-tag${k.revoked_at ? ' off' : ''}">
+        <small>${k.revoked_at ? 'Revoked' : 'Key'}</small><b>${esc(k.label)}</b><span class="mono ob-tk">${esc(k.key_prefix)}…</span><span class="ob-tp">${esc(k.provider)}</span>
+        <span class="ob-tu">${k.revoked_at ? 'Revoked ' + esc(fmtTs(k.revoked_at)) : k.last_used_at ? 'Last used ' + esc(fmtTs(k.last_used_at)) : 'Never used'}</span>
+        ${k.revoked_at ? '' : `<form method="post" action="/admin/settings/apikey" class="inline-form" data-confirm="Revoke this key? Anything using it will be refused."><input type="hidden" name="action" value="revoke"><input type="hidden" name="id" value="${k.id}"><button class="btn btn-sm btn-ghost">Revoke</button></form>`}</div></li>`).join('')}
+      <li class="ob-hang"><i class="ob-peg" aria-hidden="true"></i><i class="ob-rg" aria-hidden="true"></i><a class="ob-tag new" href="#ob-newkey"><small>New</small><b>Issue a key</b><span class="ob-plus" aria-hidden="true">+</span><span class="ob-tu">Label and provider, below</span></a></li>
+    </ul></div>
+    <form method="post" action="/admin/settings/apikey" class="cx-form" id="ob-newkey"><label>Label<input name="label" maxlength="80" required placeholder="e.g. LTA data system"></label>
+      <label>Provider<input name="provider" maxlength="120" required placeholder="Liberia Telecommunications Authority"></label><div><button class="btn btn-teal">Issue a key</button></div></form></section>
   <h2>Access</h2>
   ${parts.settings(ctx, { settings, rolePerms })}` });
 

@@ -516,6 +516,95 @@ body .ob-term h3.ob-term-sig, body.hk:is(.board, .glass) .page-body .ob-term h3.
 .ob-term-p { color: #7FA2F5; }
 .ob-term pre { margin: 0; padding: 6px 18px 18px; border: 0; background: none; color: #DCE6FB; font: 400 13px/1.6 'Share Tech Mono', ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* ---------------------------------------------------------------- the top bar (owner, 9 Dec 2026): the page name, a search of the
+   indicators, Messages, Notifications, Settings and the role, all raised keys like the sidebar buttons with their Fluent 3D pictures;
+   the page you are on is pressed in, as in the sidebar */
+body.hk .content-topbar { align-items: center; gap: 10px; }
+/* the board look flattens these tokens inside the working area; the keys take back the sidebar's own (ws.css) */
+body.hk:not(.glass) .content-topbar :is(.tb-key, .tb-search, .tb-panel) {
+  --hk-1: #e2e8ee; --hk-2: #0c2236; --hk-3: #fbfbfc; --hk-5: #00608f; --hk-7: #009edb; --hk-8: #4a5d70; --hk-9: #003a5c;
+  --hk-font-2: "Mozilla Text", "Mozilla Text Fallback", Arial, sans-serif;
+  --hk-key: linear-gradient(180deg, var(--hk-3), var(--hk-1) 62%, color-mix(in srgb, var(--hk-1), var(--hk-2) 6%));
+  --hk-dent: linear-gradient(180deg, color-mix(in srgb, var(--hk-1), var(--hk-2) 11%), var(--hk-1) 52%, var(--hk-3));
+  --hk-shadow-1: 0 .5em .9em -.3em color-mix(in srgb, var(--hk-2) 34%, transparent), 0 .1em .18em color-mix(in srgb, var(--hk-2) 14%, transparent), inset 0 .1em .08em var(--hk-3), inset 0 -.14em .3em color-mix(in srgb, var(--hk-2) 9%, transparent);
+  --hk-shadow-2: inset 0 .28em .5em color-mix(in srgb, var(--hk-2) 26%, transparent), inset 0 -.12em .16em var(--hk-3);
+  --cl-ring: #10A4DF; --cl-glow: rgba(0, 158, 219, .62); --cl-halo: 0 0 32px rgba(0, 158, 219, .32); }
+body.hk .content-topbar .crumb { display: inline-flex; align-items: center; min-inline-size: 0; flex: 0 1 auto; }
+body.hk .content-topbar .topbar-actions { display: flex; flex: 1 1 auto; align-items: center; justify-content: flex-end; gap: 10px; min-inline-size: 0; }
+body.hk .content-topbar .tb-key.tb-key { position: relative; display: inline-flex; align-items: center; gap: 12px; min-block-size: 48px; min-inline-size: 0; padding: 0 20px 0 16px; border: 0; border-radius: 999px;
+  font-family: var(--hk-font-2); font-size: 14.5px; font-weight: 600; letter-spacing: .01em; line-height: 1.2; text-transform: none; text-decoration: none; cursor: pointer; transition: box-shadow .25s ease, background .25s ease, transform .25s ease; }
+body.hk .content-topbar .tb-key.tb-key.has-pic { padding-left: 6px; }
+body.hk .content-topbar .topbar-actions > .tb-key.tb-key { flex: none; }
+body.hk .content-topbar .crumb .tb-key.tb-key { max-inline-size: 100%; }
+body.hk .content-topbar .tb-key.tb-key.tb-round { flex: none; justify-content: center; inline-size: 48px; block-size: 48px; padding: 0; }
+body.hk .content-topbar .tb-key .gl-pic { inline-size: 36px; block-size: 36px; }
+body.hk .content-topbar .tb-key strong { overflow: hidden; font: inherit; font-stretch: normal; letter-spacing: inherit; white-space: nowrap; text-overflow: ellipsis; text-shadow: none; color: inherit; }
+body.hk .content-topbar :is(a, summary).tb-key:active { transform: translateY(1px); }
+/* Classic: raised keys, each picture in its round frame as in the sidebar */
+body.hk:not(.glass) .content-topbar .tb-key { background: var(--hk-key); color: var(--hk-2); box-shadow: var(--hk-shadow-1); }
+body.hk:not(.glass) .content-topbar :is(a, summary).tb-key:hover { background: var(--hk-dent); color: var(--hk-5); box-shadow: var(--hk-shadow-2); }
+body.hk:not(.glass) .content-topbar :is(.crumb .tb-key, a.tb-key[aria-current], .tb-notes[open] > summary.tb-key) { background: var(--hk-dent); color: var(--hk-5); box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px var(--cl-ring), 0 0 16px var(--cl-glow), var(--cl-halo); }
+body.hk:not(.glass) .content-topbar .crumb .tb-key .gl-pic { background: radial-gradient(circle at 50% 70%, #EAF4FB, #CFE3F1 62%, #B4D0E6); box-shadow: var(--hk-shadow-2), 0 0 0 1.5px var(--cl-ring), 0 0 12px var(--cl-glow); }
+/* Glass: outlined keys with the neon ring, as the sidebar */
+body.hk.glass .content-topbar .tb-key { background: transparent; color: #FFFFFF; box-shadow: inset 0 0 0 1.5px #B9CCFF, 0 0 10px rgba(90, 140, 255, .8), 0 0 24px rgba(60, 110, 255, .45), inset 0 0 12px rgba(80, 128, 255, .22); }
+body.hk.glass .content-topbar :is(a, summary).tb-key:hover { background: rgba(255, 255, 255, .06); }
+body.hk.glass .content-topbar :is(.crumb .tb-key, a.tb-key[aria-current], .tb-notes[open] > summary.tb-key) { background: rgba(80, 128, 255, .16); box-shadow: inset 0 0 0 1.5px #B9CCFF, 0 0 12px rgba(90, 140, 255, .85), 0 0 30px rgba(60, 110, 255, .5), inset 0 0 18px rgba(80, 128, 255, .3); }
+body.hk.glass .content-topbar .crumb .tb-key .gl-pic { box-shadow: 0 0 0 1.5px var(--neon-line), 0 0 12px var(--neon-soft); }
+body.hk .content-topbar :is(.tb-key, .tb-search input):focus-visible { outline: 3px solid #2456D8; outline-offset: 3px; }
+/* the count on a key: NIIP red */
+body.hk .content-topbar .tb-badge { position: absolute; inset-block-start: -5px; inset-inline-end: -5px; display: grid; place-items: center; min-inline-size: 22px; block-size: 22px; padding: 0 6px; border-radius: 999px;
+  background: #C81E2A; color: #FFFFFF; font: 700 11.5px/1 Figtree, system-ui, sans-serif; font-style: normal; letter-spacing: 0; box-shadow: 0 0 0 2px #FFFFFF, 0 3px 6px rgba(12, 34, 54, .3); }
+body.hk.glass .content-topbar .tb-badge { box-shadow: 0 0 0 2px #101012, 0 0 10px rgba(200, 30, 42, .7); }
+/* the search: a pressed-in well like the sidebar's account strip, with the magnifier picture */
+body.hk .content-topbar .tb-search { display: flex; flex: 0 4 380px; align-items: center; gap: 8px; min-inline-size: 150px; block-size: 48px; margin: 0 6px 0 0; padding: 0 18px 0 6px; border-radius: 999px; }
+body.hk:not(.glass) .content-topbar .tb-search { background: var(--hk-1); box-shadow: var(--hk-shadow-2); }
+body.hk:not(.glass) .content-topbar .tb-search:focus-within { box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px var(--cl-ring), 0 0 14px var(--cl-glow); }
+body.hk.glass .content-topbar .tb-search { background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(160, 188, 255, .4); }
+body.hk.glass .content-topbar .tb-search:focus-within { box-shadow: inset 0 0 0 1.5px #B9CCFF, 0 0 12px rgba(90, 140, 255, .6); }
+body.hk .content-topbar .tb-search .gl-pic { flex: none; inline-size: 36px; block-size: 36px; background: none !important; box-shadow: none !important; }
+body.hk .content-topbar .tb-search input[type="search"] { flex: 1 1 auto; inline-size: 100%; min-inline-size: 0; block-size: 46px; min-block-size: 0; margin: 0; padding: 0 !important; border: 0 !important; border-radius: 0; outline: none;
+  background: transparent !important; box-shadow: none !important; font: 500 14.5px/1.2 Figtree, system-ui, sans-serif; letter-spacing: 0; -webkit-appearance: none; appearance: none; }
+body.hk:not(.glass) .content-topbar .tb-search input[type="search"] { color: #0B2C63 !important; }
+body.hk:not(.glass) .content-topbar .tb-search input::placeholder { color: #4a5d70; opacity: 1; }
+body.hk.glass .content-topbar .tb-search input[type="search"] { color: #FFFFFF !important; }
+body.hk.glass .content-topbar .tb-search input::placeholder { color: rgba(255, 255, 255, .7); opacity: 1; }
+body.hk .content-topbar .tb-search input:focus-visible { outline: none; }
+body.hk .content-topbar .tb-search-key.tb-key { display: none; }
+/* Notifications: the bell opens a short list of what waits, each line a link */
+body.hk .content-topbar .tb-notes { position: relative; flex: none; }
+body.hk .content-topbar .tb-notes > summary { list-style: none; }
+body.hk .content-topbar .tb-notes > summary::-webkit-details-marker { display: none; }
+body.hk .content-topbar .tb-panel { position: absolute; z-index: 40; inset-block-start: calc(100% + 12px); inset-inline-end: -8px; inline-size: 320px; padding: 14px; border-radius: 22px; }
+body.hk:not(.glass) .content-topbar .tb-panel { background: linear-gradient(180deg, #fbfbfc, #e2e8ee); color: #0c2236; box-shadow: 0 22px 44px -16px rgba(12, 34, 54, .45), 0 2px 6px rgba(12, 34, 54, .12), inset 0 1px 0 #fff; }
+body.hk.glass .content-topbar .tb-panel { background: #16171C; color: #FFFFFF; box-shadow: inset 0 0 0 1.5px rgba(185, 204, 255, .55), 0 0 24px rgba(60, 110, 255, .4), 0 22px 44px -12px rgba(0, 0, 0, .7); }
+body.hk .content-topbar .tb-panel-h { margin: 2px 8px 10px; font: 700 15px/1.2 Figtree, system-ui, sans-serif; letter-spacing: 0; text-align: left; }
+body.hk .content-topbar .tb-panel ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+body.hk .content-topbar .tb-panel a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-block-size: 52px; padding: 6px 14px 6px 8px; border-radius: 16px; text-decoration: none;
+  font: 600 14px/1.25 Figtree, system-ui, sans-serif; text-align: left; }
+body.hk .content-topbar .tb-panel a b { display: grid; place-items: center; min-inline-size: 40px; block-size: 40px; padding: 0 8px; border-radius: 999px; background: #C81E2A; color: #FFFFFF; font: 700 15px/1 Figtree, system-ui, sans-serif; }
+body.hk:not(.glass) .content-topbar .tb-panel a { background: var(--hk-key); color: #0B2C63; box-shadow: var(--hk-shadow-1); }
+body.hk:not(.glass) .content-topbar .tb-panel a:hover { background: var(--hk-dent); box-shadow: var(--hk-shadow-2); }
+body.hk.glass .content-topbar .tb-panel a { background: rgba(255, 255, 255, .06); color: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(160, 188, 255, .3); }
+body.hk.glass .content-topbar .tb-panel a:hover { background: rgba(80, 128, 255, .18); }
+body.hk .content-topbar .tb-panel-empty { margin: 0 8px 6px; font: 500 14px/1.4 Figtree, system-ui, sans-serif; text-align: left; }
+body.hk:not(.glass) .content-topbar .tb-panel-empty { color: #4a5d70; }
+body.hk.glass .content-topbar .tb-panel-empty { color: rgba(255, 255, 255, .75); }
+/* narrower screens: the role keeps only its picture, then the page name goes (the page's own title says it), then the search
+   becomes a round key that opens the Data Explorer */
+@media (max-width: 1180px) {
+  body.hk .content-topbar .role-chip.tb-key.tb-key.has-pic { inline-size: 48px; padding: 0; justify-content: center; }
+  body.hk .content-topbar .role-chip.tb-key .tb-role { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (max-width: 900px) {
+  body.hk .content-topbar .crumb { display: none; }
+}
+@media (max-width: 600px) {
+  body.hk .content-topbar .topbar-actions { gap: 6px; }
+  body.hk .content-topbar .tb-search { display: none; }
+  body.hk .content-topbar .tb-search-key.tb-key { display: inline-flex; }
+  body.hk .content-topbar .tb-panel { position: fixed; inset-block-start: 84px; inset-inline: auto 10px; inline-size: min(320px, calc(100vw - 20px)); }
+}
+
 /* ---------------------------------------------------------------- Glass: fields inside the white objects stay light, so they show */
 body.hk.glass .page-body :is(.ob-slip, .ob-airmail, .ob-compose, .ob-letterbox) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]), select, textarea) {
   background-color: #F4F7FD !important; color: #0B2C63 !important; border: 1px solid #C3CEE3 !important; box-shadow: none !important; }

@@ -320,6 +320,37 @@ const GLASS_PIC = {
 };
 const glassPic = (key) => `<span class="gl-pic"><img src="/img/icons/glass/${GLASS_PIC[key]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
 const iconOrPic = (ctx, key, icn) => (GLASS_PIC[key] ? glassPic(key) : icon(icn));
+// the top bar's tools (owner, 9 Dec 2026): a search of the indicators, then Messages, Notifications and Settings as round keys
+// with the same Fluent 3D pictures as the sidebar. Notifications lists the counts the sidebar badges already carry.
+const PIC_FILE = { search: 'magnifier', bell: 'bell' };
+const picOf = (name) => `<span class="gl-pic"><img src="/img/icons/glass/${PIC_FILE[name] || GLASS_PIC[name]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
+function topbarTools(ctx, active) {
+  const has = (p) => ctx.perms.includes(p);
+  const admin = has('manage_users');
+  const n = (v) => Number(v) || 0;
+  const badge = (v) => (n(v) ? `<i class="tb-badge">${n(v) > 99 ? '99+' : n(v)}</i>` : '');
+  const notes = [
+    [ctx.reviewBadge, 'Values to review or release', '/admin/process'],
+    [ctx.fieldBadge, 'Flagged field visits', '/admin/field'],
+    [ctx.fieldReviewBadge, 'Field visits to review', '/field-review'],
+    [ctx.paperReview, 'Research papers to review', admin ? '/admin/papers' : '/research'],
+    [has('messaging') ? ctx.unreadMsgs : 0, 'Unread messages', '/messages'],
+    [has('admin_inbox') ? ctx.unreadInbox : 0, 'Unread in the Team Inbox', '/admin/inbox'],
+  ].filter(([v]) => n(v) > 0);
+  const total = notes.reduce((t, [v]) => t + n(v), 0);
+  const msgHref = has('messaging') ? '/messages' : has('admin_inbox') ? '/admin/inbox' : '';
+  const msgCount = (has('messaging') ? n(ctx.unreadMsgs) : 0) + (has('admin_inbox') ? n(ctx.unreadInbox) : 0);
+  const on = (keys) => (keys.includes(active) ? ' aria-current="page"' : '');
+  const setHref = admin ? '/admin/settings' : '/account';
+  return `<form class="tb-search" action="/data" method="get" role="search">${picOf('search')}<input type="search" name="q" placeholder="Search indicators" aria-label="Search indicators" autocomplete="off"></form>
+      <a class="tb-key tb-round tb-search-key" href="/data" aria-label="Search indicators" title="Search indicators">${picOf('search')}</a>
+      ${msgHref ? `<a class="tb-key tb-round" href="${msgHref}" aria-label="Messages${msgCount ? `, ${msgCount} unread` : ''}" title="Messages"${on(['messages', 'inbox'])}>${picOf('messages')}${badge(msgCount)}</a>` : ''}
+      <details class="tb-notes"><summary class="tb-key tb-round" aria-label="Notifications${total ? `, ${total} new` : ''}" title="Notifications">${picOf('bell')}${badge(total)}</summary>
+        <div class="tb-panel"><p class="tb-panel-h">Notifications</p>${notes.length ? `<ul>${notes.map(([v, l, href]) => `<li><a href="${href}"><b>${n(v)}</b><span>${l}</span></a></li>`).join('')}</ul>` : '<p class="tb-panel-empty">Nothing new.</p>'}</div>
+      </details>
+      <a class="tb-key tb-round" href="${setHref}" aria-label="${admin ? 'Settings &amp; Audit' : 'Account settings'}" title="Settings"${on(admin ? ['settings'] : [])}>${picOf('settings')}</a>
+      `;
+}
 // Classic's working area (everything right of the sidebar) is styled like the owner's monday.com board since 9 Dec 2026:
 // a flat white board, spreadsheet tables, filled status cells, Figtree text and Poppins titles; number tiles are bank cards with
 // Share Tech Mono figures. The sidebar keeps its look.
@@ -402,8 +433,8 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" 
   </aside>
   <div class="content">
     <div class="content-topbar">
-      <span class="crumb"><strong>${esc(title)}</strong></span>
-      <span class="topbar-actions"><a class="role-chip ${u.role === 'admin' ? 'admin' : ''}" href="/account">${esc(roleLabel)}</a></span>
+      <span class="crumb"><span class="tb-key${GLASS_PIC[active] ? ' has-pic' : ''}">${GLASS_PIC[active] ? glassPic(active) : ''}<strong>${esc(title)}</strong></span></span>
+      <span class="topbar-actions">${topbarTools(ctx, active)}<a class="role-chip tb-key has-pic ${u.role === 'admin' ? 'admin' : ''}" href="/account" title="Your account">${glassPic('account')}<span class="tb-role">${esc(roleLabel)}</span></a></span>
     </div>
     <div class="page-body">${body}</div>
   </div>

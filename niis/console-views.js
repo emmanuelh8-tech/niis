@@ -119,6 +119,12 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
     actions: `<a class="btn btn-ghost" href="/admin/intake">${icon('cloudup')} Add data</a><a class="btn btn-ghost" href="/admin/reports">${icon('chart')} New report</a>` })}
   ${noticeHtml(notice)}
   ${demo ? demoBanner(total, demo, ctx) : ''}
+  ${kpis([
+    { label: 'Published values', value: fmt(total), href: '/admin/analytics' },
+    { label: 'Indicators with real data', value: `${fmt(real)}<span style="font-size:.45em"> of ${fmt(indicators)}</span>`, href: '/admin/analytics' },
+    { label: 'Values to review', value: fmt(c.drafts), href: '/admin/process', hot: c.drafts > 0 },
+    { label: 'Approved, to release', value: fmt(c.approved), href: '/admin/process?status=approved', hot: c.approved > 0 },
+  ])}
   <section class="panel cx-run">
     <div class="cx-run-text">
       <h3>Where the data is</h3>
@@ -128,12 +134,6 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
     </div>
     ${processButton(c)}
   </section>
-  ${kpis([
-    { label: 'Published values', value: fmt(total), href: '/admin/analytics' },
-    { label: 'Indicators with real data', value: `${fmt(real)}<span style="font-size:.45em"> of ${fmt(indicators)}</span>`, href: '/admin/analytics' },
-    { label: 'Values to review', value: fmt(c.drafts), href: '/admin/process', hot: c.drafts > 0 },
-    { label: 'Approved, to release', value: fmt(c.approved), href: '/admin/process?status=approved', hot: c.approved > 0 },
-  ])}
   <div class="two-col ob-desk">
     <section class="ob-zone"><h3>Needs your attention</h3>
       ${todo.length ? `<ul class="ob-memos">${todo.map(([n, l, href]) => `<li><a class="ob-memo" href="${href}"><i class="ob-pin" aria-hidden="true"></i><b>${fmt(n)}</b><span>${esc(l)}</span><em>Open ${icon('arrow')}</em></a></li>`).join('')}</ul>` : empty('Nothing is waiting. New data, papers and requests appear here.')}

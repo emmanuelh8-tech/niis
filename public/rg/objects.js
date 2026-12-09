@@ -17,3 +17,13 @@
     input.dispatchEvent(new Event('input', { bubbles: true }));
   });
 })();
+
+// the top bar's Notifications list closes on a click outside it or on Escape
+(function () { 'use strict';
+  function closeAll(except) { document.querySelectorAll('details.tb-notes[open]').forEach(function (d) { if (d !== except) d.removeAttribute('open'); }); }
+  document.addEventListener('click', function (e) { closeAll(e.target.closest && e.target.closest('details.tb-notes')); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var open = document.querySelector('details.tb-notes[open]'); if (!open) return;
+    open.removeAttribute('open'); var s = open.querySelector('summary'); if (s) s.focus();
+  }); })();

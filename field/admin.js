@@ -72,8 +72,9 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
   const countyOpts = (sel) => `<option value="">Choose a county</option>${COUNTIES.map((c) => `<option${c === sel ? ' selected' : ''}>${esc(c)}</option>`).join('')}`;
   const avatar = (o, src, size = 36) => `<span class="ft-av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.38)}px">${src ? `<img src="${src}" alt="" loading="lazy">` : esc(initialsOf(o.name))}</span>`;
   const back = (res, to, notice) => redirect(res, to + (notice ? (to.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent(notice) : ''));
-  const localNote = (S) => (S.mode === 'local'
-    ? '<div class="cx-demo" role="note"><b>Test store on this computer.</b> Officers and visits are kept in data/field/ and never leave this computer. This computer has no Supabase secret key, so it uses this test store; the live site uses the database.</div>'
+  // the test store is also used when NIIS_FIELD_STORE=local or the field tables are missing, so the note does not name a cause
+  const localNote = (S, ctx) => (S.mode === 'local'
+    ? `<div class="cx-demo" role="note"><b>Test store on this computer.</b> ${K.brief(ctx, 'Officers and visits are kept in data/field/ and never leave this computer. The live site uses the database.', 'Officers and visits stay in data/field/; the live site uses the database.')}</div>`
     : '');
   const sectionTabs = (on, n) => tabs([['visits', '/admin/field', 'Visits received', n.visits], ['officers', '/admin/field/officers', 'Field officers', n.officers],
     ['supervisors', '/admin/field/supervisors', 'Supervisors', n.supervisors]], on);
@@ -108,8 +109,8 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       <td>${statusPill(v)}${v.version > 1 ? ` <span class="muted">v${esc(v.version)}</span>` : ''}${v.consent === false ? '<br><span class="muted">Did not agree</span>' : v.lat == null && v.no_location ? '<br><span class="muted">No location</span>' : ''}</td>
     </tr>`).join('');
     return shell(ctx, { title: 'Field Teams', active: 'field', body: `
-      ${head({ kicker: 'NIIS System · Field Teams', title: 'Visits received', lede: 'The Field Vault: every visit the tablets have sent, with names and locations. Nothing here is published. The supervisor of each county accepts or flags its visits: accepted visits go to NIIS, and a flagged visit comes to you, to send back to the officer or to accept.' })}
-      ${noticeHtml(notice)}${localNote(S)}${reviewNote(S)}
+      ${head({ kicker: 'NIIS System · Field Teams', title: 'Visits received', lede: K.brief(ctx, 'The Field Vault: every visit the tablets have sent, with names and locations. Nothing here is published. The supervisor of each county accepts or flags its visits: accepted visits go to NIIS, and a flagged visit comes to you, to send back to the officer or to accept.', 'Every visit the tablets have sent. Supervisors accept or flag them; nothing here is published.') })}
+      ${noticeHtml(notice)}${localNote(S, ctx)}${reviewNote(S)}
       ${byStatus.flagged ? `<div class="alert alert-error" role="status"><b>${fmt(byStatus.flagged)} visit${byStatus.flagged === 1 ? '' : 's'} flagged by a supervisor.</b> Open ${byStatus.flagged === 1 ? 'it' : 'each one'}, then send it back to the officer or accept it. <a href="${qs('flagged')}">Show the flagged visits</a></div>` : ''}
       ${kpis([
         { label: 'Visits received', value: fmt(visits.length), note: `${fmt(visits.filter((v) => String(v.received_at).slice(0, 10) === today).length)} today` },
@@ -210,7 +211,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
         </form>`;
     return shell(ctx, { title: 'Visit ' + v.receipt, active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams · Visit', title: `${placeName(v.visit)} · ${v.receipt}`, lede: v.consent === false ? 'They did not agree to the interview. The visit is kept so the response rate is right.' : 'As the tablet sent it. Answers are shown in the words of the form version it was filled in.', actions: '<a class="btn btn-ghost" href="/admin/field">All visits</a>' })}
-      ${noticeHtml(notice)}${localNote(S)}${reviewNote(S)}
+      ${noticeHtml(notice)}${localNote(S, ctx)}${reviewNote(S)}
       ${st === 'flagged' ? `<div class="alert alert-error" role="status"><b>Flagged by the ${esc(v.county || '')} supervisor.</b> Read the note, then send the visit back to the officer or accept it.</div>` : ''}
       ${reviewPanel(v, actions)}
       ${visitBody(v, officer, '/admin/field/photo')}` });
@@ -241,7 +242,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     }).join('');
     return shell(ctx, { title: 'Field officers', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline. Officers install the app from www.niiplr.org/app.', actions: '<a class="btn btn-ghost" href="/field/install.html" target="_blank" rel="noopener">App install page</a>' })}
-      ${noticeHtml(notice)}${localNote(S)}
+      ${noticeHtml(notice)}${localNote(S, ctx)}
       ${sectionTabs('officers', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
       <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}${AV_CSS}</style>
       <section class="panel"><h3>Add an officer</h3>
@@ -264,7 +265,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     const locked = visitCount > 0;
     return shell(ctx, { title: 'Edit ' + o.id, active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams · Field officers', title: 'Edit officer ' + o.id, lede: 'Change the details below and save. To keep the current PIN, leave both PIN boxes empty.', actions: '<a class="btn btn-ghost" href="/admin/field/officers">All officers</a>' })}
-      ${noticeHtml(notice)}${localNote(S)}
+      ${noticeHtml(notice)}${localNote(S, ctx)}
       <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}${AV_CSS}
         .ft-photo{display:flex;gap:26px;align-items:center;flex-wrap:wrap}.ft-photo .ft-av{box-shadow:0 0 0 4px #fff,0 0 0 6px #CFD8E8}.ft-photo>div{flex:1;min-width:280px}
         .ft-photo .ft-acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}.ft-photo .ft-acts form{display:flex;gap:10px;align-items:center;margin:0}.ft-photo input[type=file]{max-width:300px}</style>
@@ -306,7 +307,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     }).join('');
     return shell(ctx, { title: 'Supervisors', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'County supervisors', lede: 'Each county has one supervisor. They sign in on the website with their own account, open Field review, and accept or flag the visits from their county. Accepted visits go to NIIS; flagged visits come to you.' })}
-      ${noticeHtml(notice)}${localNote(S)}${reviewNote(S)}
+      ${noticeHtml(notice)}${localNote(S, ctx)}${reviewNote(S)}
       ${sectionTabs('supervisors', { visits: visits.length, officers: officers.length, supervisors: sups.length })}
       ${S.reviewReady ? `<section class="panel"><h3>Assign a supervisor</h3>
         <p class="muted">Use the email of their website account. If the email has no account yet, give a name and a password of at least 8 characters, and the account is made now. Give them the password in person. Assigning a county that has a supervisor replaces them.</p>
@@ -336,7 +337,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     const label = { received: 'To review', accepted: 'Accepted', flagged: 'Flagged', returned: 'Sent back' };
     return shell(ctx, { title: 'Field review', active: 'fieldreview', body: `
       ${head({ kicker: 'Field Teams · Field review', title: all ? 'Field review: every county' : `Field review: ${counties.join(', ')}`, lede: 'Open each visit, look at the answers, the photos and the map, then accept it or flag it with a note. Accepted visits go to NIIS. A flagged visit goes to the NIIS administrator, who sends it back to the officer to correct.' })}
-      ${noticeHtml(notice)}${localNote(S)}
+      ${noticeHtml(notice)}${localNote(S, ctx)}
       ${tabs(Object.keys(label).map((k) => [k, '/field-review' + (k === 'received' ? '' : '?status=' + k), label[k], byStatus[k] || 0]), status)}
       ${shown.length ? `<table class="data-table cx-table"><thead><tr><th>Receipt</th><th>Place</th><th>County</th><th>Officer</th><th>Received</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>`
         : empty(status === 'received' ? 'Nothing to review. New visits from your county appear here as soon as the tablets send them.' : 'No visits here.')}` });
@@ -352,7 +353,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       </form>`;
     return shell(ctx, { title: 'Visit ' + v.receipt, active: 'fieldreview', body: `
       ${head({ kicker: 'Field Teams · Field review · Visit', title: `${placeName(v.visit)} · ${v.receipt}`, lede: st === 'received' ? 'Check the answers, the photos and the map, then accept the visit or flag it.' : 'This visit has been reviewed.', actions: '<a class="btn btn-ghost" href="/field-review">All visits</a>' })}
-      ${noticeHtml(notice)}${localNote(S)}
+      ${noticeHtml(notice)}${localNote(S, ctx)}
       ${reviewPanel(v, actions)}
       ${visitBody(v, officer, '/field-review/photo')}` });
   }

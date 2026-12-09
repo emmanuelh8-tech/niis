@@ -458,6 +458,8 @@ async function handler(req, res) {
       origin: `${String(req.headers['x-forwarded-proto'] || 'http').split(',')[0]}://${req.headers.host || 'localhost'}` };
     // the account types on offer; Researcher appears once docs/sql/researcher-role.sql has given it permissions
     ctx.roles = ['public', ...(cache.permsByRole.has('researcher') ? ['researcher'] : []), 'stakeholder', 'admin'];
+    // the signed-in look an administrator picked in Settings & Audit: Classic unless Glass is chosen
+    ctx.view = getSetting('workspace_view') === 'glass' ? 'glass' : 'classic';
     if (user && (hasPerm(user, 'messaging') || hasPerm(user, 'admin_inbox'))) {
       const badges = await sdb.rpc('user_badges', { p_user_id: user.id, p_is_admin: hasPerm(user, 'admin_inbox') });
       ctx.unreadMsgs = badges.unreadMsgs || 0;

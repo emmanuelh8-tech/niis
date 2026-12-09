@@ -1,0 +1,140 @@
+/*
+  Glass: the optional dark look of the workspace and the NIIS console, which an administrator switches on in
+  Settings & Audit (Classic stays the default). It sits on top of ws.css and console.css and changes colour and
+  surface only: the NIIS Field app's smoked glass on graphite, the website's mast photo glowing at the top (blurred
+  once, /field/bg.css) and the NIIP seal pressed into the ground. Type, sizes, spacing and layout are Classic's own
+  (Mozilla Headline and Mozilla Text, the spaced capital labels), so the two looks read the same.
+  No backdrop-filter: the glass is drawn, not blurred live.
+*/
+
+/* the material: the Hushkey colour tokens re-toned to glass (the font tokens stay Classic's) */
+body.hk.glass {
+  --hk-1: rgba(255, 255, 255, .055);   /* wells: fields, tables, tabs */
+  --hk-2: #FFFFFF;                     /* text */
+  --hk-3: rgba(255, 255, 255, .1);     /* highlights */
+  --hk-4: rgba(255, 255, 255, .16);    /* hairlines */
+  --hk-5: #FFFFFF;                     /* headings and labels */
+  --hk-6: rgba(255, 255, 255, .07);
+  --hk-7: #9DB8FF;                     /* royal blue, lifted for the dark */
+  --hk-8: rgba(255, 255, 255, .7);     /* secondary text */
+  --hk-9: #000000;
+  --hk-key: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .045));
+  --hk-dent: rgba(255, 255, 255, .15);
+  --hk-surface: linear-gradient(180deg, rgba(255, 255, 255, .085), rgba(255, 255, 255, .03)), rgba(18, 18, 21, .62);
+  --hk-blue-key: linear-gradient(180deg, #3A6CEB, #2456D8);
+  --hk-shadow-1: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 0 1px 0 rgba(255, 255, 255, .07);
+  --hk-shadow-2: inset 0 0 0 1px rgba(255, 255, 255, .08);
+  --hk-shadow-4: inset 0 1px 0 rgba(255, 255, 255, .22), 0 10px 22px -12px rgba(36, 86, 216, .9);
+  --hk-shadow-5: inset 0 0 0 1px rgba(255, 255, 255, .16);
+  --hk-shadow-6: none;                 /* Classic's pressed-in text highlight would glow on the dark */
+  --hk-shadow-8: inset 0 0 0 1px rgba(255, 255, 255, .09), inset 0 1px 0 rgba(255, 255, 255, .07), 0 24px 48px -26px rgba(0, 0, 0, .85);
+  --gl-muted: rgba(255, 255, 255, .7); --gl-line: rgba(255, 255, 255, .09);
+  background: #101012;
+  color: #FFFFFF;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+}
+body.hk.glass ::selection { background: rgba(157, 184, 255, .35); color: #FFFFFF; }
+
+/* the ground: graphite, the mast photo glowing at the top and fading away */
+.hk.glass .app { position: relative; isolation: isolate; background: #101012; }
+.hk.glass .app::before { content: ""; position: absolute; z-index: -1; inset: 0 0 auto 0; block-size: 520px; pointer-events: none;
+  background: var(--bg-haze) center top / cover no-repeat; opacity: .55; -webkit-mask-image: linear-gradient(#000 10%, transparent); mask-image: linear-gradient(#000 10%, transparent); }
+
+/* the NIIP seal pressed into the ground behind a page's head, as in Classic: the version cut for dark grounds.
+   The light picture keeps the box its size and is hidden; the dark one is drawn in its place. */
+.hk.glass .hk-wm { background: url('/img/research-group/seal-wm-dark.webp') center / contain no-repeat; opacity: 1; }
+.hk.glass .hk-wm img { visibility: hidden; }
+
+/* the sidebar: one smoked pane; the page you are on is a lit chip */
+.hk.glass .sidebar { background: var(--hk-surface); box-shadow: var(--hk-shadow-8); }
+.hk.glass .sb-item { background: transparent; box-shadow: none; color: rgba(255, 255, 255, .86); }
+.hk.glass .sb-item .icn { color: rgba(255, 255, 255, .62); }
+.hk.glass .sb-item:hover { background: rgba(255, 255, 255, .06); box-shadow: none; color: #FFFFFF; }
+.hk.glass .sb-item:hover .icn { color: #FFFFFF; }
+.hk.glass .sb-item.active { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 1px 0 rgba(255, 255, 255, .12); color: #FFFFFF; }
+.hk.glass .sb-item.active .icn { color: #9DB8FF; }
+.hk.glass .badge { background: #D42531; box-shadow: none; }
+.hk.glass .sb-user { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--gl-line); }
+.hk.glass .sb-avatar { background: linear-gradient(180deg, #3A6CEB, #2456D8); box-shadow: none; }
+.hk.glass .sb-logout { color: #FFFFFF; }
+
+/* the bar and the page */
+.hk.glass .content { background: transparent; }
+.hk-native.glass .page-body { color: #FFFFFF; }
+.hk-native.glass .page-body a:not([class]) { color: #C4D4FF; text-decoration-color: rgba(196, 212, 255, .45); }
+.hk-native.glass .page-body a:not([class]):hover { text-decoration-color: currentColor; }
+.hk-native.glass .page-body code { background: rgba(255, 255, 255, .08); box-shadow: none; }
+
+/* key numbers: glass tiles inside Classic's ring, drawn as a faint hairline */
+.hk-native.glass .kpi { background: var(--hk-surface); box-shadow: var(--hk-shadow-8); }
+.hk-native.glass :is(.kpi, .ac-key)::before { border-color: rgba(255, 255, 255, .1); }
+.hk-native.glass .kpi-value[style*="color"] { color: #9DB8FF !important; }
+
+/* cards, panels, tables */
+.hk-native.glass .portal-card:hover { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18), inset 0 1px 0 rgba(255, 255, 255, .1), 0 24px 48px -26px rgba(0, 0, 0, .9); }
+.hk-native.glass .portal-card h3 .icn { background: rgba(255, 255, 255, .08); box-shadow: inset 0 0 0 1px var(--gl-line); color: #9DB8FF; }
+.hk-native.glass .portal-card:hover h3 .icn { background: #2456D8; box-shadow: none; color: #FFFFFF; }
+.hk-native.glass .data-table { background: var(--hk-surface); box-shadow: var(--hk-shadow-8); }
+.hk-native.glass .data-table th { border-bottom-color: var(--gl-line); }
+.hk-native.glass .data-table td { border-top-color: var(--gl-line); }
+.hk-native.glass .data-table tr:hover td { background: rgba(255, 255, 255, .04); }
+
+/* fields, buttons, tags, notices */
+.hk-native.glass .page-body label.check b { color: #FFFFFF; }
+.hk-native.glass .page-body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]), select, textarea) { color: #FFFFFF; }
+.hk-native.glass .page-body select { background-image: linear-gradient(45deg, transparent 50%, #FFFFFF 50%), linear-gradient(-45deg, transparent 50%, #FFFFFF 50%); }
+.hk-native.glass .page-body select option { background: #18181B; color: #FFFFFF; }
+.hk-native.glass .page-body ::placeholder { color: rgba(255, 255, 255, .45); }
+.hk-native.glass .page-body :is(input, select, textarea):focus-visible { outline: 2px solid #9DB8FF; outline-offset: 2px; }
+.hk.glass .page-body :is(.btn-teal, .btn-gold, .btn-navy):hover { background: linear-gradient(180deg, #4676F0, #2A5DE0); box-shadow: var(--hk-shadow-4); }
+.hk.glass .page-body :is(.btn-ghost, .btn-outline) { color: #FFFFFF; }
+.hk.glass .page-body :is(.btn-ghost, .btn-outline):hover { background: rgba(255, 255, 255, .14); color: #FFFFFF; }
+.hk-native.glass .page-body .tag { color: #FFFFFF; }
+.hk-native.glass .page-body .tag-suspended { color: #FF8E95; }
+.hk-native.glass .alert { color: #FFFFFF; }
+.hk-native.glass .alert-error::before { background: #E5484D; }
+.hk-native.glass .ac-list div { border-top-color: var(--gl-line); }
+
+/* the console's own parts (console.css) */
+.hk-native.glass .cx-tab { color: rgba(255, 255, 255, .8); }
+.hk-native.glass .cx-tab:hover { background: rgba(255, 255, 255, .06); color: #FFFFFF; }
+.hk-native.glass .cx-tab.on { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); color: #FFFFFF; }
+.hk-native.glass .cx-tab .n { background: rgba(255, 255, 255, .08); box-shadow: none; color: #FFFFFF; }
+.hk-native.glass .cx-pill { color: #FFFFFF; }
+.hk-native.glass .cx-ok { --dot: #3FCB7A; } .hk-native.glass .cx-fail { --dot: #E5484D; } .hk-native.glass .cx-info { --dot: #9DB8FF; } .hk-native.glass .cx-mute { --dot: rgba(255, 255, 255, .35); }
+.hk-native.glass .cx-q-pass { background: rgba(63, 203, 122, .16); color: #9BE7BC; }
+.hk-native.glass .cx-q-warn { background: rgba(240, 163, 92, .16); color: #F6C99E; }
+.hk-native.glass .cx-q-fail { background: rgba(229, 72, 77, .16); color: #FFB3B6; }
+.hk-native.glass .cx-flow::before { background: rgba(255, 255, 255, .14); box-shadow: none; }
+.hk-native.glass .cx-step-key { color: #FFFFFF; background: rgba(26, 26, 30, .9); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.hk-native.glass .cx-step.hot .cx-step-key { background: linear-gradient(180deg, #3A6CEB, #2456D8); box-shadow: var(--hk-shadow-4); }
+.hk-native.glass .cx-go::before { border-color: rgba(255, 255, 255, .14); }
+.hk-native.glass .cx-go[disabled] { background: rgba(255, 255, 255, .06); color: rgba(255, 255, 255, .72); box-shadow: inset 0 0 0 1px var(--gl-line); }
+.hk-native.glass .cx-stages .dot { background: rgba(255, 255, 255, .08); color: #FFFFFF; }
+.hk-native.glass .cx-todo a { background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px var(--gl-line); color: #FFFFFF; }
+.hk-native.glass .cx-todo a:hover { background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); }
+.hk-native.glass .cx-todo .icn { color: rgba(255, 255, 255, .7); }
+.hk-native.glass .cx-feed li { border-top-color: var(--gl-line); }
+.hk-native.glass .cx-target { color: #C4D4FF; }
+.hk-native.glass .cx-demo::before { background: #F0A35C; box-shadow: 0 0 0 4px rgba(240, 163, 92, .2); }
+.hk-native.glass .cx-review sup { color: #F0A35C; }
+.hk-native.glass .cx-meta div { border-top-color: var(--gl-line); }
+.hk-native.glass .cx-method { background: var(--hk-surface); box-shadow: var(--hk-shadow-8); }
+.hk-native.glass .cx-method .icn { background: rgba(255, 255, 255, .08); color: #9DB8FF; }
+.hk-native.glass .cx-method span { color: var(--gl-muted); }
+.hk-native.glass .cx-method.on { background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
+.hk-native.glass .page-body label.cx-drop { border-color: rgba(255, 255, 255, .2); color: #FFFFFF; }
+.hk-native.glass .cx-code { background: #050507; }
+.hk-native.glass .cx-review tr.cx-group td { background: rgba(255, 255, 255, .05); border-top-color: var(--gl-line); }
+.hk-native.glass .cx-sticky { background: linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .04)), rgba(20, 20, 24, .94); }
+.hk-native.glass .cx-picked { color: #FFFFFF; }
+.hk-native.glass details.cx-why summary::after, .hk-native.glass :is(details.cx-abs, details.cx-edit) summary { color: #C4D4FF; }
+.hk-native.glass .cx-charts figcaption { color: #0B1220; }
+.hk-native.glass .cx-heat-wrap { background: rgba(255, 255, 255, .04); }
+.hk-native.glass .cx-heat td { background: rgb(80 128 255 / var(--a)); color: #FFFFFF; }
+.hk-native.glass .cx-newkey { background: rgba(157, 184, 255, .12); }
+
+/* a public page opened while signed in keeps its own light look, on a sheet inside the glass */
+.hk.glass:not(.hk-native) .page-body { margin: 14px; padding: 28px; border-radius: 28px; background: #F4F6F9; color: #0C2236; }
+@media (max-width: 900px) { .hk.glass:not(.hk-native) .page-body { margin: 10px; padding: 18px; } }

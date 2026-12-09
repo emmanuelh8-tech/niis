@@ -303,6 +303,13 @@ const WS_HEAD = `<link rel="preconnect" href="https://fonts.gstatic.com" crossor
 <link rel="preload" href="https://fonts.gstatic.com/s/mozillatext/v1/SZc-3FrnJ7S7WZIff2mJ7TbD7xNK.woff2" as="font" type="font/woff2" crossorigin>`;
 // the seal pressed faintly behind a workspace page's head
 const wsSeal = `<div class="hk-wm" aria-hidden="true"><img src="/img/research-group/seal-wm-light.webp?v=${ASSET_V}" alt="" width="1200" height="1200" decoding="async"></div>`;
+// the signed-in look: Classic (the default) or Glass, which an administrator picks in Settings & Audit
+// (settings key workspace_view). Glass adds public/rg/glass.css over the classic styles (colour and surface only,
+// Classic's fonts and layout) and shorter words.
+const isGlass = (ctx) => !!(ctx && ctx.view === 'glass');
+const brief = (ctx, full, short) => (isGlass(ctx) ? short : full);
+const GLASS_HEAD = () => `<link rel="stylesheet" href="/field/bg.css">
+<link rel="stylesheet" href="/assets/rg/glass.css?v=${ASSET_V}">`;
 function appLayout(ctx, { title, active = '', body, extraHead = '', native = true }) {
   const u = ctx.user;
   const has = (p) => ctx.perms.includes(p);
@@ -312,7 +319,7 @@ function appLayout(ctx, { title, active = '', body, extraHead = '', native = tru
   const initials = u.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const focal = u.role === 'stakeholder' || u.role === 'admin';
   return `<!DOCTYPE html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#e2e8ee">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="${isGlass(ctx) ? '#101012' : '#e2e8ee'}">
 <title>${esc(title)} · NIIP</title>
 ${FONT_HEAD}
 ${WS_HEAD}
@@ -321,8 +328,8 @@ ${WS_HEAD}
 ${FAVICON}
 <script src="/assets/liberia-counties.js?v=${ASSET_V}" defer></script>
 ${SITE_HEAD}
-${extraHead}
-</head><body class="hk${native ? ' hk-native' : ''}">
+${extraHead}${isGlass(ctx) ? GLASS_HEAD() : ''}
+</head><body class="hk${isGlass(ctx) ? ' glass' : ''}${native ? ' hk-native' : ''}">
 <div class="app">
   <aside class="sidebar">
     <a class="sb-brand" href="/portal">${sealImg(38, 'sb-seal')}
@@ -5073,7 +5080,18 @@ const wsServices = (ctx) => {
   const has = (p) => ctx.perms.includes(p);
   return WS_SERVICES.filter((x) => x[5](ctx.user.role, has));
 };
-const wsCard = ([, href, icn, t, d]) => `<a class="portal-card" href="${href}"><h3>${icon(icn)} ${esc(t)}</h3><p>${esc(d)}</p></a>`;
+const WS_SHORT = {
+  submitdata: 'Send your institution’s figures for review.', requestind: 'Ask for something NIIS does not track yet.',
+  submitpaper: 'Send a paper for review.', groups: 'Six research areas and their groups.', careers: 'Open roles and the nine diplomas.',
+  data: 'Maps, trends and county tables.', dashboards: 'Dashboards by topic.', research: 'Papers on Liberia’s ICT sector.',
+  media: 'Images, papers and video.', analytics: 'How the platform is used.', messages: 'Write to the NIIP team.',
+  admin: 'Collect, check and publish the data.', inbox: 'Conversations shared by the team.', images: 'Every photo on the site.',
+  apidocs: 'The free JSON API.',
+};
+const WS_ROLE_SHORT = { public: 'Explore the data and follow the research.', researcher: 'Data, the library and the research groups.',
+  stakeholder: 'Send your institution’s figures and follow their review.', admin: 'Accounts, review, content and settings.' };
+const roleLine = (ctx, key, role) => brief(ctx, role.line, WS_ROLE_SHORT[key] || role.line);
+const wsCard = (ctx) => ([id, href, icn, t, d]) => `<a class="portal-card" href="${href}"><h3>${icon(icn)} ${esc(t)}</h3><p>${esc(brief(ctx, d, WS_SHORT[id] || d))}</p></a>`;
 
 exports.portal = (ctx, stats) => {
   const u = ctx.user;
@@ -5087,7 +5105,7 @@ exports.portal = (ctx, stats) => {
     ${wsSeal}
     <p class="kicker">${esc(role.title)}${u.organization ? ' · ' + esc(u.organization) : ''}</p>
     <h1>Welcome back, ${esc(u.name.split(' ')[0])}.</h1>
-    <p class="lede-sm">${esc(role.line)}</p>
+    <p class="lede-sm">${esc(roleLine(ctx, u.role, role))}</p>
     <div class="kpi-grid">
       ${stats.myPending != null ? stat('Your submissions in review', fmt(stats.myPending), stats.myPending > 0) : ''}
       ${stats.myApproved != null ? stat('Your submissions approved', fmt(stats.myApproved)) : ''}
@@ -5100,9 +5118,9 @@ exports.portal = (ctx, stats) => {
       ${stats.unread ? stat('Unread messages', fmt(stats.unread), true) : ''}
     </div>
     <h2>Your services</h2>
-    <div class="card-grid">${first.map(wsCard).join('')}</div>
+    <div class="card-grid">${first.map(wsCard(ctx)).join('')}</div>
     ${rest.length ? `<h2>Everything else</h2>
-    <div class="card-grid">${rest.map(wsCard).join('')}</div>` : ''}`,
+    <div class="card-grid">${rest.map(wsCard(ctx)).join('')}</div>` : ''}`,
   });
 };
 
@@ -5124,7 +5142,7 @@ exports.account = (ctx) => {
     <p class="kicker">Account</p>
     <div class="ac-head">
       <span class="ac-key" aria-hidden="true">${esc(initials)}</span>
-      <div><h1>${esc(u.name)}</h1><p class="lede-sm" style="margin:0">${esc(role.title)}${u.organization ? ' · ' + esc(u.organization) : ''}. ${esc(role.line)}</p></div>
+      <div><h1>${esc(u.name)}</h1><p class="lede-sm" style="margin:0">${esc(role.title)}${u.organization ? ' · ' + esc(u.organization) : ''}. ${esc(roleLine(ctx, u.role, role))}</p></div>
     </div>
     <div class="panel"><h3>Your details</h3>
       <dl class="ac-list">
@@ -5137,7 +5155,7 @@ exports.account = (ctx) => {
       <p class="muted" style="margin-top:14px">An administrator sets what each account type may do, in the Admin Panel.</p>
     </div>
     <h2>Your services</h2>
-    <div class="card-grid">${first.map(wsCard).join('')}</div>
+    <div class="card-grid">${first.map(wsCard(ctx)).join('')}</div>
     <div class="panel" style="margin-top:28px"><h3>Change your details</h3>
       <p class="muted">To change your name, email, organization or password, write to the team and an administrator will make the change.</p>
       <div class="ac-actions">
@@ -5515,7 +5533,7 @@ const adminParts = {
   },
 };
 exports.adminParts = adminParts;
-exports._kit = { appLayout, esc, icon, fmt, fmtTs, ROLE_LABEL, wsSeal, ASSET_V: () => ASSET_V, sealImg };
+exports._kit = { appLayout, esc, icon, fmt, fmtTs, ROLE_LABEL, wsSeal, ASSET_V: () => ASSET_V, sealImg, isGlass, brief };
 
 // Client-side driver for the Seedance AI video panel: submit → poll → preview → publish.
 const adminVideoScript = `

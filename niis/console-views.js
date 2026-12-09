@@ -5,7 +5,7 @@ const K = require('../views')._kit;
 const A = require('./analytics');
 const { CHECK_ACTION } = require('./pipeline');
 
-const { esc, icon, fmt, fmtTs } = K;
+const { esc, icon, fmt, fmtTs, brief } = K;
 const V = () => K.ASSET_V();
 const HEAD = () => `<link rel="stylesheet" href="/assets/rg/console.css?v=${V()}"><link rel="stylesheet" href="/assets/rg/report.css?v=${V()}"><script src="/assets/console.js?v=${V()}" defer></script>`;
 const shell = (ctx, { title, active, body }) => K.appLayout(ctx, { title, active, body, extraHead: HEAD() });
@@ -65,7 +65,8 @@ function checkChips(checks, checkNames) {
   const notes = (checks || []).filter((c) => c.result !== 'pass').map((c) => `<li><b>${esc(c.q)} ${esc(checkNames[c.q] || '')}</b> ${esc(c.note)}${c.result === 'warn' || c.result === 'fail' ? ` <em>${esc(CHECK_ACTION[c.q] || '')}</em>` : ''}</li>`).join('');
   return notes ? `<details class="cx-why"><summary>${chips}</summary><ul>${notes}</ul></details>` : `<span class="cx-why-ok">${chips}</span>`;
 }
-function demoBanner(total, demo) {
+function demoBanner(total, demo, ctx) {
+  if (K.isGlass(ctx)) return `<div class="cx-demo" role="note"><b>Demonstration data.</b> ${fmt(demo)} of ${fmt(total)} published values (${total ? Math.round((demo / total) * 100) : 0}%) are demonstration figures.</div>`;
   return `<div class="cx-demo" role="note"><b>Demonstration data in the published store.</b> ${fmt(demo)} of the ${fmt(total)} published values (${total ? Math.round((demo / total) * 100) : 0}%) are demonstration figures. Each real figure you release replaces one; analytics and reports say so wherever they use them.</div>`;
 }
 const ACTION_LABEL = {
@@ -74,11 +75,12 @@ const ACTION_LABEL = {
   'process.run': 'processed new data,', 'review.approve': 'approved', 'review.reject': 'rejected', 'review.reopen': 'reopened', release: 'released',
   'batch.signoff': 'recorded provider sign-off on', 'batch.archive': 'archived', 'batch.discard': 'discarded', 'batch.download': 'downloaded the original of',
   'report.generate': 'generated', 'report.upload': 'uploaded', 'report.publish': 'published', 'report.hide': 'hid', 'report.delete': 'deleted', 'report.update': 'edited',
-  'apikey.create': 'created the API key', 'apikey.revoke': 'revoked API key', 'settings.release_rule': 'set the release rule to', 'denominators.load': 'loaded denominators from',
+  'apikey.create': 'created the API key', 'apikey.revoke': 'revoked API key', 'settings.release_rule': 'set the release rule to', 'settings.workspace_view': 'set the look of the console and workspace to', 'denominators.load': 'loaded denominators from',
   'denominator.delete': 'removed denominator row', 'source.delete': 'removed the linked source', 'application.status': 'updated application', 'application.cv': 'downloaded the CV for',
   'field.officer_add': 'added the field officer', 'field.officer_pin': 'set a new PIN for field officer', 'field.officer_suspend': 'suspended field officer',
   'field.officer_reactivate': 'reactivated field officer', 'field.officer_signout': 'signed out of every tablet: field officer',
   'field.officer_edit': 'edited field officer', 'field.officer_delete': 'deleted field officer',
+  'field.officer_settings_open': 'opened the app settings of field officer', 'field.officer_settings_lock': 'locked the app settings of field officer',
   'field.visit_accept': 'accepted field visit', 'field.visit_flag': 'flagged field visit', 'field.visit_return': 'sent back to the officer: field visit',
   'field.supervisor_set': 'assigned the field supervisor of', 'field.supervisor_remove': 'removed the field supervisor of',
   'registration.update': 'edited the Talent Pool registration of', 'registration.status': 'changed the status of the registration of', 'registration.delete': 'deleted the Talent Pool registration of',
@@ -101,14 +103,14 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
     [c.requests, 'Access requests to answer', '/admin/users#requests'],
   ].filter(([n]) => n > 0);
   return shell(ctx, { title: 'NIIS Console', active: 'admin', body: `
-  ${head({ title: 'NIIS Console', lede: 'The system behind the data. Collect it, run it through the twelve quality checks, analyse it, and publish only what passes.',
+  ${head({ title: 'NIIS Console', lede: brief(ctx, 'The system behind the data. Collect it, run it through the twelve quality checks, analyse it, and publish only what passes.', 'Collect, check and publish Liberia’s ICT data.'),
     actions: `<a class="btn btn-ghost" href="/admin/intake">${icon('cloudup')} Add data</a><a class="btn btn-ghost" href="/admin/reports">${icon('chart')} New report</a>` })}
   ${noticeHtml(notice)}
-  ${demo ? demoBanner(total, demo) : ''}
+  ${demo ? demoBanner(total, demo, ctx) : ''}
   <section class="panel cx-run">
     <div class="cx-run-text">
       <h3>Where the data is</h3>
-      <p class="muted">Every batch runs through Validate, Clean, Integrate, Transform, Analyse and Enrich. The results wait for review: nothing reaches the public site until a value is approved and released.</p>
+      <p class="muted">${brief(ctx, 'Every batch runs through Validate, Clean, Integrate, Transform, Analyse and Enrich. The results wait for review: nothing reaches the public site until a value is approved and released.', 'Nothing reaches the public site until it is approved and released.')}</p>
       ${flow(c, total)}
       ${lastRun ? `<p class="muted cx-last">Last run <a href="/admin/process/run/${lastRun.id}">#${lastRun.id}</a> on ${esc(fmtTs(lastRun.started_at))}${lastRun.stats ? `: ${fmt(lastRun.stats.values)} values, ${fmt(lastRun.stats.warn)} flagged, ${fmt(lastRun.stats.fail)} failed` : ''}.</p>` : ''}
     </div>
@@ -424,7 +426,7 @@ exports.analytics = (ctx, { ind, year, years, drafts, series, counties, cov, qua
   return shell(ctx, { title: 'Data Analytics', active: 'niisanalytics', body: `
   ${head({ title: 'Data Analytics', lede: 'Measure and analyse what the data shows: trends, county gaps, coverage and quality. Every sentence below is computed from the figures, and any analysis can become a report.',
     actions: `<a class="btn btn-ghost" href="/analytics">${icon('chart')} Site visits</a>` })}
-  ${demo ? demoBanner(total, demo) : ''}
+  ${demo ? demoBanner(total, demo, ctx) : ''}
   ${kpis([
     { label: 'Published values', value: fmt(total) },
     { label: 'Indicators with figures', value: `${fmt(withData)}<span style="font-size:.45em"> of ${fmt(indicators.length)}</span>` },
@@ -669,6 +671,12 @@ exports.studio = (ctx, { parts, data, notice }) => shell(ctx, { title: 'Content 
 exports.settings = (ctx, { parts, settings, rolePerms, rule, keys, newKey, notice }) => shell(ctx, { title: 'Settings & Audit', active: 'settings', body: `
   ${head({ title: 'Settings & Audit', lede: 'How publishing works, who may push data by API, who may register, and what each role may do.', actions: `<a class="btn btn-ghost" href="/admin/audit">${icon('eye')} Audit log</a>` })}
   ${noticeHtml(notice)}
+  <section class="panel cx-look" id="look"><h3>Look</h3>
+    <p class="muted">How the console and every signed-in page look, for everyone.</p>
+    <form method="post" action="/admin/settings/view" class="cx-radios">
+      <label class="check"><input type="radio" name="workspace_view" value="classic"${K.isGlass(ctx) ? '' : ' checked'}> <span><b>Classic</b> (the default): the original light look.</span></label>
+      <label class="check"><input type="radio" name="workspace_view" value="glass"${K.isGlass(ctx) ? ' checked' : ''}> <span><b>Glass</b>: dark smoked glass, like the NIIS Field app, with shorter text.</span></label>
+      <button class="btn btn-teal">Save</button></form></section>
   <div class="two-col">
     <section class="panel"><h3>Release rule</h3>
       <form method="post" action="/admin/settings/niis" class="cx-radios">

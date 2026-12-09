@@ -25,7 +25,9 @@ module.exports = function createConsole(d) {
   const indName = (code) => (cache.indicatorByCode.get(code) || {}).name || code;
   const countyName = (id) => (id == null ? 'Liberia' : (cache.countyById.get(Number(id)) || {}).name || 'County ' + id);
   const page = (res, status, html) => send(res, status, html);
-  const back = (res, to, notice) => redirect(res, to + (notice ? (to.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent(notice) : ''));
+  // the notice goes before any #section, or the browser treats it as part of the section name and it never shows
+  const back = (res, to, notice) => { const [path, hash] = to.split('#');
+    return redirect(res, path + (notice ? (path.includes('?') ? '&' : '?') + 'notice=' + encodeURIComponent(notice) : '') + (hash ? '#' + hash : '')); };
 
   // ---------------------------------------------------------------- the record of who did what
   const audit = (user, action, target, detail) => sdb.ins('niis_audit', [{
@@ -948,6 +950,13 @@ module.exports = function createConsole(d) {
         const f = parseForm(await readBody(req));
         if (['two_person', 'one_person'].includes(f.release_rule)) { await setSetting('niis_release_rule', f.release_rule); audit(user, 'settings.release_rule', f.release_rule); }
         return back(res, '/admin/settings', 'Release rule saved.');
+      }
+      if (want('/admin/settings/view') && isPost) {
+        if (!hasPerm(user, 'manage_settings')) return page(res, 403, views.forbidden(ctx));
+        const f = parseForm(await readBody(req));
+        if (!['classic', 'glass'].includes(f.workspace_view)) return back(res, '/admin/settings#look', 'Choose Classic or Glass.');
+        await setSetting('workspace_view', f.workspace_view); audit(user, 'settings.workspace_view', f.workspace_view);
+        return back(res, '/admin/settings#look', f.workspace_view === 'glass' ? 'The Glass look is on.' : 'The Classic look is on.');
       }
       if (want('/admin/settings/apikey') && isPost) {
         if (!hasPerm(user, 'manage_settings')) return page(res, 403, views.forbidden(ctx));

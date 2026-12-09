@@ -1,4 +1,4 @@
-Picture icons for the Glass look of the console and workspace (Settings & Audit > Look).
+Picture icons for the console and workspace, in both looks (Classic and Glass, Settings & Audit > Look).
 
 Source: Microsoft Fluent Emoji, 3D style (https://github.com/microsoft/fluentui-emoji), MIT licence, copyright
 Microsoft Corporation; the licence is in LICENSE-fluentui-emoji.txt. Downloaded 9 Dec 2026 and shrunk to 112 px WebP.

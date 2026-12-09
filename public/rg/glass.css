@@ -6,7 +6,8 @@
   (Mozilla Headline and Mozilla Text, the spaced capital labels), so the two looks read the same.
   Since 9 Dec 2026 Glass also has neon glow on what can be pressed, Fluent 3D pictures in round frames in place of
   the line icons (views.js GLASS_PIC), and fewer words: sub-lines and extra figures step back, and each page's or
-  panel's explanation opens from a small "i" beside its heading (public/rg/glass.js).
+  panel's explanation opens from a small "i" beside its heading (public/rg/more.js, both looks; the shared rules
+  are in ws.css, and Classic has its own glow there too).
   No backdrop-filter: the glass is drawn, not blurred live.
 */
 
@@ -177,7 +178,6 @@ body.hk.glass { --neon-line: rgba(160, 188, 255, .9); --neon-soft: rgba(80, 128,
 .hk.glass .sb-brand-text span, .hk.glass .sb-user-info span { display: none; }
 .hk.glass .crumb { font-size: 0; letter-spacing: 0; }
 .hk-native.glass .page-body .kicker:not(:has(a)) { display: none; }
-.hk-native.glass .page-body :is(h1, h2, h3) + :is(p.lede-sm, p.muted, p.ws-lede):not(.gl-open) { display: none; }
 .hk-native.glass .page-body :is(.cx-kpi-note, .cx-step-s, .cx-last) { display: none; }
 .hk-native.glass .kpi:has(.kpi-date) { display: none; }
 .hk-native.glass .kpi:has(> .kpi-value > span[style]) { display: none; }
@@ -193,9 +193,6 @@ body.hk.glass { --neon-line: rgba(160, 188, 255, .9); --neon-soft: rgba(80, 128,
 .hk.glass .gl-info:hover, .hk.glass .gl-info[aria-expanded="true"] { background: rgba(80, 128, 255, .24); box-shadow: inset 0 0 0 1.5px #D3E0FF, 0 0 18px rgba(90, 140, 255, .8); }
 .hk.glass h3 .gl-info { inline-size: 26px; block-size: 26px; margin-left: 10px; }
 .hk.glass h3 .gl-info svg { inline-size: 17px; block-size: 17px; }
-.hk-native.glass .page-body p.gl-open { animation: gl-in .22s ease both; }
-@keyframes gl-in { from { opacity: 0; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .hk.glass .gl-info { transition: none; } .hk-native.glass .page-body p.gl-open { animation: none; } }
 @media (max-width: 900px) {
   .hk-native.glass .cx-step-key { grid-row: 1; }
   .hk-native.glass .cx-step-l { grid-row: 1; align-self: center; }

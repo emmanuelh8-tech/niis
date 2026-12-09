@@ -308,8 +308,9 @@ const wsSeal = `<div class="hk-wm" aria-hidden="true"><img src="/img/research-gr
 // Classic's fonts and layout) and shorter words.
 const isGlass = (ctx) => !!(ctx && ctx.view === 'glass');
 const brief = (ctx, full, short) => (isGlass(ctx) ? short : full);
-// Glass shows a picture in a round frame, like a profile photo, in place of each line icon: Microsoft's Fluent 3D
-// pictures (MIT licence, public/img/icons/glass/LICENSE-fluentui-emoji.txt), keyed by sidebar item and service
+// Both looks show a picture in a round frame, like a profile photo, in place of each line icon (Glass first, Classic
+// too since the owner asked on 9 Dec 2026): Microsoft's Fluent 3D pictures (MIT licence,
+// public/img/icons/glass/LICENSE-fluentui-emoji.txt), keyed by sidebar item and service. A key with no picture keeps its line icon.
 const GLASS_PIC = {
   admin: 'shield', intake: 'satellite', field: 'pushpin', process: 'tools', niisanalytics: 'chart-up', adminreports: 'bar-chart',
   adminpapers: 'books', submissions: 'inbox', users: 'id-card', studio: 'palette', images: 'picture', settings: 'gear',
@@ -318,7 +319,7 @@ const GLASS_PIC = {
   partners: 'handshake', analytics: 'chart-up', messages: 'speech', inbox: 'envelope', site: 'globe-africa', apidocs: 'laptop',
 };
 const glassPic = (key) => `<span class="gl-pic"><img src="/img/icons/glass/${GLASS_PIC[key]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
-const iconOrPic = (ctx, key, icn) => (isGlass(ctx) && GLASS_PIC[key] ? glassPic(key) : icon(icn));
+const iconOrPic = (ctx, key, icn) => (GLASS_PIC[key] ? glassPic(key) : icon(icn));
 const GLASS_HEAD = () => `<link rel="stylesheet" href="/field/bg.css">
 <script src="/assets/rg/glass.js?v=${ASSET_V}" defer></script>
 <link rel="stylesheet" href="/assets/rg/glass.css?v=${ASSET_V}">`;
@@ -337,6 +338,8 @@ ${FONT_HEAD}
 ${WS_HEAD}
 <link rel="stylesheet" href="/assets/styles.css?v=${ASSET_V}">
 <link rel="stylesheet" href="/assets/rg/ws.css?v=${ASSET_V}">
+<script>document.documentElement.classList.add('gl-js')</script>
+<script src="/assets/rg/more.js?v=${ASSET_V}" defer></script>
 ${FAVICON}
 <script src="/assets/liberia-counties.js?v=${ASSET_V}" defer></script>
 ${SITE_HEAD}
@@ -5106,7 +5109,7 @@ const roleLine = (ctx, key, role) => brief(ctx, role.line, WS_ROLE_SHORT[key] ||
 // in Glass a card is its picture and name; the line under it waits in the tooltip (the page itself says the rest)
 const wsCard = (ctx) => ([id, href, icn, t, d]) => (isGlass(ctx)
   ? `<a class="portal-card" href="${href}" title="${esc(WS_SHORT[id] || d)}"><h3>${iconOrPic(ctx, id, icn)} ${esc(t)}</h3></a>`
-  : `<a class="portal-card" href="${href}"><h3>${icon(icn)} ${esc(t)}</h3><p>${esc(d)}</p></a>`);
+  : `<a class="portal-card" href="${href}"><h3>${iconOrPic(ctx, id, icn)} ${esc(t)}</h3><p>${esc(d)}</p></a>`);
 
 exports.portal = (ctx, stats) => {
   const u = ctx.user;

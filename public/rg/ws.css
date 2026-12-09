@@ -248,3 +248,58 @@ body.hk {
   .hk-native .ac-key { inline-size: 92px; block-size: 92px; font-size: 36px; margin: 11px; }
   .hk-native .ac-list { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ---- both looks (owner, 9 Dec 2026): a page's or panel's explanation opens from a round "i" beside its heading
+   (public/rg/more.js). Only hidden when that script will run (html.gl-js), so nothing is lost without scripts. ---- */
+html.gl-js .hk-native .page-body :is(h1, h2, h3) + :is(p.lede-sm, p.muted, p.ws-lede):not(.gl-open) { display: none; }
+.hk .gl-info { position: relative; display: inline-grid; place-items: center; inline-size: 30px; block-size: 30px; margin-left: 12px; padding: 0; border: 0;
+  border-radius: 50%; vertical-align: middle; cursor: pointer; transition: background .18s ease, box-shadow .18s ease; }
+.hk .gl-info::before { content: ""; position: absolute; inset: -9px; }
+.hk .gl-info svg { inline-size: 20px; block-size: 20px; }
+.hk h3 .gl-info { inline-size: 26px; block-size: 26px; margin-left: 10px; }
+.hk h3 .gl-info svg { inline-size: 17px; block-size: 17px; }
+.hk-native .page-body p.gl-open { animation: gl-in .22s ease both; }
+@keyframes gl-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .hk .gl-info { transition: none; } .hk-native .page-body p.gl-open { animation: none; } }
+
+/* ---- Classic glow (owner, 9 Dec 2026): the neon edges from the Glass look, in Classic's own UN blue, laid over the
+   raised and pressed keys so the depth stays. Glass has its own (glass.css); none of this reaches it. ---- */
+body.hk:not(.glass) { --cl-ring: #10A4DF; --cl-glow: rgba(0, 158, 219, .62); --cl-halo: 0 0 32px rgba(0, 158, 219, .32); --cl-edge: 0 0 0 2px #5ACBF5; }
+.hk:not(.glass) .gl-info { background: var(--hk-key); color: var(--hk-5); box-shadow: var(--hk-shadow-1), inset 0 0 0 1.5px var(--cl-ring), 0 0 14px var(--cl-glow), var(--cl-halo); }
+.hk:not(.glass) .gl-info:hover, .hk:not(.glass) .gl-info[aria-expanded="true"] { background: var(--hk-dent); color: var(--hk-7); box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px #009edb, 0 0 18px rgba(0, 158, 219, .6); }
+.hk:not(.glass) .page-body :is(.btn-teal, .btn-gold, .btn-navy) { box-shadow: var(--hk-shadow-4), var(--cl-edge), 0 0 16px rgba(0, 158, 219, .78), 0 0 40px rgba(0, 158, 219, .42); }
+.hk:not(.glass) .page-body :is(.btn-teal, .btn-gold, .btn-navy):hover { box-shadow: var(--hk-shadow-5), 0 0 0 1.5px #8EDCFA, 0 0 20px rgba(0, 158, 219, .8), 0 0 48px rgba(0, 158, 219, .42); }
+.hk:not(.glass) .page-body :is(.btn-ghost, .btn-outline) { box-shadow: var(--hk-shadow-1), inset 0 0 0 1.5px var(--cl-ring), 0 0 14px var(--cl-glow), var(--cl-halo); }
+.hk:not(.glass) .page-body :is(.btn-ghost, .btn-outline):hover { box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px #009edb, 0 0 18px rgba(0, 158, 219, .58); }
+.hk:not(.glass) .role-chip { box-shadow: var(--hk-shadow-1), inset 0 0 0 1.5px var(--cl-ring), 0 0 14px var(--cl-glow), var(--cl-halo); }
+.hk:not(.glass) .role-chip:hover { box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px #009edb, 0 0 16px rgba(0, 158, 219, .55); }
+.hk:not(.glass) .sb-item.active { box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px var(--cl-ring), 0 0 16px var(--cl-glow), var(--cl-halo); }
+.hk:not(.glass) .badge { box-shadow: var(--hk-shadow-4), 0 0 0 1px rgba(142, 220, 250, .9), 0 0 12px rgba(0, 158, 219, .85); }
+.hk-native:not(.glass) .cx-tab.on { box-shadow: var(--hk-shadow-1), inset 0 0 0 1.5px var(--cl-ring), 0 0 14px var(--cl-glow), var(--cl-halo); }
+.hk-native:not(.glass) .cx-go:not([disabled]) { box-shadow: var(--hk-shadow-4), var(--cl-edge), 0 0 30px rgba(0, 158, 219, .7), 0 0 72px rgba(0, 158, 219, .36); }
+.hk-native:not(.glass) .cx-go:not([disabled]):hover { box-shadow: var(--hk-shadow-5), 0 0 0 1.5px #8EDCFA, 0 0 32px rgba(0, 158, 219, .72), 0 0 72px rgba(0, 158, 219, .34); }
+.hk-native:not(.glass) .cx-go:not([disabled])::before { border-color: rgba(0, 158, 219, .5); box-shadow: 0 0 12px rgba(0, 158, 219, .28); }
+.hk-native:not(.glass) .cx-step.hot .cx-step-key { box-shadow: var(--hk-shadow-4), var(--cl-edge), 0 0 18px rgba(0, 158, 219, .8), 0 0 42px rgba(0, 158, 219, .4); }
+.hk-native:not(.glass) .cx-step.hot:hover .cx-step-key { box-shadow: var(--hk-shadow-5), 0 0 0 1.5px #8EDCFA, 0 0 22px rgba(0, 158, 219, .8); }
+.hk-native:not(.glass) .cx-todo a { box-shadow: var(--hk-shadow-1), inset 0 0 0 1px rgba(0, 158, 219, .32), 0 0 10px rgba(0, 158, 219, .14); }
+.hk-native:not(.glass) .cx-todo a:hover { box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px var(--cl-ring), 0 0 18px var(--cl-glow), var(--cl-halo); }
+.hk-native:not(.glass) .cx-todo .n { box-shadow: var(--hk-shadow-4), 0 0 0 1px rgba(142, 220, 250, .9), 0 0 14px rgba(0, 158, 219, .78); }
+.hk-native:not(.glass) .portal-card:hover { box-shadow: var(--hk-shadow-8), 0 26px 40px -24px color-mix(in srgb, var(--hk-9) 40%, transparent), inset 0 0 0 1.5px var(--cl-ring), 0 0 18px var(--cl-glow); }
+.hk-native:not(.glass) a.cx-kpi-link:hover { box-shadow: var(--hk-shadow-2), inset 0 0 0 1.5px var(--cl-ring), 0 0 18px var(--cl-glow), var(--cl-halo); }
+.hk:not(.glass) :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid #009edb; outline-offset: 3px; box-shadow: 0 0 14px rgba(0, 158, 219, .55); }
+
+/* ---- pictures in round frames (owner, 9 Dec 2026): Fluent 3D pictures in place of the line icons, in both looks
+   (views.js GLASS_PIC). In Classic the frame is a raised key like the other round keys; pressed on the page you are on. ---- */
+.hk .gl-pic { flex: none; display: inline-grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; overflow: hidden; }
+.hk .gl-pic img { inline-size: 76%; block-size: 76%; object-fit: contain; }
+.hk .sb-item:has(.gl-pic) { padding-left: 6px; }
+.hk-native .portal-card h3 .gl-pic { inline-size: 54px; block-size: 54px; }
+.hk:not(.glass) .gl-pic { background: radial-gradient(circle at 50% 28%, #EAF4FB, #CFE3F1 62%, #B9D4E8); box-shadow: var(--hk-shadow-1); }
+.hk:not(.glass) .gl-pic img { filter: drop-shadow(0 2px 2px color-mix(in srgb, var(--hk-9) 28%, transparent)); }
+.hk:not(.glass) .sb-item.active .gl-pic { background: radial-gradient(circle at 50% 70%, #EAF4FB, #CFE3F1 62%, #B4D0E6); box-shadow: var(--hk-shadow-2), 0 0 0 1.5px var(--cl-ring), 0 0 12px var(--cl-glow); }
+.hk-native:not(.glass) .portal-card:hover h3 .gl-pic { background: radial-gradient(circle at 50% 70%, #EAF4FB, #CFE3F1 62%, #B4D0E6); box-shadow: var(--hk-shadow-2), 0 0 0 1.5px var(--cl-ring), 0 0 14px var(--cl-glow); }
+@media (max-width: 900px) {
+  .hk .sb-item:has(.gl-pic) { padding-left: 0; }
+  .hk .gl-pic { inline-size: 36px; block-size: 36px; }
+  .hk-native .portal-card h3 .gl-pic { inline-size: 48px; block-size: 48px; }
+}

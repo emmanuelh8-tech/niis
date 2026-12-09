@@ -1,4 +1,4 @@
-/* Board look (SAMPLE, 9 Dec 2026, not yet linked): the working area of the console and the workspace in the style of
+/* Board look (9 Dec 2026, Classic's working area; linked by BOARD_HEAD in views.js): the working area of the console and the workspace in the style of
    the owner's monday.com draft board ("NIIS", Main table). The sidebar is left exactly as it is.
    Taken from that board: Figtree text and Poppins titles; #323338 text, #676879 secondary text, #d0d4e4 grid lines,
    #c3c6d4 control borders, #f6f7fb greys; flat white surfaces, 4 / 8 / 16 px corners; a spreadsheet table with grid
@@ -67,16 +67,47 @@ body.hk.board .cx-tab.on::after { content: ""; position: absolute; left: 8px; ri
 body.hk.board .cx-tab .n { min-width: 22px; padding: 1px 7px; border-radius: 10px; background: var(--bd-mute); box-shadow: none; color: var(--bd-sub); font-size: 12px; font-weight: 500; }
 
 /* number tiles: monday's numbers widget */
-body.hk.board .kpi-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin: 0 0 28px; }
-body.hk.board .page-body h1 + .kpi-grid { margin-top: 20px; }
-body.hk.board .kpi { min-height: 0; gap: 10px; padding: 16px 20px 18px; border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: none; }
-body.hk.board .kpi::before { display: none; }
-body.hk.board .kpi-label { font-family: var(--hk-font-2); font-size: 14px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--bd-text); }
-body.hk.board .page-body .kpi-value { margin: 0; font-family: var(--hk-font-1); font-stretch: normal; font-weight: 500; font-size: 36px; line-height: 1.1; color: var(--bd-text); text-shadow: none; }
-body.hk.board .page-body .kpi-value span { font-size: .45em !important; color: var(--bd-sub); font-weight: 400; }
-body.hk.board .page-body .kpi-value[style*="color"] { color: var(--bd-blue) !important; }
-body.hk.board .cx-kpi-note { font-size: 13px; color: var(--bd-sub); }
-body.hk.board a.cx-kpi-link:hover { background: var(--bd-grey); box-shadow: none; }
+body.hk.board .kpi-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; margin: 0 0 30px; }
+body.hk.board .page-body :is(h1, h1 + p) + .kpi-grid { margin-top: 22px; }
+/* number tiles are bank cards (owner, 9 Dec 2026, from a Visa card shot): a royal-blue-to-navy card with a sheen, a silver chip,
+   NIIS where the card brand sits, a faint NIIS watermark, the number embossed in silver and the label set like the cardholder's
+   name. Each card opens the list behind its number. Silver, not gold: NIIP uses no gold. */
+body.hk.board .kpi { position: relative; display: flex; flex-direction: column; justify-content: flex-start; gap: 0; min-height: auto;
+  aspect-ratio: 1.586 / 1; padding: 62px 20px 16px; isolation: isolate;
+  border: 2px solid rgba(255, 255, 255, .2); border-radius: 16px; color: #fff;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .2) 45%, transparent 60%) 100% 0 / 260% 100% no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23FBFCFE'/%3E%3Cstop offset='.45' stop-color='%23C9D1DE'/%3E%3Cstop offset='.55' stop-color='%23AEB9CA'/%3E%3Cstop offset='1' stop-color='%23EEF1F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect x='.75' y='.75' width='44.5' height='34.5' rx='7' fill='url(%23g)' stroke='%237F8CA3' stroke-width='1.2'/%3E%3Cg fill='none' stroke='%237F8CA3' stroke-width='1.1'%3E%3Cpath d='M1 12.5h13M1 23.5h13M32 12.5h13M32 23.5h13M14 1v34M32 1v34'/%3E%3Crect x='18' y='10' width='10' height='16' rx='4'/%3E%3Cpath d='M14 18h4M28 18h4'/%3E%3C/g%3E%3C/svg%3E") left 20px top 18px / 42px 33px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 120'%3E%3Ctext x='300' y='108' text-anchor='end' font-family='Arial Black, Arial, sans-serif' font-weight='900' font-style='italic' font-size='124' fill='%23FFFFFF' fill-opacity='.07'%3ENIIS%3C/text%3E%3C/svg%3E") right -6px bottom -14px / 82% auto no-repeat,
+    radial-gradient(120% 90% at 88% 0%, rgba(126, 170, 255, .5), transparent 62%),
+    linear-gradient(140deg, #3B74F0 0%, #2456D8 38%, #173FA0 70%, #0B2C63 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 2px 4px rgba(11, 44, 99, .25), 0 16px 30px -14px rgba(11, 44, 99, .7); }
+body.hk.board .kpi::before { content: "NIIS"; display: block; position: absolute; top: 14px; right: 18px; inset-inline-start: auto; inline-size: auto; block-size: auto;
+  border: 0; border-radius: 0; background: none; box-shadow: none; opacity: 1;
+  font: italic 700 22px/1 var(--hk-font-1); letter-spacing: -.01em; color: #fff; text-shadow: 0 1px 2px rgba(11, 44, 99, .45); }
+body.hk.board .page-body .kpi-value { order: 1; margin: 0; font-family: "Share Tech Mono", ui-monospace, monospace; font-stretch: normal; font-weight: 400;
+  font-size: 36px; line-height: 1.1; letter-spacing: .06em; font-variant-numeric: tabular-nums; -webkit-text-stroke: .7px rgba(240, 244, 251, .75);
+  background: linear-gradient(180deg, #FFFFFF 0%, #E6ECF7 44%, #B3C1DA 54%, #F6F8FC 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent !important; text-shadow: none; filter: drop-shadow(0 1px 0 rgba(6, 22, 56, .55)) drop-shadow(0 -1px 0 rgba(255, 255, 255, .25)); }
+body.hk.board .page-body .kpi-value span { font-size: .5em !important; color: transparent; font-weight: 400; letter-spacing: .04em; }
+body.hk.board .cx-kpi-note { order: 2; margin-top: 2px; font: 400 12px/1.3 "Share Tech Mono", ui-monospace, monospace; letter-spacing: .06em; color: rgba(255, 255, 255, .78); }
+body.hk.board .kpi-label { order: 3; margin-top: auto; padding-top: 8px; padding-right: 30px; font: 400 13px/1.25 "Share Tech Mono", ui-monospace, monospace; letter-spacing: .12em;
+  text-transform: uppercase; color: #EEF3FC; text-shadow: 0 1px 0 rgba(6, 22, 56, .5); }
+body.hk.board .page-body a.kpi { text-decoration: none; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease, background-position .5s ease; }
+body.hk.board .page-body a.kpi::after { content: ""; position: absolute; right: 16px; bottom: 16px; inline-size: 20px; block-size: 20px; background: rgba(255, 255, 255, .85);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; transition: transform .18s ease; }
+body.hk.board .page-body a.kpi:hover { background-position: 0 0, left 20px top 18px, right -6px bottom -14px, 0 0, 0 0; transform: translateY(-4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 8px rgba(11, 44, 99, .25), 0 24px 40px -16px rgba(11, 44, 99, .8); }
+body.hk.board .page-body a.kpi:hover::after { transform: translateX(3px); }
+body.hk.board .page-body a.kpi:active { transform: translateY(-1px) scale(.985); }
+body.hk.board .page-body a.kpi:focus-visible { outline: 3px solid #0B2C63; outline-offset: 4px; }
+/* the card for the list shown now wears a navy ring */
+body.hk.board .page-body a.kpi.is-on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #0B2C63, 0 16px 30px -14px rgba(11, 44, 99, .7); }
+body.hk.board .cx-shown { margin: -6px 0 14px; font-size: 14px; color: var(--bd-sub); }
+@media (prefers-reduced-motion: reduce) {
+  body.hk.board .page-body a.kpi, body.hk.board .page-body a.kpi::after { transition: none; }
+  body.hk.board .page-body a.kpi:is(:hover, :active), body.hk.board .page-body a.kpi:hover::after { transform: none; }
+}
 
 /* panels: a board group, flat and outlined */
 body.hk.board :is(.panel, .chart-card, .msg-form, .api-block) { margin-bottom: 20px; padding: 20px 24px 24px; border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: none; }
@@ -93,6 +124,14 @@ body.hk.board .data-table :is(th, td):last-child { border-right: 0; }
 body.hk.board .data-table tbody tr:last-child td { border-bottom: 0; }
 body.hk.board .data-table tr:hover td { background: var(--bd-hover); }
 body.hk.board .data-table tr.unread td { background: var(--bd-blue-tint); }
+body.hk.board .cx-req :is(th, td) { text-align: left; vertical-align: top; }
+body.hk.board .cx-req :is(th, td).cx-cb { padding-inline: 8px; text-align: center; }
+body.hk.board .cx-req :is(th, td) { padding: 10px 9px; }
+body.hk.board .cx-req td:has(> .cx-pill:first-child) { height: 1px; padding: 0; }
+body.hk.board .cx-req td > .cx-pill:first-child { block-size: 100%; min-block-size: 44px; padding: 0 12px; text-align: center; }
+body.hk.board .page-body .cx-req td :is(input:not([type="checkbox"]), select) { min-height: 44px; }
+body.hk.board .cx-req tr.is-editing td, body.hk.board .cx-req tr.is-editing:hover td { background: var(--bd-blue-tint); }
+body.hk.board .cx-bulk-bar { border: 1px solid var(--bd-line); border-radius: 8px; background: #fff; box-shadow: 0 6px 20px rgba(11, 44, 99, .12); }
 body.hk.board .data-table td a:not([class]) { color: var(--bd-text); font-weight: 500; text-decoration: none; }
 body.hk.board .data-table td a:not([class]):hover { color: var(--bd-blue); text-decoration: underline; }
 body.hk.board .data-table .mono { font-family: var(--hk-font-2); font-variant-numeric: tabular-nums; }
@@ -201,7 +240,11 @@ body.hk.board .page-body code { border-radius: 4px; background: var(--bd-grey); 
   body.hk.board .content-topbar { padding: 8px 10px 8px 16px; }
   body.hk.board .page-body { padding: 20px 14px 40px; }
   body.hk.board .page-body h1 { font-size: 26px; }
-  body.hk.board .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  body.hk.board .page-body .kpi-value { font-size: 28px; }
+  body.hk.board .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  body.hk.board .kpi { padding: 46px 12px 12px; border-radius: 12px; background-position: 100% 0, left 12px top 12px, right -4px bottom -10px, 0 0, 0 0; background-size: 260% 100%, 30px 24px, 82% auto, auto, auto; }
+  body.hk.board .kpi::before { top: 11px; right: 12px; font-size: 16px; }
+  body.hk.board .page-body .kpi-value { font-size: 24px; letter-spacing: .03em; -webkit-text-stroke: .5px rgba(240, 244, 251, .75); }
+  body.hk.board .kpi-label { padding-top: 6px; padding-right: 28px; font-size: 10.5px; letter-spacing: .06em; }
+  body.hk.board .page-body a.kpi::after { right: 10px; bottom: 11px; inline-size: 16px; block-size: 16px; }
   body.hk.board .data-table th { white-space: normal; }
 }

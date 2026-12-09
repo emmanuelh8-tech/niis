@@ -321,9 +321,10 @@ const GLASS_PIC = {
 const glassPic = (key) => `<span class="gl-pic"><img src="/img/icons/glass/${GLASS_PIC[key]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
 const iconOrPic = (ctx, key, icn) => (GLASS_PIC[key] ? glassPic(key) : icon(icn));
 // Classic's working area (everything right of the sidebar) is styled like the owner's monday.com board since 9 Dec 2026:
-// a flat white board, spreadsheet tables, filled status cells, Figtree text and Poppins titles. The sidebar keeps its look.
+// a flat white board, spreadsheet tables, filled status cells, Figtree text and Poppins titles; number tiles are bank cards with
+// Share Tech Mono figures. The sidebar keeps its look.
 // public/rg/board.css loads after the page's own sheets (console.css comes in extraHead) so it wins.
-const BOARD_HEAD = () => `<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600&display=swap" rel="stylesheet">
+const BOARD_HEAD = () => `<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/rg/board.css?v=${ASSET_V}">`;
 const GLASS_HEAD = () => `<link rel="stylesheet" href="/field/bg.css">
 <script src="/assets/rg/glass.js?v=${ASSET_V}" defer></script>
@@ -356,7 +357,7 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}
     </a>
     <nav class="sb-nav" aria-label="Workspace">
       <!-- an administrator works in the NIIS console first: its section leads the sidebar -->
-      ${has('manage_users') ? `<span class="sb-section-label">NIIS System</span>
+      ${has('manage_users') ? `
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
         ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
         ${item('/admin/field', 'field', 'pin', 'Field Teams', ctx.fieldBadge || 0)}
@@ -5121,7 +5122,8 @@ exports.portal = (ctx, stats) => {
   const all = wsServices(ctx);
   const first = role.first.map((k) => all.find((x) => x[0] === k)).filter(Boolean);
   const rest = all.filter((x) => !first.includes(x));
-  const stat = (label, val, accent) => `<div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value" ${accent ? 'style="color:var(--clay)"' : ''}>${val}</div></div>`;
+  // every number tile is a button that opens the page behind it (owner, 9 Dec 2026)
+  const stat = (label, val, accent, href) => `<a class="kpi cx-kpi-link" href="${href}"><div class="kpi-label">${label}</div><div class="kpi-value" ${accent ? 'style="color:var(--clay)"' : ''}>${val}</div></a>`;
   return appLayout(ctx, {
     title: 'Overview', active: 'portal', body: `
     ${wsSeal}
@@ -5129,15 +5131,15 @@ exports.portal = (ctx, stats) => {
     <h1>Welcome back, ${esc(u.name.split(' ')[0])}.</h1>
     <p class="lede-sm">${esc(roleLine(ctx, u.role, role))}</p>
     <div class="kpi-grid">
-      ${stats.myPending != null ? stat('Your submissions in review', fmt(stats.myPending), stats.myPending > 0) : ''}
-      ${stats.myApproved != null ? stat('Your submissions approved', fmt(stats.myApproved)) : ''}
-      ${stat('Data points published', fmt(stats.dataPoints))}
-      ${stat('Indicators tracked', fmt(stats.indicators))}
-      ${stat('Counties covered', '15')}
-      ${stat('Series updated', `<span style="font-size:.62em">${esc(String(stats.lastUpdated).slice(0, 10))}</span>`)}
-      ${stats.pendingRequests != null ? stat('Pending access requests', fmt(stats.pendingRequests), stats.pendingRequests > 0) : ''}
-      ${stats.pendingSubs != null ? stat('Submissions in review queue', fmt(stats.pendingSubs), stats.pendingSubs > 0) : ''}
-      ${stats.unread ? stat('Unread messages', fmt(stats.unread), true) : ''}
+      ${stats.myPending != null ? stat('Your submissions in review', fmt(stats.myPending), stats.myPending > 0, '/portal/submit-data#mine') : ''}
+      ${stats.myApproved != null ? stat('Your submissions approved', fmt(stats.myApproved), false, '/portal/submit-data#mine') : ''}
+      ${stat('Data points published', fmt(stats.dataPoints), false, '/data')}
+      ${stat('Indicators tracked', fmt(stats.indicators), false, '/data')}
+      ${stat('Counties covered', '15', false, '/landscape')}
+      ${stat('Series updated', `<span style="font-size:.62em">${esc(String(stats.lastUpdated).slice(0, 10))}</span>`, false, '/data')}
+      ${stats.pendingRequests != null ? stat('Pending access requests', fmt(stats.pendingRequests), stats.pendingRequests > 0, '/admin/users#requests') : ''}
+      ${stats.pendingSubs != null ? stat('Submissions in review queue', fmt(stats.pendingSubs), stats.pendingSubs > 0, '/admin/submissions') : ''}
+      ${stats.unread ? stat('Unread messages', fmt(stats.unread), true, '/messages') : ''}
     </div>
     <h2>Your services</h2>
     <div class="card-grid">${first.map(wsCard(ctx)).join('')}</div>
@@ -5253,7 +5255,7 @@ exports.submitData = (ctx, { indicators = [], counties = [], list = [], added = 
         <p class="muted mono" style="font-size:.78rem;margin-top:12px">internet_penetration, Nimba, 2026, 32.5<br>internet_penetration, National, 2026, 36.9</p>
       </div>
     </div>
-    <h2>Your submissions</h2>
+    <h2 id="mine">Your submissions</h2>
     ${list.length ? `<table class="data-table"><thead><tr><th>Indicator</th><th>County</th><th class="num">Year</th><th class="num">Value</th><th>Status</th><th>Checks</th><th>Sent</th></tr></thead><tbody>
       ${list.map((x) => `<tr><td>${esc(ind.get(x.indicator_code) || x.indicator_code)}</td><td>${esc(x.county_id ? cty.get(x.county_id) || '' : 'National')}</td>
         <td class="num mono">${x.year}</td><td class="num mono">${fmt(x.value)}</td><td>${status(x.status)}</td>
@@ -5295,7 +5297,7 @@ exports.analytics = (ctx, { daily, byKind, topPaths, growth, gaps }) => appLayou
   <p class="kicker">Analytics, administrators &amp; stakeholders</p>
   <h1>Usage &amp; trend analytics</h1>
   <div class="kpi-grid">
-    ${byKind.map((k) => `<div class="kpi"><div class="kpi-label">${esc(k.kind.replace('_', ' '))}s · 30 days</div><div class="kpi-value">${fmt(k.n)}</div></div>`).join('')}
+    ${byKind.map((k) => `<a class="kpi cx-kpi-link" href="#analytics-${k.kind === 'page_view' ? 'paths' : 'daily'}"><div class="kpi-label">${esc(k.kind.replace('_', ' '))}s · 30 days</div><div class="kpi-value">${fmt(k.n)}</div></a>`).join('')}
   </div>
   <div class="two-col">
     <div class="chart-card"><h3>Platform activity · last 60 days</h3><div id="analytics-daily" class="chart-dh"></div></div>
@@ -5365,34 +5367,10 @@ exports.adminConversation = (ctx, { conv, msgs }) => appLayout(ctx, {
 // long admin page they once made up became the console on 10 Nov 2026. The bulk upload that published straight
 // to the live data is gone: every figure now goes through Data Intake and the processing checks.
 const adminParts = {
-  requests: (ctx, accessRequests = []) => `
-  ${accessRequests.length ? accessRequests.map((r) => `<div class="panel">
-    <div class="two-col" style="grid-template-columns:1.4fr 1fr">
-      <div>
-        <h3 style="margin-bottom:.2rem">${esc(r.name)} <span class="tag">${esc(r.role_requested)}</span></h3>
-        <p class="mono muted" style="margin-bottom:.3rem">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''}</p>
-        <p class="muted" style="margin-bottom:.3rem"><strong>Organization:</strong> ${esc(r.organization || ', ')}</p>
-        ${r.purpose ? `<p class="muted" style="margin-bottom:.3rem"><strong>Purpose:</strong> ${esc(r.purpose)}</p>` : ''}
-        <p class="mono muted" style="font-size:.75rem">Requested ${esc(fmtTs(r.created_at))}</p>
-      </div>
-      <div>
-        <form method="post" action="/admin/requests/action" class="grid-form">
-          <input type="hidden" name="id" value="${r.id}"><input type="hidden" name="action" value="approve">
-          <label>Role<select name="role">${(ctx.roles || ['public', 'stakeholder', 'admin']).filter((x) => x !== 'admin').map((x) => `<option ${r.role_requested === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
-          <label>Temporary password<input name="password" required minlength="8" placeholder="min. 8 characters"></label>
-          <button class="btn btn-teal">Create account</button>
-        </form>
-        <form method="post" action="/admin/requests/action" class="inline-form" style="margin-top:.5rem">
-          <input type="hidden" name="id" value="${r.id}"><input type="hidden" name="action" value="reject">
-          <button class="btn btn-ghost btn-sm">Reject request</button>
-        </form>
-      </div>
-    </div>
-  </div>`).join('') : '<p class="muted">No pending requests.</p>'}`,
   users: (ctx, users = []) => `
-  <table class="data-table"><thead><tr><th>User</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+  <div class="cx-scroll"><table class="data-table cx-accounts"><thead><tr><th>Name</th><th>Email</th><th>Organisation</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody>
     ${users.map((u) => `<tr>
-      <td>${esc(u.name)}<br><span class="mono muted">${esc(u.email)}</span>${u.organization ? `<br><span class="muted">${esc(u.organization)}</span>` : ''}</td>
+      <td><b>${esc(u.name)}</b></td><td class="cx-mail"><a href="mailto:${esc(u.email)}">${esc(u.email).replace('@', '@<wbr>')}</a></td><td>${esc(u.organization || '')}</td>
       <td><form method="post" action="/admin/users/role" class="inline-form"><input type="hidden" name="id" value="${u.id}">
         <select name="role" onchange="this.form.submit()">${(ctx.roles || ['public', 'stakeholder', 'admin']).map((r) => `<option ${r === u.role ? 'selected' : ''}>${r}</option>`).join('')}</select></form></td>
       <td><span class="tag tag-${esc(u.status)}">${esc(u.status)}</span></td>
@@ -5400,7 +5378,7 @@ const adminParts = {
         ${u.status === 'active' && u.role !== 'admin' ? `<form method="post" action="/admin/users/status" class="inline-form"><input type="hidden" name="id" value="${u.id}"><input type="hidden" name="status" value="suspended"><button class="btn btn-sm btn-ghost">Suspend</button></form>` : ''}
         ${u.status === 'suspended' ? `<form method="post" action="/admin/users/status" class="inline-form"><input type="hidden" name="id" value="${u.id}"><input type="hidden" name="status" value="active"><button class="btn btn-sm btn-ghost">Reinstate</button></form>` : ''}</td>
     </tr>`).join('')}
-  </tbody></table>
+  </tbody></table></div>
   <div class="panel">
     <h3>Provision an account <span class="muted" style="font-weight:400;font-size:.8em">(stakeholders are provisioned here, per policy)</span></h3>
     <form method="post" action="/admin/users/create" class="grid-form">

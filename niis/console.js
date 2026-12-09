@@ -18,7 +18,8 @@ const nowIso = () => new Date().toISOString();
 
 module.exports = function createConsole(d) {
   const { sdb, cache, views, send, json, redirect, parseForm, readBody, readBodyBuffer, hasPerm, refreshIndicators, refreshYears,
-    getSetting, setSetting, parseMultipart, DOMAIN_LABELS, DOMAIN_ORDER, ROOT } = d;
+    getSetting, setSetting, parseMultipart, DOMAIN_LABELS, DOMAIN_ORDER, ROOT, hashPassword } = d;
+  const ROLE_LABEL = { public: 'public user', researcher: 'researcher', stakeholder: 'stakeholder' };
   const RAW_DIR = path.join(ROOT, 'data', 'niis-raw');
   const REP_DIR = path.join(ROOT, 'data', 'niis-reports');
   const refs = () => intake.makeRefs({ indicators: cache.indicators, counties: cache.counties });
@@ -859,7 +860,64 @@ module.exports = function createConsole(d) {
         const data = data0.map((s) => ({ ...s, indicator_name: indName(s.indicator_code), county_name: s.county_id ? countyName(s.county_id) : 'National' }));
         const batchIds = [...new Set(data.map((s) => s.batch_id).filter(Boolean))];
         const bRefs = batchIds.length ? await sdb.sel(`niis_batches?select=id,ref&id=in.(${batchIds.join(',')})`) : [];
-        return page(res, 200, V.submissions(ctx, { tab, data, batchRef: new Map(bRefs.map((b) => [b.id, b])), papers, requests, apps, inbox, notice }));
+        return page(res, 200, V.submissions(ctx, { tab, data, batchRef: new Map(bRefs.map((b) => [b.id, b])), papers, requests, apps, inbox, notice, edit: idsFrom({ ids: url.searchParams.get('edit') }) }));
+      }
+      // ===== Access requests, ticked in a table (Users and Submissions › Talent Pool): edit, save, accept (which creates
+      // each account with the role and temporary password typed in its row), deny, back to waiting, delete.
+      if (want('/admin/requests/bulk') && isPost) {
+        const f = parseForm(await readBody(req));
+        const talent = String(f.back || '').startsWith('/admin/submissions');
+        const ret = talent ? '/admin/submissions?tab=access' : '/admin/users';
+        const anchor = talent ? '#req-table' : '#requests';
+        const ids = idsFrom(f);
+        if (!ids.length) return back(res, ret + anchor, 'Tick a request first.');
+        if (f.do === 'edit') return redirect(res, ret + (talent ? '&' : '?') + 'edit=' + ids.join(',') + anchor);
+        const rows = await sdb.sel(`access_requests?select=*&id=in.(${ids.join(',')})`);
+        const roles = (ctx.roles || ['public', 'stakeholder']).filter((x) => x !== 'admin');
+        const done = [], skipped = [], again = [];
+        const stamp = () => ({ reviewed_by: user.id, reviewed_at: nowIso() });
+        for (const r of rows) {
+          if (f.do === 'accept') {
+            if (r.status === 'approved') { skipped.push(`${r.name} already has an account`); continue; }
+            if (!talent && r.status !== 'pending') continue;
+            const pw = String(f['password_' + r.id] || '');
+            if (pw.length < 8) { skipped.push(`${r.name}: type a temporary password of at least 8 characters`); continue; }
+            const [existing] = await sdb.sel(`users?select=id&email=eq.${sdb.enc(r.email)}`);
+            if (existing) { skipped.push(`${r.name}: an account with ${r.email} already exists`); continue; }
+            const role = roles.includes(f['role_' + r.id]) ? f['role_' + r.id] : r.role_requested;
+            await sdb.ins('users', [{ email: r.email, name: r.name, organization: r.organization, password_hash: hashPassword(pw), role, status: 'active' }]);
+            await sdb.upd('access_requests', `id=eq.${r.id}`, { status: 'approved', ...stamp() });
+            audit(user, 'registration.approve', r.email, { role });
+            done.push(`${r.name} (${ROLE_LABEL[role] || role})`);
+          } else if (f.do === 'deny') {
+            if (r.status !== 'pending') { skipped.push(`${r.name} is not waiting`); continue; }
+            await sdb.upd('access_requests', `id=eq.${r.id}`, { status: 'rejected', ...stamp() });
+            audit(user, 'registration.status', r.email, { status: 'rejected' });
+            done.push(r.name);
+          } else if (f.do === 'waiting') {
+            if (r.status !== 'rejected') { skipped.push(`${r.name} was not denied`); continue; }
+            await sdb.upd('access_requests', `id=eq.${r.id}`, { status: 'pending', ...stamp() });
+            audit(user, 'registration.status', r.email, { status: 'pending' });
+            done.push(r.name);
+          } else if (f.do === 'delete' && talent) {
+            await sdb.del('access_requests', `id=eq.${r.id}`);
+            audit(user, 'registration.delete', r.email, { name: r.name });
+            done.push(r.name);
+          } else if (f.do === 'save') {
+            if (!(('name_' + r.id) in f)) continue;
+            const t = (k, n) => String(f[k + '_' + r.id] || '').trim().slice(0, n);
+            const email = t('email', 160).toLowerCase();
+            if (!t('name', 120) || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || !t('organization', 160)) { skipped.push(`${r.name}: a name, a valid email and an organisation are required`); again.push(r.id); continue; }
+            const patch = { name: t('name', 120), email, organization: t('organization', 160), phone: t('phone', 40) || null,
+              role_requested: roles.includes(f['role_' + r.id]) ? f['role_' + r.id] : r.role_requested, purpose: t('purpose', 1000) || null };
+            await sdb.upd('access_requests', `id=eq.${r.id}`, patch);
+            audit(user, 'registration.update', email, { fields: Object.keys(patch) });
+            done.push(patch.name);
+          }
+        }
+        const verb = { accept: 'Accounts created for', deny: 'Denied:', waiting: 'Back to waiting:', delete: 'Deleted:', save: 'Saved:' }[f.do] || 'Done:';
+        const msg = [done.length ? `${verb} ${done.join(', ')}.${f.do === 'accept' ? ' Share each temporary password with its person.' : ''}` : '', skipped.length ? `Not done: ${skipped.join('; ')}.` : ''].filter(Boolean).join(' ');
+        return back(res, ret + (again.length ? (talent ? '&' : '?') + 'edit=' + again.join(',') : '') + anchor, msg || 'Nothing changed.');
       }
       // ===== Talent Pool registrations (Get Started › Request access): edit and save, change the status, delete.
       // Approving (which creates the account) goes through /admin/requests/action in server.js, with back=talent.
@@ -925,7 +983,8 @@ module.exports = function createConsole(d) {
           sdb.sel('users?select=id,email,name,organization,role,status,created_at&order=status.desc,created_at.desc'),
           sdb.sel('access_requests?select=*&status=eq.pending&order=created_at'),
         ]);
-        return page(res, 200, V.users(ctx, { users, requests, parts: views.adminParts, notice }));
+        const role = /^[a-z_]{1,24}$/.test(url.searchParams.get('role') || '') ? url.searchParams.get('role') : '';
+        return page(res, 200, V.users(ctx, { users, requests, parts: views.adminParts, notice, role, edit: idsFrom({ ids: url.searchParams.get('edit') }) }));
       }
 
       // ===== Content Studio

@@ -387,7 +387,7 @@ function serveStatic(res, relPath) {
 // ---------- the NIIS console (niis/): intake, processing and release, analytics, reports, submissions, users
 const niis = createConsole({
   sdb, cache, views, send, json, redirect, parseForm, readBody, readBodyBuffer, hasPerm, refreshIndicators, refreshYears, getSetting, setSetting,
-  parseMultipart: imagestore.parseMultipart, DOMAIN_LABELS, DOMAIN_ORDER, ROOT: __dirname,
+  parseMultipart: imagestore.parseMultipart, DOMAIN_LABELS, DOMAIN_ORDER, ROOT: __dirname, hashPassword,
   siteContent: () => ({
     hero_title: getContent('hero_title'), hero_sub: getContent('hero_sub'), about_mission: getContent('about_mission'), key_numbers: getContent('key_numbers'),
     home_video: getContent('home_video'), home_video_title: getContent('home_video_title'), home_video_caption: getContent('home_video_caption'),

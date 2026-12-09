@@ -168,6 +168,17 @@
 .hk-native .cx-review tr.cx-group td { padding-top: 16px; background: color-mix(in srgb, var(--hk-6) 32%, transparent); border-top: 1.5px solid var(--hk-4); font-size: 14.5px; }
 .hk-native .cx-review tbody:first-of-type tr.cx-group td { border-top: 0; }
 .hk-native .cx-review sup { margin-left: 2px; color: #d08a00; font-weight: 700; }
+/* access requests as one table, ticked rows acted on together (owner, 9 Dec 2026) */
+.hk-native .cx-scroll { overflow-x: auto; }
+.hk-native .cx-req { min-width: 1040px; }
+.hk-native .cx-req .cx-purpose { min-width: 160px; max-width: 240px; }
+.hk-native .cx-req .cx-who { min-width: 120px; }
+.hk-native .cx-req .cx-mail { min-width: 150px; }
+.hk-native .cx-req .cx-tel { min-width: 112px; }
+.hk-native .cx-req .cx-when { white-space: nowrap; }
+.hk-native .page-body .cx-req td :is(input:not([type="checkbox"]), select, textarea) { inline-size: 100%; min-inline-size: 104px; margin: 0; }
+.hk-native .cx-accounts { min-width: 900px; }
+.hk-native .cx-req tr.is-editing td { background: rgba(36, 86, 216, .07); }
 .hk-native .cx-sticky { position: sticky; bottom: 14px; z-index: 6; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 18px; padding: 10px 12px 10px 24px; border-radius: 34px;
   background: var(--hk-surface); box-shadow: var(--hk-shadow-8), 0 18px 34px -16px color-mix(in srgb, var(--hk-9) 35%, transparent); }
 .hk-native .cx-picked { font-size: 14px; font-weight: 600; color: var(--hk-5); min-inline-size: 110px; }

@@ -17,7 +17,8 @@ const tabs = (items, on) => `<nav class="cx-tabs" aria-label="Sections">${items.
 const empty = (text, action = '') => `<div class="cx-empty"><p>${text}</p>${action}</div>`;
 const pill = (cls, text) => `<span class="cx-pill cx-${cls}">${esc(text)}</span>`;
 const kv = (pairs) => `<dl class="cx-meta">${pairs.filter(Boolean).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
-const kpis = (items) => `<div class="kpi-grid">${items.map((k) => `<${k.href ? `a href="${esc(k.href)}"` : 'div'} class="kpi${k.href ? ' cx-kpi-link' : ''}"><span class="kpi-label">${esc(k.label)}</span><p class="kpi-value"${k.hot ? ' style="color:var(--hk-7)"' : ''}>${k.value}</p>${k.note ? `<span class="cx-kpi-note">${esc(k.note)}</span>` : ''}</${k.href ? 'a' : 'div'}>`).join('')}</div>`;
+// number tiles; give each an href so it opens the list behind its number (owner, 9 Dec 2026: every tile is clickable). on = the list shown now
+const kpis = (items) => `<div class="kpi-grid">${items.map((k) => `<${k.href ? `a href="${esc(k.href)}"${k.on ? ' aria-current="true"' : ''}` : 'div'} class="kpi${k.href ? ' cx-kpi-link' : ''}${k.on ? ' is-on' : ''}"><span class="kpi-label">${esc(k.label)}</span><p class="kpi-value"${k.hot ? ' style="color:var(--hk-7)"' : ''}>${k.value}</p>${k.note ? `<span class="cx-kpi-note">${esc(k.note)}</span>` : ''}</${k.href ? 'a' : 'div'}>`).join('')}</div>`;
 const METHOD = { file: 'File upload', paste: 'Pasted cells', url: 'Link', open_data: 'Open data', api: 'Provider API', form: 'Form entry', portal: 'Provider portal' };
 const BATCH_STATUS = { mapping: ['warn', 'Columns to confirm'], received: ['info', 'Waiting to process'], processed: ['ok', 'Processed'], failed: ['fail', 'Failed'], archived: ['mute', 'Archived'] };
 const VALUE_STATUS = { draft: ['info', 'Draft'], approved: ['ok', 'Approved'], released: ['ok', 'Released'], rejected: ['fail', 'Rejected'], suppressed: ['mute', 'Suppressed'], superseded: ['mute', 'Superseded'] };
@@ -388,7 +389,7 @@ exports.run = (ctx, { run, batches, by, checks }) => {
   ${head({ kicker: 'NIIS System · ETL', title: `Run #${run.id}`, lede: `${esc(fmtTs(run.started_at))}${by ? ' · started by ' + esc(by) : ''}${dur != null ? ` · ${dur < 1 ? 'under a second' : Math.round(dur) + ' seconds'}` : ''}`,
     actions: `<a class="btn btn-teal" href="/admin/process?run=${run.id}">Review its values</a>` })}
   ${run.status === 'failed' ? `<div class="alert alert-error">This run stopped: ${esc(run.error || 'unknown error')}. Nothing from it was published.</div>` : ''}
-  ${kpis([{ label: 'Values produced', value: fmt(s.values) }, { label: 'Clean', value: fmt(s.ok) }, { label: 'Flagged', value: fmt(s.warn), hot: s.warn > 0 }, { label: 'Failed', value: fmt(s.fail), hot: s.fail > 0 }, { label: 'National figures computed', value: fmt(s.derived) }, { label: 'Earlier drafts replaced', value: fmt(s.superseded) }])}
+  ${kpis([{ label: 'Values produced', value: fmt(s.values), href: `/admin/process?run=${run.id}` }, { label: 'Clean', value: fmt(s.ok), href: `/admin/process?run=${run.id}&sev=ok` }, { label: 'Flagged', value: fmt(s.warn), hot: s.warn > 0, href: `/admin/process?run=${run.id}&sev=warn` }, { label: 'Failed', value: fmt(s.fail), hot: s.fail > 0, href: `/admin/process?run=${run.id}&sev=fail` }, { label: 'National figures computed', value: fmt(s.derived), href: `/admin/process?run=${run.id}` }, { label: 'Earlier drafts replaced', value: fmt(s.superseded), href: '/admin/process?status=superseded' }])}
   <ol class="cx-log">${(run.log || []).map((l, i) => `<li class="panel"><h3><span class="cx-log-n">${i + 1}</span> ${esc(l.title)}</h3><p>${esc(l.summary)}</p>
     <div class="cx-tallies">${tallyChips(l.checks)}</div>${l.notes && l.notes.length ? `<ul class="cx-log-notes">${l.notes.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>
   <h2>Batches in this run</h2>
@@ -428,10 +429,10 @@ exports.analytics = (ctx, { ind, year, years, drafts, series, counties, cov, qua
     actions: `<a class="btn btn-ghost" href="/analytics">${icon('chart')} Site visits</a>` })}
   ${demo ? demoBanner(total, demo, ctx) : ''}
   ${kpis([
-    { label: 'Published values', value: fmt(total) },
-    { label: 'Indicators with figures', value: `${fmt(withData)}<span style="font-size:.45em"> of ${fmt(indicators.length)}</span>` },
-    { label: `Counties per indicator, ${latest || ''}`, value: avgCounties ? A.fmtVal(avgCounties) : '0' },
-    { label: 'Real (not demonstration)', value: total ? Math.round(((total - demo) / total) * 100) + '%' : '0%', hot: total > demo },
+    { label: 'Published values', value: fmt(total), href: '#coverage' },
+    { label: 'Indicators with figures', value: `${fmt(withData)}<span style="font-size:.45em"> of ${fmt(indicators.length)}</span>`, href: '#coverage' },
+    { label: `Counties per indicator, ${latest || ''}`, value: avgCounties ? A.fmtVal(avgCounties) : '0', href: '#analyse' },
+    { label: 'Real (not demonstration)', value: total ? Math.round(((total - demo) / total) * 100) + '%' : '0%', hot: total > demo, href: '#coverage' },
   ])}
   <section class="panel" id="analyse">
     <h3>Analyse an indicator</h3>
@@ -464,12 +465,12 @@ exports.analytics = (ctx, { ind, year, years, drafts, series, counties, cov, qua
       <a class="btn btn-ghost" href="/data">${icon('database')} Open the Data Explorer</a>
     </div>
   </section>
-  <h2>Coverage</h2>
+  <h2 id="coverage">Coverage</h2>
   <p class="muted">The share of each domain's indicators with a national figure, by year. Darker is fuller; hover a cell for the counts. A ring marks a cell holding real (released, not demonstration) figures.</p>
   <div class="cx-heat-wrap"><table class="cx-heat"><thead><tr><th>Domain</th>${years.map((y) => `<th class="num">${y}</th>`).join('')}</tr></thead><tbody>
     ${heat.map((r) => `<tr><th>${esc(domainLabels[r.dm] || r.dm)} <span class="muted">${r.n}</span></th>${r.cells.map((c) => `<td style="--a:${(0.08 + c.share * 0.92).toFixed(2)}" class="${c.share > 0.55 ? 'dark' : ''}${c.real ? ' real' : ''}" title="${esc(`${domainLabels[r.dm]}, ${c.y}: ${c.nat} of ${r.n} indicators with a national figure; ${Math.round(c.cty * 10) / 10} counties on average`)}">${Math.round(c.share * 100)}%</td>`).join('')}</tr>`).join('')}
   </tbody></table></div>
-  <h2>Data quality</h2>
+  <h2 id="quality">Data quality</h2>
   ${quality.length ? `<p class="muted">Across the last ${fmt(quality.length)} values processed: ${pill('ok', `${fmt(sevT.ok || 0)} clean`)} ${pill('warn', `${fmt(sevT.warn || 0)} flagged`)} ${pill('fail', `${fmt(sevT.fail || 0)} failed`)}</p>
   <table class="data-table cx-table"><thead><tr><th>Check</th><th class="num">Passed</th><th class="num">Flagged</th><th class="num">Failed</th><th class="num">Not applicable</th><th>When it fails</th></tr></thead><tbody>
     ${Object.keys(checks).filter((q) => qt[q]).map((q) => `<tr><td><span class="cx-q cx-q-${qt[q].fail ? 'fail' : qt[q].warn ? 'warn' : 'pass'}">${q}</span> ${esc(checks[q])}</td><td class="num">${fmt(qt[q].pass)}</td><td class="num">${fmt(qt[q].warn)}</td><td class="num">${fmt(qt[q].fail)}</td><td class="num">${fmt(qt[q]['n/a'])}</td><td class="muted">${esc(CHECK_ACTION[q] || '')}</td></tr>`).join('')}
@@ -570,52 +571,52 @@ exports.papers = (ctx, { papers, tab, notice }) => {
 // saved, approved (which creates the account, through /admin/requests/action), declined, set back to waiting, or
 // deleted. Waiting ones come first. Editing a registration never changes an account already created.
 const REG_STATUS = { pending: ['warn', 'Waiting for review'], approved: ['ok', 'Approved, account created'], rejected: ['mute', 'Declined'] };
-const ROLE_NAME = { public: 'Public user', researcher: 'Researcher', stakeholder: 'Stakeholder (data focal point)' };
 const regRoles = (ctx) => (ctx.roles || ['public', 'stakeholder']).filter((x) => x !== 'admin');
-const regCard = (ctx, r) => {
+const ROLE_SHORT = { public: 'Public user', researcher: 'Researcher', stakeholder: 'Stakeholder' };
+// Access requests as one spreadsheet (owner, 9 Dec 2026): a header row, one row per person with a tick box (name, email
+// and phone each in their own column), and under it
+// Edit, Accept and Deny for the ticked rows. Accept creates each account with the role and temporary password typed in its
+// row (through /admin/requests/bulk). Edit opens the ticked rows' details in place; Save keeps them. The Users page lists
+// those waiting; the Talent Pool tab (all = true) lists everyone, with a Status column, Back to waiting and Delete.
+// Changing a registration never changes an account already created.
+const reqTable = (ctx, rows, { back, edit = [], all = false }) => {
   const opt = (list, sel, label = (x) => x) => list.map((x) => `<option value="${esc(x)}"${x === sel ? ' selected' : ''}>${esc(label(x))}</option>`).join('');
-  return `<article class="panel cx-reg" id="reg-${r.id}">
-    <div class="cx-reg-head"><div><h3>${esc(r.name)}</h3><p class="mono muted">${esc(r.email)}${r.phone ? ' · ' + esc(r.phone) : ''}</p></div>${pill(...(REG_STATUS[r.status] || ['mute', r.status]))}</div>
-    ${kv([['Organisation', esc(r.organization || '-')], ['Access asked for', esc(ROLE_NAME[r.role_requested] || r.role_requested)], ['Registered', `<span class="mono">${esc(fmtTs(r.created_at))}</span>`],
-      r.reviewed_at && ['Last decision', `<span class="mono">${esc(fmtTs(r.reviewed_at))}</span>`], r.purpose && ['Data they need', esc(r.purpose)]])}
-    <div class="cx-reg-actions">
-      ${r.status === 'approved' ? '<p class="muted">The account exists. Change its role or suspend it under <a href="/admin/users">Users</a>.</p>' : `<form method="post" action="/admin/requests/action" class="cx-form cx-reg-approve">
-        <input type="hidden" name="id" value="${r.id}"><input type="hidden" name="action" value="approve"><input type="hidden" name="back" value="talent">
-        <label>Role<select name="role">${opt(regRoles(ctx), r.role_requested, (x) => ROLE_NAME[x] || x)}</select></label>
-        <label>Temporary password<input name="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters"></label>
-        <div class="wide"><button class="btn btn-teal">Approve and create the account</button></div></form>`}
-      <div class="cx-row-actions">
-        ${r.status === 'pending' ? `<form method="post" action="/admin/requests/action" class="inline-form" data-confirm="Decline ${esc(r.name)}'s registration?"><input type="hidden" name="id" value="${r.id}"><input type="hidden" name="action" value="reject"><input type="hidden" name="back" value="talent"><button class="btn btn-sm btn-ghost">Decline</button></form>` : ''}
-        ${r.status === 'rejected' ? `<form method="post" action="/admin/registrations/${r.id}/status" class="inline-form"><input type="hidden" name="status" value="pending"><button class="btn btn-sm btn-ghost">Back to waiting</button></form>` : ''}
-        <form method="post" action="/admin/registrations/${r.id}/delete" class="inline-form" data-confirm="Delete ${esc(r.name)}'s registration? It cannot be undone. An account already created is not deleted."><button class="btn btn-sm btn-ghost">Delete</button></form>
-      </div>
-    </div>
-    <details class="cx-abs cx-reg-edit"><summary>Edit the details</summary>
-      <form method="post" action="/admin/registrations/${r.id}/update" class="cx-form">
-        <label>Full name<input name="name" required maxlength="120" value="${esc(r.name || '')}"></label>
-        <label>Email<input type="email" name="email" required maxlength="160" value="${esc(r.email || '')}"></label>
-        <label>Organisation<input name="organization" required maxlength="160" value="${esc(r.organization || '')}"></label>
-        <label>Phone<input name="phone" maxlength="40" value="${esc(r.phone || '')}"></label>
-        <label>Access asked for<select name="role_requested">${opt(regRoles(ctx), r.role_requested, (x) => ROLE_NAME[x] || x)}</select></label>
-        <label>Status<select name="status">${opt(['pending', 'approved', 'rejected'], r.status, (x) => REG_STATUS[x][1])}</select></label>
-        <label class="wide">Data they need<textarea name="purpose" rows="3" maxlength="1000">${esc(r.purpose || '')}</textarea></label>
-        <div class="wide"><button class="btn btn-teal">Save changes</button>${r.status === 'approved' ? ' <span class="muted">This changes the registration only, not the account already created.</span>' : ''}</div>
-      </form>
-    </details>
-  </article>`;
-};
-const regsHtml = (ctx, requests) => {
-  const group = (st, title) => {
-    const rows = requests.filter((r) => r.status === st);
-    return rows.length ? `<h3 class="cx-h3">${title} <span class="muted">(${rows.length})</span></h3>${rows.map((r) => regCard(ctx, r)).join('')}` : '';
+  const inp = (r, k, label, max, type = 'text') => `<input type="${type}" name="${k}_${r.id}" value="${esc(r[k] || '')}" maxlength="${max}" aria-label="${esc(label)} for ${esc(r.name)}" placeholder="${esc(label)}">`;
+  const editing = rows.some((r) => edit.includes(r.id));
+  const row = (r) => {
+    const ed = edit.includes(r.id);
+    const done = r.status === 'approved';
+    return `<tr id="reg-${r.id}"${ed ? ' class="is-editing"' : ''}>
+      <td class="cx-cb"><input type="checkbox" name="pick" value="${r.id}"${ed ? ' checked' : ''} aria-label="Select ${esc(r.name)}"></td>
+      <td class="cx-who">${ed ? inp(r, 'name', 'Full name', 120) : `<b>${esc(r.name)}</b>`}</td>
+      <td class="cx-mail">${ed ? inp(r, 'email', 'Email', 160, 'email') : `<a href="mailto:${esc(r.email)}">${esc(r.email).replace('@', '@<wbr>')}</a>`}</td>
+      <td class="cx-tel">${ed ? inp(r, 'phone', 'Phone', 40) : esc(r.phone || '')}</td>
+      <td>${ed ? inp(r, 'organization', 'Organisation', 160) : esc(r.organization || '-')}</td>
+      <td class="cx-purpose">${ed ? `<textarea name="purpose_${r.id}" rows="3" maxlength="1000" aria-label="Purpose for ${esc(r.name)}" placeholder="Purpose">${esc(r.purpose || '')}</textarea>` : esc(r.purpose || '')}</td>
+      <td class="mono muted cx-when">${esc(fmtTs(r.created_at).slice(0, 10))}<br>${esc(fmtTs(r.created_at).slice(11))}</td>
+      ${all ? `<td>${pill(...(REG_STATUS[r.status] || ['mute', r.status]))}</td>` : ''}
+      <td>${done && !ed ? esc(ROLE_SHORT[r.role_requested] || r.role_requested) : `<select name="role_${r.id}" aria-label="Role for ${esc(r.name)}">${opt(regRoles(ctx), r.role_requested, (x) => ROLE_SHORT[x] || x)}</select>`}</td>
+      <td>${done ? '<span class="muted">Account created</span>' : `<input name="password_${r.id}" minlength="8" autocomplete="new-password" placeholder="8+ characters" aria-label="Temporary password (at least 8 characters) for ${esc(r.name)}">`}</td>
+    </tr>`;
   };
-  return requests.length
-    ? `<p class="muted">Everyone who used Get Started to ask for an account. Review each one, edit and save its details, approve it to create the account, decline it, or delete it.</p>
-      ${group('pending', 'Waiting for review') || empty('No registrations are waiting for review.')}${group('approved', 'Approved')}${group('rejected', 'Declined')}`
-    : empty('No one has registered through Get Started yet.');
+  return `<form method="post" action="/admin/requests/bulk" class="cx-bulk" id="req-table" data-cx-review data-cx-none="Tick a request first">
+    <input type="hidden" name="ids" value=""><input type="hidden" name="back" value="${esc(back)}">
+    <div class="cx-scroll"><table class="data-table cx-table cx-req"><thead><tr><th class="cx-cb"><input type="checkbox" data-cx-all aria-label="Select all"></th>
+      <th>Name</th><th>Email</th><th>Phone</th><th>Organisation</th><th>Purpose</th><th>Requested</th>${all ? '<th>Status</th>' : ''}<th>Role</th><th>Temporary password</th></tr></thead>
+      <tbody>${rows.map(row).join('')}</tbody></table></div>
+    <div class="cx-sticky cx-bulk-bar"><span class="cx-picked" data-cx-picked>None selected</span>
+      ${editing ? `<button class="btn btn-teal" name="do" value="save">Save changes</button><a class="btn btn-ghost" href="${esc(back)}">Cancel</a>`
+        : `<button class="btn btn-ghost" name="do" value="edit">Edit</button><button class="btn btn-teal" name="do" value="accept">Accept</button><button class="btn btn-ghost" name="do" value="deny" data-confirm="Deny the ticked requests?">Deny</button>${all ? `<button class="btn btn-ghost" name="do" value="waiting">Back to waiting</button><button class="btn btn-ghost" name="do" value="delete" data-confirm="Delete the ticked registrations? This cannot be undone. Accounts already created stay.">Delete</button>` : ''}`}
+    </div>
+  </form>`;
 };
+const REG_ORDER = { pending: 0, rejected: 1, approved: 2 };
+const regsHtml = (ctx, requests, edit) => (requests.length
+  ? `<p class="muted">Everyone who asked for an account through Get Started. Tick rows, then choose what to do.</p>
+    ${reqTable(ctx, [...requests].sort((a, b) => (REG_ORDER[a.status] ?? 3) - (REG_ORDER[b.status] ?? 3)), { back: '/admin/submissions?tab=access', edit, all: true })}`
+  : empty('No one has registered through Get Started yet.'));
 
-exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox, notice }) => {
+exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox, notice, edit = [] }) => {
   const pendingReq = requests.filter((r) => r.status === 'pending');
   const unread = inbox.filter((c) => c.unread).length;
   const newApps = apps ? apps.filter((a) => a.status === 'new').length : 0;
@@ -630,7 +631,7 @@ exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox
         <td class="mono muted">${esc(fmtTs(s.created_at))}</td></tr>`).join('')}</tbody></table>` : empty('No data has been sent from the provider portal yet.'),
     papers: papers.length ? `<ul class="cx-plain">${papers.map((pp) => `<li><b>${esc(pp.title)}</b> · ${esc(pp.submitter_name || pp.authors || '')}${pp.submitter_org ? ', ' + esc(pp.submitter_org) : ''} · <span class="mono muted">${esc(fmtTs(pp.created_at))}</span>${pp.file_path ? ` · <a href="/papers/${pp.id}/download">${icon('download')} ${esc((pp.file_type || 'file').toUpperCase())}, ${esc(kb(pp.file_size))}</a>` : ' · <span class="muted">text only</span>'}</li>`).join('')}</ul>
       <p><a class="btn btn-teal" href="/admin/papers?tab=submitted">Review them in Research Papers</a></p>` : empty('No research papers are waiting for review.'),
-    access: regsHtml(ctx, requests),
+    access: regsHtml(ctx, requests, edit),
     jobs: apps == null ? empty('The job applications table is not available.') : apps.length ? `<table class="data-table cx-table"><thead><tr><th>Applicant</th><th>Position</th><th>County</th><th>Sent</th><th>CV</th><th>Status</th></tr></thead><tbody>
       ${apps.map((a) => `<tr><td><b>${esc(a.full_name)}</b><br><span class="muted mono">${esc(a.email)}${a.phone ? ' · ' + esc(a.phone) : ''}</span><br><span class="mono cx-tiny">${esc(a.reference)}</span>${a.cover_note ? `<details class="cx-abs"><summary>Cover note</summary><p>${esc(a.cover_note)}</p></details>` : ''}</td>
         <td>${esc(a.role_title)}</td><td>${esc(a.county)}</td><td class="mono muted">${esc(fmtTs(a.created_at))}</td>
@@ -649,17 +650,20 @@ exports.submissions = (ctx, { tab, data, batchRef, papers, requests, apps, inbox
 };
 
 // ---------------------------------------------------------------- Users
-exports.users = (ctx, { users, requests, parts, notice }) => {
+exports.users = (ctx, { users, requests, parts, notice, role = '', edit = [] }) => {
   const roles = users.reduce((a, u) => { a[u.role] = (a[u.role] || 0) + 1; return a; }, {});
+  const shown = role ? users.filter((u) => u.role === role) : users;
+  const tile = (label, value, r) => ({ label, value: fmt(value), href: `/admin/users${r ? '?role=' + r : ''}#accounts`, on: role === r });
   return shell(ctx, { title: 'Users', active: 'users', body: `
   ${head({ title: 'Users', lede: 'Every account, its role and its status. Provision accounts for data focal points, answer access requests, and suspend or reinstate.' })}
   ${noticeHtml(notice)}
-  ${kpis([{ label: 'Accounts', value: fmt(users.length) }, { label: 'Administrators', value: fmt(roles.admin || 0) }, { label: 'Stakeholders', value: fmt(roles.stakeholder || 0) }, { label: 'Public users', value: fmt(roles.public || 0) }])}
+  ${kpis([tile('Accounts', users.length, ''), tile('Administrators', roles.admin || 0, 'admin'), tile('Stakeholders', roles.stakeholder || 0, 'stakeholder'), tile('Public users', roles.public || 0, 'public')])}
   <h2 id="requests">Access requests</h2>
-  ${requests.length ? parts.requests(ctx, requests) : empty('No access requests are waiting.')}
-  <h2>Accounts</h2>
+  ${requests.length ? reqTable(ctx, requests, { back: '/admin/users#requests', edit }) : empty('No access requests are waiting.')}
+  <h2 id="accounts">Accounts</h2>${role ? `
+  <p class="cx-shown">Showing ${fmt(shown.length)} of ${fmt(users.length)}. <a href="/admin/users#accounts">Show all</a></p>` : ''}
   <label class="cx-search">Find an account<input type="search" data-cx-filter="#cx-users" placeholder="Name, email, organisation or role"></label>
-  <div id="cx-users">${parts.users(ctx, users)}</div>` });
+  <div id="cx-users">${parts.users(ctx, shown)}</div>` });
 };
 
 // ---------------------------------------------------------------- Content Studio, Settings, Audit

@@ -113,10 +113,10 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       ${noticeHtml(notice)}${localNote(S, ctx)}${reviewNote(S)}
       ${byStatus.flagged ? `<div class="alert alert-error" role="status"><b>${fmt(byStatus.flagged)} visit${byStatus.flagged === 1 ? '' : 's'} flagged by a supervisor.</b> Open ${byStatus.flagged === 1 ? 'it' : 'each one'}, then send it back to the officer or accept it. <a href="${qs('flagged')}">Show the flagged visits</a></div>` : ''}
       ${kpis([
-        { label: 'Visits received', value: fmt(visits.length), note: `${fmt(visits.filter((v) => String(v.received_at).slice(0, 10) === today).length)} today` },
-        { label: 'Waiting for supervisor', value: fmt(byStatus.received || 0), href: qs('received') },
-        { label: 'Needs your review', value: fmt(byStatus.flagged || 0), href: qs('flagged') },
-        { label: 'Accepted for NIIS', value: fmt(byStatus.accepted || 0), href: qs('accepted') },
+        { label: 'Visits received', value: fmt(visits.length), href: qs(''), on: !status, note: `${fmt(visits.filter((v) => String(v.received_at).slice(0, 10) === today).length)} today` },
+        { label: 'Waiting for supervisor', value: fmt(byStatus.received || 0), href: qs('received'), on: status === 'received' },
+        { label: 'Needs your review', value: fmt(byStatus.flagged || 0), href: qs('flagged'), on: status === 'flagged' },
+        { label: 'Accepted for NIIS', value: fmt(byStatus.accepted || 0), href: qs('accepted'), on: status === 'accepted' },
       ])}
       ${sectionTabs('visits', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
       ${tabs([['', qs('', place), 'All', visits.length], ...Object.entries(STATUS).map(([k, [, t]]) => [k, qs(k, place), k === 'flagged' ? 'Needs your review' : t, byStatus[k] || 0])], status)}

@@ -11,6 +11,7 @@ const seedance = require('./seedance');
 const imagestore = require('./imagestore');
 const views = require('./views');
 const createConsole = require('./niis/console');
+const createStaffRoom = require('./staff/room');
 const createFieldStore = require('./field/store');
 const createFieldApi = require('./field/api');
 const createFieldAdmin = require('./field/admin');
@@ -397,6 +398,29 @@ const niis = createConsole({
   policySettings: () => ({ registration_mode: getSetting('registration_mode'), stakeholder_provisioning: getSetting('stakeholder_provisioning'), messaging_model: getSetting('messaging_model') }),
 });
 
+// ---------- what a NIIS Staff account (permission console_work) may open in the console (owner, 9 Dec 2026): the working
+// tabs (Data Intake, Field Teams visits, ETL without the release, Data Analytics, ICT Reports as drafts). Users, Settings & Audit,
+// Content Studio, Image Library, Research Papers, Submissions, field officers' and supervisors' management, linked-source
+// settings, publishing a report and the release stay with administrators. The release is refused again in niis/console.js.
+function staffMayOpen(method, p) {
+  if (method === 'GET' || method === 'HEAD') {
+    return p === '/admin' || p === '/admin/intake' || p === '/admin/intake/batches' || p === '/admin/intake/denominators'
+      || /^\/admin\/intake\/batch\/\d+(\/file)?$/.test(p)
+      || p === '/admin/process' || /^\/admin\/process\/run\/\d+$/.test(p)
+      || p === '/admin/analytics' || p === '/admin/reports' || /^\/admin\/reports\/\d+$/.test(p)
+      || p === '/admin/field' || p === '/admin/field/officers' || p === '/admin/field/supervisors'
+      || /^\/admin\/field\/visits\/[0-9a-f-]{36}$/.test(p) || /^\/admin\/field\/photo\/[0-9a-f-]{36}\/[^/]+$/.test(p)
+      || /^\/admin\/field\/officers\/[A-Z0-9-]{2,20}\/photo$/.test(p);
+  }
+  if (method !== 'POST') return false;
+  return /^\/admin\/intake\/(upload|paste|link|opendata|form)$/.test(p)
+    || /^\/admin\/intake\/batch\/\d+\/(map|signoff|archive|discard)$/.test(p)
+    || /^\/admin\/intake\/source\/\d+\/pull$/.test(p)
+    || p === '/admin/process/run' || p === '/admin/process/decide'
+    || p === '/admin/reports/generate' || p === '/admin/reports/upload' || /^\/admin\/reports\/\d+\/update$/.test(p)
+    || /^\/admin\/field\/visits\/[0-9a-f-]{36}\/(accept|return)$/.test(p);
+}
+
 // ---------- the NIIS Field app (field/, public/field/): officers sign in on tablets and send visits here
 const fieldStore = createFieldStore({ sdb, root: __dirname });
 const fieldApi = createFieldApi({ store: fieldStore, readBody, readBodyBuffer, hashPassword, verifyPassword, REVIEW });
@@ -408,6 +432,9 @@ const fieldAdmin = createFieldAdmin({ store: fieldStore, K: views._kit, P: requi
     byIds: (ids) => sdb.sel(`users?select=id,name,email&id=in.(${ids.map(Number).filter(Boolean).join(',') || 0})`),
     create: async ({ email, name, password }) => (await sdb.ins('users', [{ email, name, organization: 'NIIP Field Teams', password_hash: hashPassword(password), role: 'public', status: 'active' }], true))[0],
   } });
+// ---------- the Staff Room (staff/): NIIS Staff share a timeline, messages and files (owner, 9 Dec 2026; docs/sql/staff-role.sql)
+const staffRoom = createStaffRoom({ sdb, views, send, redirect, parseForm, readBody, readBodyBuffer, parseMultipart: imagestore.parseMultipart,
+  hasPerm, ROOT: __dirname });
 // The app itself is static. Hosted, Vercel serves public/field/ before this handler runs; on a development
 // computer it is served here, never cached, so a change shows on the next load.
 function serveFieldApp(res, p) {
@@ -457,9 +484,11 @@ async function handler(req, res) {
       // the site's own address, for share links (Vercel says https in x-forwarded-proto)
       origin: `${String(req.headers['x-forwarded-proto'] || 'http').split(',')[0]}://${req.headers.host || 'localhost'}` };
     // the account types on offer; Researcher appears once docs/sql/researcher-role.sql has given it permissions
-    ctx.roles = ['public', ...(cache.permsByRole.has('researcher') ? ['researcher'] : []), 'stakeholder', 'admin'];
+    ctx.roles = ['public', ...(cache.permsByRole.has('researcher') ? ['researcher'] : []), 'stakeholder',
+      ...(cache.permsByRole.has('staff') ? ['staff'] : []), 'admin'];   // 'staff': once docs/sql/staff-role.sql has run
     // the signed-in look an administrator picked in Settings & Audit: Classic unless Glass is chosen
     ctx.view = getSetting('workspace_view') === 'glass' ? 'glass' : 'classic';
+    ctx.menuSetting = getSetting('menu_by_role');   // which workspace tabs each account type sees (views.js MENU_TABS)
     if (user && (hasPerm(user, 'messaging') || hasPerm(user, 'admin_inbox'))) {
       const badges = await sdb.rpc('user_badges', { p_user_id: user.id, p_is_admin: hasPerm(user, 'admin_inbox') });
       ctx.unreadMsgs = badges.unreadMsgs || 0;
@@ -471,11 +500,19 @@ async function handler(req, res) {
       ctx.paperReview = pend.length;
     }
     // badge: values waiting for review or release (the NIIS console)
-    if (user && hasPerm(user, 'manage_users')) {
+    if (user && (hasPerm(user, 'manage_users') || hasPerm(user, 'console_work'))) {
       try { ctx.reviewBadge = (await sdb.sel('niis_staged?select=id&status=in.(draft,approved)&limit=1000')).length; } catch { ctx.reviewBadge = 0; }
     }
     // the field review: flagged visits for an administrator; a county supervisor's visits to review
     if (user) { try { Object.assign(ctx, await fieldAdmin.badges(ctx)); } catch { /* the field tables are not reachable: no badges */ } }
+    // the Staff Room's counts: new on the timeline, unread in the Team channel and in direct messages
+    if (user && hasPerm(user, 'staff_room')) { try { Object.assign(ctx, await staffRoom.badges(user)); } catch { /* staff tables not there yet */ } }
+    // ----- the Staff Room (staff/room.js): NIIS Staff and administrators
+    if (p === '/staff' || p.startsWith('/staff/')) {
+      if (!user) return redirect(res, '/login');
+      if (!hasPerm(user, 'staff_room')) return send(res, 403, views.forbidden(ctx));
+      if (await staffRoom.handle(req, res, ctx, p, url)) return;
+    }
     // ----- the county supervisor's Field review pages (any signed-in account assigned to a county)
     if (p === '/field-review' || p.startsWith('/field-review/')) { if (await fieldAdmin.review(req, res, ctx, p, url)) return; }
 
@@ -873,7 +910,7 @@ async function handler(req, res) {
       await sdb.ins('access_requests', [{
         name: f.name.trim().slice(0, 120), email, organization: (f.organization || '').trim().slice(0, 160),
         phone: (f.phone || '').trim().slice(0, 40),
-        role_requested: ctx.roles.filter((r) => r !== 'admin').includes(f.role_requested) ? f.role_requested : 'public',
+        role_requested: ctx.roles.filter((r) => r !== 'admin' && r !== 'staff').includes(f.role_requested) ? f.role_requested : 'public',
         purpose: (f.purpose || '').trim().slice(0, 1000),
       }]);
       logEvent('page_view', '/register/submitted', user);
@@ -1194,7 +1231,8 @@ async function handler(req, res) {
 
     // ----- admin area -----
     if (p.startsWith('/admin')) {
-      if (!hasPerm(user, 'manage_users')) return send(res, 403, views.forbidden(ctx));
+      // NIIS Staff (console_work) open the working tabs only; everything else in the console stays with administrators
+      if (!hasPerm(user, 'manage_users') && !(hasPerm(user, 'console_work') && staffMayOpen(req.method, p))) return send(res, 403, views.forbidden(ctx));
       ctx._indicators = cache.indicatorByCode; ctx._counties = cache.counties;
       if (await fieldAdmin(req, res, ctx, p, url)) return;
       await niis.handle(req, res, ctx, p, url);
@@ -1517,7 +1555,7 @@ async function handler(req, res) {
         if (p === '/admin/permissions') {
           if (!hasPerm(user, 'manage_settings')) return send(res, 403, views.forbidden(ctx));
           const roles = ctx.roles.filter((r) => r !== 'admin');
-          const allPerms = ['view_registered_data', 'view_stakeholder_data', 'analytics', 'messaging', 'download_open_data'];
+          const allPerms = ['view_registered_data', 'view_stakeholder_data', 'analytics', 'messaging', 'download_open_data', ...(ctx.roles.includes('staff') ? ['staff_room', 'console_work'] : [])];
           for (const role of roles) {
             for (const perm of allPerms) {
               const on = f[`perm_${role}_${perm}`] === 'on';

@@ -219,6 +219,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
 
   // ---------------------------------------------------------------- officers
   function officersPage(ctx, S, { officers, devices, visits, supervisors = [], notice, f = {} }) {
+    const full = ctx.perms.includes('manage_users');   // NIIS Staff see the officers; administrators manage them
     const live = {}; const lastSeen = {};
     devices.forEach((d) => {
       if (!d.revoked_at && new Date(d.expires_at) > new Date()) live[d.officer_id] = (live[d.officer_id] || 0) + 1;
@@ -238,19 +239,19 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
           <div><dt>Status</dt><dd>${st}</dd></div><div><dt>Visits</dt><dd>${fmt(sent[o.id] || 0)}</dd></div>
           <div><dt>Tablets</dt><dd>${fmt(live[o.id] || 0)}</dd></div><div><dt>Last seen</dt><dd>${esc(lastSeen[o.id] ? fmtTs(lastSeen[o.id]) : 'Never')}</dd></div>
           <div class="ob-bwide"><dt>App settings</dt><dd>${S.settingsReady ? `${o.can_settings ? pill('ok', 'Open') : pill('mute', 'Locked')}
-          <form method="post" action="/admin/field/officers/${id}/settings" class="inline-form"><input type="hidden" name="to" value="${o.can_settings ? 'off' : 'on'}"><button class="btn btn-sm btn-ghost" type="submit" title="${o.can_settings ? 'Text size, screen and sending go back to the NIIS defaults on this officer&#39;s tablets' : 'Let this officer change the text size, the screen and sending on their tablet'}">${o.can_settings ? 'Lock' : 'Open'}</button></form>` : pill('mute', 'Locked')}</dd></div></dl>
-        <i class="ob-bar" aria-hidden="true"></i><div class="ob-bact">
+          ${full ? `<form method="post" action="/admin/field/officers/${id}/settings" class="inline-form"><input type="hidden" name="to" value="${o.can_settings ? 'off' : 'on'}"><button class="btn btn-sm btn-ghost" type="submit" title="${o.can_settings ? 'Text size, screen and sending go back to the NIIS defaults on this officer&#39;s tablets' : 'Let this officer change the text size, the screen and sending on their tablet'}">${o.can_settings ? 'Lock' : 'Open'}</button></form>` : ''}` : pill('mute', 'Locked')}</dd></div></dl>
+        <i class="ob-bar" aria-hidden="true"></i>${full ? `<div class="ob-bact">
           <a class="btn btn-sm btn-ghost" href="/admin/field/officers/${id}/edit">Edit</a>
           <form method="post" action="/admin/field/officers/${id}/status" class="inline-form"><input type="hidden" name="to" value="${o.status === 'active' ? 'suspended' : 'active'}"><button class="btn btn-sm btn-ghost" type="submit">${o.status === 'active' ? 'Suspend' : 'Reactivate'}</button></form>
           ${live[o.id] ? `<form method="post" action="/admin/field/officers/${id}/signout" class="inline-form"><button class="btn btn-sm btn-ghost" type="submit" title="Every tablet this officer signed in on must sign in again, with signal">Sign out of tablets</button></form>` : ''}
-        </div></article></li>`;
+        </div>` : ''}</article></li>`;
     }).join('');
     return shell(ctx, { title: 'Field officers', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'Field officers', lede: 'Each officer signs in to the field app with their number and a four-digit PIN you set here. Give the PIN to the officer in person. The first sign-in on a tablet needs signal; after that the tablet works offline. Officers install the app from www.niiplr.org/app.', actions: '<a class="btn btn-ghost" href="/field/install.html" target="_blank" rel="noopener">App install page</a>' })}
       ${noticeHtml(notice)}${localNote(S, ctx)}
       ${sectionTabs('officers', { visits: visits.length, officers: officers.length, supervisors: supervisors.length })}
       <style>.ft-upper{text-transform:uppercase}.ft-upper::placeholder{text-transform:none}${AV_CSS}</style>
-      <section class="panel"><h3>Add an officer</h3>
+      ${full ? `<section class="panel"><h3>Add an officer</h3>
         <form method="post" action="/admin/field/officers/add" class="cx-form" autocomplete="off">
           <label>Officer number<input name="id" required pattern="[A-Za-z0-9-]{2,20}" maxlength="20" placeholder="For example EN-001" value="${esc(f.id || '')}" class="ft-upper"></label>
           <label>Full name<input name="name" required maxlength="80" value="${esc(f.name || '')}"></label>
@@ -258,7 +259,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
           ${pinField('pin', 'PIN (four digits)', true)}${pinField('pin2', 'PIN again', true)}
           <p><button class="btn btn-teal" type="submit">Add officer</button></p>
         </form>
-      </section>
+      </section>` : ''}
       ${officers.length ? `<ul class="ob-badges">${rows}</ul>
         <p class="muted" style="margin-top:12px">App settings: every officer can pick the app's colour theme. Text size, light or dark screen and sending finished visits by themselves stay at the NIIS defaults until you open them for an officer here. The tablet takes the change at its next sign-in with signal, or when it next sends.${S.settingsReady ? '' : ' To open them for anyone, first run <b>docs/sql/field-settings.sql</b> once in the Supabase SQL editor, then redeploy.'}</p>`
         : empty('No field officers yet. Add the first one above.')}` });
@@ -300,6 +301,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
 
   // ---------------------------------------------------------------- county supervisors
   function supervisorsPage(ctx, S, { sups, accounts, visits, officers, notice, f = {} }) {
+    const full = ctx.perms.includes('manage_users');   // NIIS Staff see who supervises; administrators assign
     const byCounty = {}; sups.forEach((x) => { byCounty[x.county] = x; });
     const acct = {}; accounts.forEach((u) => { acct[u.id] = u; });
     const waiting = {}; visits.forEach((v) => { if ((v.status || 'received') === 'received') waiting[v.county] = (waiting[v.county] || 0) + 1; });
@@ -308,13 +310,13 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       return `<tr><td><b>${esc(c)}</b></td>
         <td>${x ? `${esc(u ? u.name : 'Account ' + x.user_id)}<br><span class="muted">${esc(u ? u.email : '')}</span>` : '<span class="muted">No supervisor yet</span>'}</td>
         <td class="num">${fmt(waiting[c] || 0)}</td>
-        <td>${x ? `<form method="post" action="/admin/field/supervisors/remove" class="inline-form" data-confirm="Remove the ${esc(c)} supervisor? Their account stays; they just stop reviewing ${esc(c)}."><input type="hidden" name="county" value="${esc(c)}"><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form>` : ''}</td></tr>`;
+        <td>${x && full ? `<form method="post" action="/admin/field/supervisors/remove" class="inline-form" data-confirm="Remove the ${esc(c)} supervisor? Their account stays; they just stop reviewing ${esc(c)}."><input type="hidden" name="county" value="${esc(c)}"><button class="btn btn-sm btn-ghost" type="submit">Remove</button></form>` : ''}</td></tr>`;
     }).join('');
     return shell(ctx, { title: 'Supervisors', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'County supervisors', lede: 'Each county has one supervisor. They sign in on the website with their own account, open Field review, and accept or flag the visits from their county. Accepted visits go to NIIS; flagged visits come to you.' })}
       ${noticeHtml(notice)}${localNote(S, ctx)}${reviewNote(S)}
       ${sectionTabs('supervisors', { visits: visits.length, officers: officers.length, supervisors: sups.length })}
-      ${S.reviewReady ? `<section class="panel"><h3>Assign a supervisor</h3>
+      ${S.reviewReady && full ? `<section class="panel"><h3>Assign a supervisor</h3>
         <p class="muted">Use the email of their website account. If the email has no account yet, give a name and a password of at least 8 characters, and the account is made now. Give them the password in person. Assigning a county that has a supervisor replaces them.</p>
         <form method="post" action="/admin/field/supervisors/assign" class="cx-form" autocomplete="off">
           <label>County<select name="county" required>${countyOpts(f.county)}</select></label>
@@ -629,7 +631,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
     const S = await store();
     if (S.mode === 'missing' || !S.reviewReady) return {};
     const outB = {};
-    if (ctx.perms.includes('manage_users')) outB.fieldBadge = (await S.listVisits(1000, { status: 'flagged' })).length;
+    if (ctx.perms.includes('manage_users') || ctx.perms.includes('console_work')) outB.fieldBadge = (await S.listVisits(1000, { status: 'flagged' })).length;
     const counties = await S.countiesOf(user.id);
     if (counties.length) { outB.fieldCounties = counties; outB.fieldReviewBadge = (await S.listVisits(1000, { status: 'received', counties })).length; }
     badgeCache.set(user.id, { v: outB, until: Date.now() + 30e3 });

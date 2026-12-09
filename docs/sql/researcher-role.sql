@@ -11,7 +11,7 @@ begin;
 
 alter table users drop constraint users_role_check;
 alter table users add constraint users_role_check
-  check (role = any (array['public', 'researcher', 'stakeholder', 'admin']));
+  check (role = any (array['public', 'researcher', 'stakeholder', 'staff', 'admin']));   -- 'staff': docs/sql/staff-role.sql
 
 alter table access_requests drop constraint access_requests_role_requested_check;
 alter table access_requests add constraint access_requests_role_requested_check

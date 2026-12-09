@@ -653,3 +653,204 @@ body.hk.glass .page-body :is(.ob-slip, .ob-airmail, .ob-compose) label { color: 
 @media (prefers-reduced-motion: reduce) {
   :is(.ob-memo, .ob-drawer, .ob-letter, .ob-appi, .imglib-card.ob-photo, .ob-folder) { transition: none !important; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The curved partition (owner, 9 Dec 2026; markup from arrange() in niis/console-views.js). The right of the head
+   band, from the top bar's line down to the head's line, is a tray of quick tabs to the pages that go with this one.
+   Its left edge drops from the top bar and curves in, as the owner drew it; thin lines part the tabs. The page's
+   own buttons sit at the right end of the tab row under the head. */
+body.hk .cx-tabrow { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; }
+body.hk .cx-tabrow > .cx-tabs { flex: 0 1 auto; }
+body.hk .cx-actions-low { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+body.hk .cx-actions-low .inline-form { margin: 0; }
+body.hk .cx-actrow { margin: 0 0 20px; }
+body.hk .cx-shelf-key { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-inline-size: 0;
+  padding: 12px 8px; text-align: center; text-decoration: none; font-size: 14px; font-weight: 500; line-height: 1.25; transition: background-color .15s ease; }
+body.hk .cx-shelf-key .gl-pic { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 0; background: none !important; box-shadow: none !important; overflow: visible; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+body.hk .cx-shelf-key .gl-pic img { inline-size: 44px; block-size: 44px; object-fit: contain; }
+body.hk .cx-shelf-key:hover .gl-pic { transform: translateY(-3px); }
+body.hk .cx-shelf-l { overflow-wrap: anywhere; }
+body.hk .cx-shelf-n { position: absolute; top: 10px; left: calc(50% + 14px); display: grid; place-items: center; min-inline-size: 22px; block-size: 22px; padding: 0 6px;
+  border-radius: 11px; background: #C81E2A; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
+
+/* Classic: the tray is the board's grey, hung from the top bar's line and closed by the head's line */
+body.hk.board .cx-head:has(> .cx-shelf) { grid-template-columns: minmax(0, 1fr) auto; }
+body.hk.board .cx-shelf { position: relative; align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  inline-size: clamp(380px, 100vw - 740px, 660px); margin: -28px -32px -21px 72px; padding-right: 32px;
+  background: linear-gradient(var(--bd-line), var(--bd-line)) 0 64px / 1px calc(100% - 64px) no-repeat, #F6F7FB; box-shadow: inset 0 -1px var(--bd-line); }
+body.hk.board .cx-shelf::before { content: ""; position: absolute; top: 0; left: -71px; inline-size: 72px; block-size: 64px; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 64'%3E%3Cpath d='M0 0C0 34 72 30 72 64V0Z' fill='%23F6F7FB'/%3E%3Cpath d='M.5 0C.5 34 71.5 30 71.5 64' fill='none' stroke='%23D0D4E4'/%3E%3C/svg%3E") 0 0 / 72px 64px no-repeat; }
+body.hk.board .cx-shelf-key { color: var(--bd-text); }
+body.hk.board .cx-shelf-key + .cx-shelf-key { box-shadow: inset 1px 0 var(--bd-line); }
+body.hk.board .cx-shelf-key:hover { background-color: #fff; color: var(--bd-blue); }
+
+/* Glass: a smoked-glass tray beside the title, its tabs lit like the sidebar's */
+body.hk.glass .cx-head:has(> .cx-shelf) { grid-template-columns: minmax(0, 1fr) auto; }
+body.hk.glass .cx-shelf { align-self: stretch; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); inline-size: clamp(380px, 100vw - 760px, 640px);
+  border-radius: 48px 24px 24px 24px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); overflow: hidden; }
+body.hk.glass .cx-shelf-key { color: #fff; }
+body.hk.glass .cx-shelf-key + .cx-shelf-key { box-shadow: inset 1px 0 rgba(255, 255, 255, .12); }
+body.hk.glass .cx-shelf-key:hover { background-color: rgba(255, 255, 255, .08); }
+body.hk.glass .cx-shelf-key:hover .gl-pic img { filter: drop-shadow(0 0 10px var(--neon-soft)); }
+
+/* narrower screens: the tray goes under the title, a rounded row of four */
+@media (max-width: 1100px) {
+  body.hk .cx-head:has(> .cx-shelf) { grid-template-columns: minmax(0, 1fr) !important; }
+  body.hk.board .cx-shelf, body.hk.glass .cx-shelf { inline-size: auto; margin: 4px 0 0; padding: 0; border-radius: 12px; overflow: hidden; }
+  body.hk.board .cx-shelf { background: #F6F7FB; box-shadow: inset 0 0 0 1px var(--bd-line); }
+  body.hk.board .cx-shelf::before { display: none; }
+  body.hk.board .cx-shelf-key + .cx-shelf-key { box-shadow: inset 1px 0 var(--bd-line); }
+}
+@media (max-width: 600px) {
+  body.hk .cx-shelf-key { gap: 6px; padding: 10px 4px; font-size: 12.5px; }
+  body.hk .cx-shelf-key .gl-pic, body.hk .cx-shelf-key .gl-pic img { inline-size: 36px; block-size: 36px; }
+  body.hk .cx-shelf-n { top: 6px; left: calc(50% + 10px); }
+  body.hk .cx-actions-low { inline-size: 100%; justify-content: flex-start; margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { body.hk .cx-shelf-key .gl-pic { transition: none; } body.hk .cx-shelf-key:hover .gl-pic { transform: none; } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   The Staff Room (owner, 9 Dec 2026; staff/views.js): the shared timeline as cards grouped by day, messages in the
+   phone, shared files in folders, the team as ID badges. New items are marked with a tint, never a side stripe. */
+body.hk { --sr-card: #fff; --sr-line: #D0D4E4; --sr-sub: #676879; --sr-tint: #EEF2FD; --sr-grey: #F6F7FB; --sr-text: #323338; --sr-hover: #F0F1F6; }
+body.hk.glass { --sr-card: rgba(255, 255, 255, .06); --sr-line: rgba(255, 255, 255, .16); --sr-sub: rgba(255, 255, 255, .7); --sr-tint: rgba(36, 86, 216, .3);
+  --sr-grey: rgba(255, 255, 255, .05); --sr-text: #fff; --sr-hover: rgba(255, 255, 255, .09); }
+body.hk .sr-sr, body.hk .sr-attach > span { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.hk .sr-face { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; background: #0B2C63; color: #fff;
+  font: 600 15px/1 Figtree, system-ui, sans-serif; letter-spacing: .02em; }
+body.hk.glass .sr-face { background: #2456D8; box-shadow: 0 0 0 1.5px var(--neon-line, rgba(255, 255, 255, .5)); }
+
+/* the composer */
+body.hk .page-body .sr-compose { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px 14px; align-items: start; margin: 0 0 8px; padding: 18px 20px; }
+body.hk .page-body .sr-compose textarea { grid-column: 2; min-block-size: 76px; margin: 0; resize: vertical; }
+body.hk .sr-compose-row { grid-column: 2; }
+body.hk .sr-compose-row, body.hk .sr-mfile { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+body.hk .sr-compose-row > .btn { margin-left: auto; }
+body.hk .page-body .sr-attach { position: relative; display: inline-flex; align-items: center; gap: 8px; min-block-size: 48px; margin: 0; padding: 0 12px;
+  border: 1px dashed var(--sr-line); border-radius: 8px; color: var(--sr-sub); cursor: pointer; }
+body.hk .page-body .sr-attach .icn { flex: none; inline-size: 18px; block-size: 18px; }
+body.hk .page-body .sr-attach input[type="file"] { inline-size: 230px; min-block-size: 0; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; font-size: 13px; color: var(--sr-sub); }
+body.hk .page-body .sr-attach input[type="file"]::file-selector-button { min-block-size: 34px; margin-right: 10px; padding: 0 12px; border: 1px solid var(--sr-line); border-radius: 6px;
+  background: var(--sr-card); color: var(--sr-text); font: 500 13px Figtree, system-ui, sans-serif; cursor: pointer; }
+body.hk .page-body .sr-folder { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; font-weight: 400; color: var(--sr-sub); }
+body.hk .page-body .sr-folder select { inline-size: auto; min-block-size: 48px; margin: 0; }
+
+/* the filter and the days */
+body.hk .sr-filter { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 4px; }
+body.hk .sr-filter a { display: inline-flex; align-items: center; min-block-size: 40px; padding: 0 14px; border-radius: 20px; color: var(--sr-text); font-size: 14px; text-decoration: none; }
+body.hk .sr-filter a:hover { background: var(--sr-hover); }
+body.hk .sr-filter a[aria-current] { background: var(--sr-tint); color: #2456D8; font-weight: 600; }
+body.hk.glass .sr-filter a[aria-current] { color: #fff; }
+body.hk .page-body h2.sr-dayh { margin: 26px 0 10px; font: 600 15px/1.3 Figtree, system-ui, sans-serif; letter-spacing: 0; color: var(--sr-sub); }
+body.hk .sr-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+body.hk .sr-card { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; padding: 16px 18px; border: 1px solid var(--sr-line); border-radius: 10px; background: var(--sr-card); }
+body.hk .sr-card.is-new { background: var(--sr-tint); }
+body.hk .sr-main { min-inline-size: 0; }
+body.hk .page-body .sr-by { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; margin: 0 0 6px; color: var(--sr-sub); }
+body.hk .page-body .sr-by b { color: var(--sr-text); font-weight: 600; }
+body.hk .sr-by time, body.hk .sr-work time { margin-left: auto; color: var(--sr-sub); font-size: 13px; font-variant-numeric: tabular-nums; }
+body.hk .page-body .sr-text { margin: 0 0 10px; color: var(--sr-text); font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+body.hk .sr-file { display: inline-flex; align-items: center; gap: 12px; max-inline-size: 100%; min-block-size: 52px; padding: 6px 14px; border: 1px solid var(--sr-line); border-radius: 10px;
+  background: var(--sr-grey); color: var(--sr-text); text-decoration: none; }
+body.hk .sr-file:hover { border-color: #2456D8; }
+body.hk .sr-file > span { display: grid; min-inline-size: 0; }
+body.hk .sr-file b { overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+body.hk .sr-file small { color: var(--sr-sub); font-size: 12px; }
+body.hk .sr-file .icn { flex: none; inline-size: 20px; block-size: 20px; color: #2456D8; }
+body.hk.glass .sr-file .icn { color: #fff; }
+body.hk .sr-file.is-gone { color: var(--sr-sub); font-style: italic; }
+body.hk .page-body .sr-del { display: inline-flex; margin: 0; }
+body.hk .sr-delbtn { min-block-size: 32px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: var(--sr-sub); font: 500 13px Figtree, system-ui, sans-serif; cursor: pointer; }
+body.hk .sr-delbtn:hover { background: var(--sr-hover); color: #C81E2A; }
+body.hk.glass .sr-delbtn:hover { color: #fff; }
+body.hk .sr-work { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 6px 18px; border-radius: 10px; color: var(--sr-sub); }
+body.hk .sr-work.is-new { background: var(--sr-tint); }
+body.hk .page-body .sr-work p { margin: 0; font-size: 14px; color: var(--sr-sub); }
+body.hk .page-body .sr-work p b { color: var(--sr-text); font-weight: 600; }
+body.hk .sr-work .gl-pic { inline-size: 36px; block-size: 36px; border-radius: 0; background: none !important; box-shadow: none !important; }
+body.hk .sr-work .gl-pic img { inline-size: 34px; block-size: 34px; }
+body.hk .sr-more { margin: 20px 0 0; text-align: center; }
+
+/* messages: the conversations beside the phone */
+body.hk .sr-msgs { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: 28px; align-items: start; }
+body.hk .sr-msgs .ob-phone { inline-size: min(560px, 100%); margin-top: 0; }
+body.hk .sr-threads { display: grid; gap: 2px; padding: 8px; border: 1px solid var(--sr-line); border-radius: 12px; background: var(--sr-card); }
+body.hk .sr-threads a { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; min-block-size: 56px; padding: 8px 10px; border-radius: 8px;
+  color: var(--sr-text); text-decoration: none; }
+body.hk .sr-threads a:hover { background: var(--sr-hover); }
+body.hk .sr-threads a[aria-current] { background: var(--sr-tint); }
+body.hk .sr-threads a > span:not(.gl-pic):not(.sr-face) { display: grid; min-inline-size: 0; }
+body.hk .sr-threads b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+body.hk .sr-threads small { color: var(--sr-sub); font-size: 12.5px; }
+body.hk .sr-threads .sr-face { inline-size: 40px; block-size: 40px; font-size: 14px; }
+body.hk .sr-threads .gl-pic { inline-size: 40px; block-size: 40px; border-radius: 50%; background: var(--sr-grey) !important; box-shadow: none !important; }
+body.hk .sr-threads .muted { margin: 10px; font-size: 13px; }
+body.hk .sr-count { display: grid; place-items: center; min-inline-size: 22px; block-size: 22px; padding: 0 6px; border-radius: 11px; background: #C81E2A; color: #fff;
+  font: 600 12px/1 Figtree, system-ui, sans-serif; font-style: normal; }
+body.hk .ob-pthread .msg .sr-file { margin-top: 6px; min-block-size: 44px; padding: 4px 10px; background: rgba(255, 255, 255, .9); color: #0B2C63; }
+body.hk .ob-pthread .msg .sr-file small { color: #5B6B88; }
+body.hk .ob-pthread .msg .sr-file .icn { color: #2456D8; }
+body.hk .sr-mcompose .sr-mfile { gap: 8px; }
+body.hk .sr-mcompose .sr-attach input[type="file"] { inline-size: 180px; }
+
+/* shared files: folders as tabbed folder cards, then the table */
+body.hk .sr-folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; margin: 0 0 22px; }
+body.hk .sr-folders a { position: relative; display: grid; gap: 2px; min-block-size: 84px; margin-top: 10px; padding: 16px 16px 12px; border-radius: 0 10px 10px 10px;
+  background: #DCE5FA; color: #0B2C63; text-decoration: none; transition: transform .15s ease; }
+body.hk .sr-folders .sr-ftab { position: absolute; top: -10px; left: 0; inline-size: 56px; block-size: 12px; border-radius: 8px 8px 0 0; background: inherit; }
+body.hk .sr-folders a:hover { transform: translateY(-2px); }
+body.hk .sr-folders a[aria-current] { background: #2456D8; color: #fff; }
+body.hk .sr-folders b { font-weight: 600; font-size: 15px; }
+body.hk .sr-folders small { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
+body.hk .page-body .sr-upload { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 220px); gap: 12px 16px; align-items: end; margin: 0 0 22px; padding: 18px 20px; }
+body.hk .page-body .sr-upload h3 { grid-column: 1 / -1; margin: 0; }
+body.hk .page-body .sr-upload label { margin: 0; }
+body.hk .page-body .sr-upload .sr-wide { grid-column: 1 / -1; margin: 0; }
+body.hk .page-body .sr-upload > .btn { grid-column: 2; justify-self: stretch; }
+body.hk .sr-ftable td:first-child { min-inline-size: 220px; }
+
+/* people: the ID badge's photo is the person's initials */
+body.hk .sr-bface { display: grid; place-items: center; inline-size: 74px; block-size: 74px; border-radius: 50%; background: #0B2C63; color: #fff; font: 600 24px/1 Figtree, system-ui, sans-serif;
+  box-shadow: 0 0 0 2px #CFDCF8; }
+
+@media (max-width: 900px) {
+  body.hk .sr-msgs { grid-template-columns: minmax(0, 1fr); }
+  body.hk .sr-threads { grid-auto-flow: column; grid-auto-columns: minmax(150px, 1fr); overflow-x: auto; }
+}
+@media (max-width: 600px) {
+  body.hk .page-body .sr-compose { grid-template-columns: minmax(0, 1fr); padding: 14px; }
+  body.hk .page-body .sr-compose > .sr-face { display: none; }
+  body.hk .page-body .sr-compose textarea, body.hk .sr-compose-row { grid-column: 1; }
+  body.hk .page-body .sr-upload > .btn { grid-column: 1; justify-self: start; }
+  body.hk .sr-card { grid-template-columns: 36px minmax(0, 1fr); gap: 10px; padding: 14px; }
+  body.hk .sr-card .sr-face { inline-size: 36px; block-size: 36px; font-size: 13px; }
+  body.hk .page-body .sr-upload { grid-template-columns: minmax(0, 1fr); }
+  body.hk .page-body .sr-attach input[type="file"] { inline-size: 190px; }
+}
+/* five number cards share one row on a wide screen (Users gained NIIS Staff, 9 Dec 2026) */
+@media (min-width: 1200px) { body.hk.board .kpi-grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; } }
+body.hk .sr-ftable .inline-form { display: inline-flex; margin: 0; vertical-align: middle; }
+body.hk .sr-ftable td > .btn { vertical-align: middle; }
+body.hk .sr-mcompose .sr-attach input[type="file"] { inline-size: 214px; }
+/* inside the phone the screen is always light, in Glass too */
+body.hk .ob-phone .sr-attach { border-color: #C3C6D4; color: #5B6B88; }
+body.hk .page-body .ob-phone .sr-attach input[type="file"] { color: #5B6B88; }
+body.hk .page-body .ob-phone .sr-attach input[type="file"]::file-selector-button { border-color: #C3C6D4; background: #fff; color: #0B2C63; }
+body.hk .page-body .ob-phone .sr-folder { color: #5B6B88; }
+body.hk .cx-tabrow:not(.cx-actrow) > .cx-actions-low { margin-bottom: 20px; }
+/* phones: the tray as two rows of two, picture beside the name, so no name breaks */
+@media (max-width: 600px) {
+  body.hk .cx-shelf { grid-auto-flow: row !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.hk .cx-shelf-key { flex-direction: row; justify-content: flex-start; gap: 10px; min-block-size: 56px; padding: 8px 12px; text-align: left; font-size: 13px; }
+  body.hk .cx-shelf-l { overflow-wrap: normal; }
+  body.hk .cx-shelf-key .gl-pic, body.hk .cx-shelf-key .gl-pic img { inline-size: 32px; block-size: 32px; }
+  body.hk .cx-shelf-n { top: 4px; left: 32px; }
+  body.hk.board .cx-shelf-key + .cx-shelf-key, body.hk.glass .cx-shelf-key + .cx-shelf-key { box-shadow: none; }
+  body.hk.board .cx-shelf-key:nth-child(2) { box-shadow: inset 1px 0 var(--bd-line); }
+  body.hk.board .cx-shelf-key:nth-child(3) { box-shadow: inset 0 1px var(--bd-line); }
+  body.hk.board .cx-shelf-key:nth-child(4) { box-shadow: inset 1px 1px var(--bd-line); }
+  body.hk.glass .cx-shelf-key:nth-child(2) { box-shadow: inset 1px 0 rgba(255, 255, 255, .12); }
+  body.hk.glass .cx-shelf-key:nth-child(3) { box-shadow: inset 0 1px rgba(255, 255, 255, .12); }
+  body.hk.glass .cx-shelf-key:nth-child(4) { box-shadow: inset 1px 1px rgba(255, 255, 255, .12); }
+  body.hk .sr-threads { grid-auto-columns: minmax(196px, 1fr); }
+}

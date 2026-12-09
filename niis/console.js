@@ -722,6 +722,8 @@ module.exports = function createConsole(d) {
         const ret = String(f.back || '/admin/process').startsWith('/admin/process') ? f.back || '/admin/process' : '/admin/process';
         try {
           if (f.action === 'release') {
+            // NIIS Staff check and approve; only an administrator releases (owner, 9 Dec 2026)
+            if (!hasPerm(user, 'manage_users')) return back(res, ret, 'Only an administrator releases values to the public data.');
             const r = await release(user, idsFrom(f));
             return back(res, ret, `Released ${r.released} values to the published data${r.revisions ? `, ${r.revisions} of them revisions (logged)` : ''}.${r.skipped.length ? ' Not released: ' + r.skipped.join('; ') + '.' : ''}`);
           }
@@ -752,7 +754,7 @@ module.exports = function createConsole(d) {
           sdb.sel(`niis_staged?select=*&${filter}&order=indicator_code,year,county_id.nullsfirst&limit=600`),
           counts(), sdb.sel('niis_runs?select=id,started_at,finished_at,status,stats,started_by&order=id.desc&limit=8'),
           Promise.all(['draft', 'approved', 'released', 'rejected', 'suppressed'].map(async (s) => [s, (await sdb.sel(`niis_staged?select=id&status=eq.${s}&limit=10000`)).length])),
-          sdb.sel('users?select=id,name&role=eq.admin'),
+          sdb.sel('users?select=id,name&role=in.(admin,staff)'),
         ]);
         return page(res, 200, V.process(ctx, { values, c, runs, tabCounts: Object.fromEntries(tabCounts), status, sev, q: url.searchParams.get('q') || '', run,
           rule: getSetting('niis_release_rule') || 'two_person', approvers: new Map(approvers.map((a) => [a.id, a.name])), checks: CHECKS, notice }));
@@ -1009,6 +1011,13 @@ module.exports = function createConsole(d) {
         const f = parseForm(await readBody(req));
         if (['two_person', 'one_person'].includes(f.release_rule)) { await setSetting('niis_release_rule', f.release_rule); audit(user, 'settings.release_rule', f.release_rule); }
         return back(res, '/admin/settings', 'Release rule saved.');
+      }
+      if (want('/admin/settings/menus') && isPost) {
+        if (!hasPerm(user, 'manage_settings')) return page(res, 403, views.forbidden(ctx));
+        const f = parseForm(await readBody(req));
+        const menus = views.menuFromForm(ctx, f);
+        await setSetting('menu_by_role', JSON.stringify(menus)); audit(user, 'settings.menus', Object.keys(menus).join(', '));
+        return back(res, '/admin/settings#menus', 'Menus saved. Each account type sees its tabs from its next page.');
       }
       if (want('/admin/settings/view') && isPost) {
         if (!hasPerm(user, 'manage_settings')) return page(res, 403, views.forbidden(ctx));

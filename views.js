@@ -296,8 +296,30 @@ ${footerDh()}
 // pages (native) take the full set of components; a public page seen while signed in keeps its own parts.
 // Accounts come by role: Public User, Researcher (once docs/sql/researcher-role.sql has run), Stakeholder
 // (the data focal point of an institution) and Administrator, each with its dashboard and services.
-const ROLE_LABEL = { public: 'Public User', researcher: 'Researcher', stakeholder: 'Stakeholder', admin: 'Administrator' };
-const ROLE_LINE = { public: 'Public User', researcher: 'Researcher', stakeholder: 'Data focal point', admin: 'Administrator' };
+const ROLE_LABEL = { public: 'Public User', researcher: 'Researcher', stakeholder: 'Stakeholder', staff: 'NIIS Staff', admin: 'Administrator' };
+const ROLE_LINE = { public: 'Public User', researcher: 'Researcher', stakeholder: 'Data focal point', staff: 'NIIS Staff', admin: 'Administrator' };
+// Menus by account type (owner, 9 Dec 2026): which workspace tabs each account type sees. An administrator ticks them in
+// Settings & Audit (settings key menu_by_role, {role: [hidden tab keys]}); a tab also needs its permission (can), and
+// Overview and Account always show. County supervisors (accounts assigned to a county) also get Field review; the console's
+// tabs follow the role: administrators all of them, NIIS Staff the working tabs (server.js staffMayOpen).
+const MENU_TABS = [
+  ['portal', 'Overview'], ['account', 'Account'], ['data', 'Data Explorer'], ['dashboards', 'Dashboards'],
+  ['submitdata', 'Submit data', (r) => r === 'stakeholder' || r === 'admin'], ['requestind', 'Request an indicator', (r, has) => has('messaging')],
+  ['submitpaper', 'Submit research'], ['groups', 'Research groups'], ['careers', 'Jobs &amp; programs'],
+  ['research', 'Research Papers'], ['media', 'Media Library'], ['partners', 'Our Partners'], ['analytics', 'Platform Analytics', (r, has) => has('analytics')],
+  ['messages', 'Messages', (r, has) => has('messaging')], ['inbox', 'Team Inbox', (r, has) => has('admin_inbox')],
+  ['site', 'Public Website'], ['apidocs', 'API Documentation'],
+];
+const MENU_FIXED = new Set(['portal', 'account']);
+const MENU_DEFAULT_HIDDEN = { staff: ['submitdata', 'requestind', 'careers'] };
+function menuSaved(ctx) { try { const v = ctx.menuSetting ? JSON.parse(ctx.menuSetting) : null; return v && typeof v === 'object' ? v : {}; } catch { return {}; } }
+const menuHiddenFor = (ctx, role) => { const v = menuSaved(ctx)[role]; return new Set((Array.isArray(v) ? v : MENU_DEFAULT_HIDDEN[role] || []).filter((k) => !MENU_FIXED.has(k))); };
+// the settings form back to {role: [hidden keys]}: a tab is hidden for a role when its box was not ticked
+function menuFromForm(ctx, f) {
+  const out = {};
+  for (const role of ctx.roles || []) out[role] = MENU_TABS.map(([k]) => k).filter((k) => !MENU_FIXED.has(k) && f[`menu_${role}_${k}`] !== 'on');
+  return out;
+}
 const WS_HEAD = `<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="https://fonts.gstatic.com/s/mozillaheadline/v1/QGYLz-UXahmCOps4kyMKGuSA9pYt2_P-w2kFrS88o6dLYRvBSDSOuerB_FOBB4ElYhZu.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="https://fonts.gstatic.com/s/mozillatext/v1/SZc-3FrnJ7S7WZIff2mJ7TbD7xNK.woff2" as="font" type="font/woff2" crossorigin>`;
@@ -318,6 +340,7 @@ const GLASS_PIC = {
   requestind: 'bulb', submitpaper: 'page', groups: 'people', careers: 'briefcase', research: 'books', media: 'clapper',
   partners: 'handshake', analytics: 'chart-up', messages: 'speech', inbox: 'envelope', site: 'globe-africa', apidocs: 'laptop',
 };
+GLASS_PIC.staffroom = 'people';
 const glassPic = (key) => `<span class="gl-pic"><img src="/img/icons/glass/${GLASS_PIC[key]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
 const iconOrPic = (ctx, key, icn) => (GLASS_PIC[key] ? glassPic(key) : icon(icn));
 // the top bar's tools (owner, 9 Dec 2026): a search of the indicators, then Messages, Notifications and Settings as round keys
@@ -336,6 +359,8 @@ function topbarTools(ctx, active) {
     [ctx.paperReview, 'Research papers to review', admin ? '/admin/papers' : '/research'],
     [has('messaging') ? ctx.unreadMsgs : 0, 'Unread messages', '/messages'],
     [has('admin_inbox') ? ctx.unreadInbox : 0, 'Unread in the Team Inbox', '/admin/inbox'],
+    [has('staff_room') ? ctx.staffNew : 0, 'New on the staff timeline', '/staff'],
+    [has('staff_room') ? ctx.staffUnread : 0, 'Unread staff messages', '/staff/messages'],
   ].filter(([v]) => n(v) > 0);
   const total = notes.reduce((t, [v]) => t + n(v), 0);
   const msgHref = has('messaging') ? '/messages' : has('admin_inbox') ? '/admin/inbox' : '';
@@ -363,6 +388,9 @@ const GLASS_HEAD = () => `<link rel="stylesheet" href="/field/bg.css">
 function appLayout(ctx, { title, active = '', body, extraHead = '', native = true }) {
   const u = ctx.user;
   const has = (p) => ctx.perms.includes(p);
+  const hidden = menuHiddenFor(ctx, u.role);
+  const canTab = Object.fromEntries(MENU_TABS.map(([k, , can]) => [k, !hidden.has(k) && (!can || can(u.role, has))]));
+  const show = (key) => canTab[key] !== false;
   const item = (href, key, icn, label, badge = 0) =>
     `<a class="sb-item ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}>${iconOrPic(ctx, key, icn)}<span class="sb-label">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
   const roleLabel = ROLE_LABEL[u.role] || u.role;
@@ -388,6 +416,13 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" 
     </a>
     <nav class="sb-nav" aria-label="Workspace">
       <!-- an administrator works in the NIIS console first: its section leads the sidebar -->
+      ${!has('manage_users') && has('console_work') ? `
+        ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
+        ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
+        ${item('/admin/field', 'field', 'pin', 'Field Teams', ctx.fieldBadge || 0)}
+        ${item('/admin/process', 'process', 'funnel', 'ETL', ctx.reviewBadge || 0)}
+        ${item('/admin/analytics', 'niisanalytics', 'pie', 'Data Analytics')}
+        ${item('/admin/reports', 'adminreports', 'chart', 'ICT Reports')}` : ''}
       ${has('manage_users') ? `
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
         ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
@@ -401,29 +436,31 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" 
         ${item('/admin/studio', 'studio', 'sliders', 'Content Studio')}
         ${has('manage_content') ? item('/admin/images', 'images', 'image', 'Image Library') : ''}
         ${item('/admin/settings', 'settings', 'gavel', 'Settings &amp; Audit')}` : ''}
+      ${has('staff_room') ? `<span class="sb-section-label">NIIS Staff</span>
+      ${item('/staff', 'staffroom', 'users', 'Staff Room', (ctx.staffNew || 0) + (ctx.staffUnread || 0))}` : ''}
       <span class="sb-section-label">Workspace</span>
       ${item('/portal', 'portal', 'home', 'Overview')}
       ${item('/account', 'account', 'info', 'Account')}
       ${ctx.fieldCounties && ctx.fieldCounties.length ? item('/field-review', 'fieldreview', 'pin', 'Field review', ctx.fieldReviewBadge || 0) : ''}
-      ${item('/data', 'data', 'database', 'Data Explorer')}
-      ${item('/dashboards', 'dashboards', 'gauge', 'Dashboards')}
-      <span class="sb-section-label">Services</span>
-      ${focal ? item('/portal/submit-data', 'submitdata', 'cloudup', 'Submit data') : ''}
-      ${has('messaging') ? item('/portal/request-indicator', 'requestind', 'plus', 'Request an indicator') : ''}
-      ${item('/research/submit', 'submitpaper', 'doc', 'Submit research')}
-      ${item('/research/group', 'groups', 'users', 'Research groups')}
-      ${item('/careers', 'careers', 'briefcase', 'Jobs &amp; programs')}
-      <span class="sb-section-label">Library</span>
-      ${item('/research', 'research', 'book', 'Research Papers', ctx.paperReview || 0)}
-      ${item('/media', 'media', 'image', 'Media Library')}
-      ${item('/partners', 'partners', 'globe', 'Our Partners')}
-      ${has('analytics') ? item('/analytics', 'analytics', 'chart', 'Platform Analytics') : ''}
-      <span class="sb-section-label">Communication</span>
-      ${has('messaging') ? item('/messages', 'messages', 'chat', 'Messages', ctx.unreadMsgs || 0) : ''}
-      ${has('admin_inbox') ? item('/admin/inbox', 'inbox', 'inbox', 'Team Inbox', ctx.unreadInbox || 0) : ''}
-      <span class="sb-section-label">Resources</span>
-      ${item('/', 'site', 'globe', 'Public Website')}
-      ${item('/api/docs', 'apidocs', 'code', 'API Documentation')}
+      ${show('data') ? item('/data', 'data', 'database', 'Data Explorer') : ''}
+      ${show('dashboards') ? item('/dashboards', 'dashboards', 'gauge', 'Dashboards') : ''}
+      ${['submitdata', 'requestind', 'submitpaper', 'groups', 'careers'].some(show) ? '<span class="sb-section-label">Services</span>' : ''}
+      ${focal && show('submitdata') ? item('/portal/submit-data', 'submitdata', 'cloudup', 'Submit data') : ''}
+      ${show('requestind') ? item('/portal/request-indicator', 'requestind', 'plus', 'Request an indicator') : ''}
+      ${show('submitpaper') ? item('/research/submit', 'submitpaper', 'doc', 'Submit research') : ''}
+      ${show('groups') ? item('/research/group', 'groups', 'users', 'Research groups') : ''}
+      ${show('careers') ? item('/careers', 'careers', 'briefcase', 'Jobs &amp; programs') : ''}
+      ${['research', 'media', 'partners', 'analytics'].some(show) ? '<span class="sb-section-label">Library</span>' : ''}
+      ${show('research') ? item('/research', 'research', 'book', 'Research Papers', ctx.paperReview || 0) : ''}
+      ${show('media') ? item('/media', 'media', 'image', 'Media Library') : ''}
+      ${show('partners') ? item('/partners', 'partners', 'globe', 'Our Partners') : ''}
+      ${show('analytics') ? item('/analytics', 'analytics', 'chart', 'Platform Analytics') : ''}
+      ${['messages', 'inbox'].some(show) ? '<span class="sb-section-label">Communication</span>' : ''}
+      ${show('messages') ? item('/messages', 'messages', 'chat', 'Messages', ctx.unreadMsgs || 0) : ''}
+      ${show('inbox') ? item('/admin/inbox', 'inbox', 'inbox', 'Team Inbox', ctx.unreadInbox || 0) : ''}
+      ${['site', 'apidocs'].some(show) ? '<span class="sb-section-label">Resources</span>' : ''}
+      ${show('site') ? item('/', 'site', 'globe', 'Public Website') : ''}
+      ${show('apidocs') ? item('/api/docs', 'apidocs', 'code', 'API Documentation') : ''}
     </nav>
     <div class="sb-user">
       <a class="sb-avatar" href="/account" aria-label="Your account" title="Your account">${esc(initials)}</a>
@@ -5528,7 +5565,7 @@ const adminParts = {
   <script>${adminVideoScript}</script>`,
   settings: (ctx, { settings = {}, rolePerms = [] }) => {
     const permHas = (role, perm) => rolePerms.some((r) => r.role === role && r.permission === perm);
-    const editablePerms = ['view_registered_data', 'view_stakeholder_data', 'analytics', 'messaging', 'download_open_data'];
+    const editablePerms = ['view_registered_data', 'view_stakeholder_data', 'analytics', 'messaging', 'download_open_data', ...((ctx.roles || []).includes('staff') ? ['staff_room', 'console_work'] : [])];
     const permRoles = (ctx.roles || ['public', 'stakeholder', 'admin']).filter((r) => r !== 'admin');
     return `
   <div class="two-col">
@@ -5569,7 +5606,8 @@ const adminParts = {
 exports.adminParts = adminParts;
 // A curved desktop screen around charts (owner, 9 Dec 2026; public/rg/objects.css): navy bezel, curved glass, a stand.
 const curvedScreen = (inner) => `<div class="cx-screen"><div class="cx-screen-bezel"><div class="cx-screen-glass">${inner}</div><i class="cx-screen-logo" aria-hidden="true">NIIS</i></div><i class="cx-screen-stand" aria-hidden="true"></i></div>`;
-exports._kit = { appLayout, esc, icon, fmt, fmtTs, ROLE_LABEL, wsSeal, ASSET_V: () => ASSET_V, sealImg, isGlass, brief, curvedScreen };
+exports._kit = { appLayout, esc, icon, fmt, fmtTs, ROLE_LABEL, wsSeal, ASSET_V: () => ASSET_V, sealImg, isGlass, brief, curvedScreen, MENU_TABS, MENU_FIXED, menuHiddenFor, glassPic };
+exports.menuFromForm = menuFromForm;
 
 // Client-side driver for the Seedance AI video panel: submit → poll → preview → publish.
 const adminVideoScript = `

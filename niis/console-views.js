@@ -8,12 +8,60 @@ const { CHECK_ACTION } = require('./pipeline');
 const { esc, icon, fmt, fmtTs, brief, curvedScreen } = K;
 const V = () => K.ASSET_V();
 const HEAD = () => `<link rel="stylesheet" href="/assets/rg/console.css?v=${V()}"><link rel="stylesheet" href="/assets/rg/report.css?v=${V()}"><script src="/assets/console.js?v=${V()}" defer></script>`;
-const shell = (ctx, { title, active, body }) => K.appLayout(ctx, { title, active, body, extraHead: HEAD() });
+const shell = (ctx, { title, active, body }) => K.appLayout(ctx, { title, active, body: arrange(ctx, active, body), extraHead: HEAD() });
 const head = ({ kicker = 'NIIS System', title, lede = '', actions = '' }) => `${K.wsSeal}
-  <div class="cx-head"><div><p class="kicker">${esc(kicker)}</p><h1>${esc(title)}</h1>${lede ? `<p class="lede-sm">${lede}</p>` : ''}</div>${actions ? `<div class="cx-actions">${actions}</div>` : ''}</div>`;
+  <div class="cx-head"><div><p class="kicker">${esc(kicker)}</p><h1>${esc(title)}</h1>${lede ? `<p class="lede-sm">${lede}</p>` : ''}</div><!--cx-shelf-->${actions ? `<!--cx-act-->${actions}<!--/cx-act-->` : ''}</div><!--cx-head-end-->`;
+
+// The curved partition (owner, 9 Dec 2026): the right of the head band, between the top bar and the head's line, holds
+// quick tabs to four pages that go with this one, only those the account may open. The page's own buttons move to the
+// right end of the tab row under the head (or, with no tabs, to a row of their own in the same place).
+const SHELF = {
+  admin: ['intake', 'process', 'field', 'users'], intake: ['process', 'field', 'submissions', 'niisanalytics'],
+  process: ['intake', 'niisanalytics', 'adminreports', 'field'], field: ['intake', 'process', 'staffroom', 'users'],
+  niisanalytics: ['process', 'adminreports', 'intake', 'admin'], adminreports: ['niisanalytics', 'adminpapers', 'process', 'studio'],
+  adminpapers: ['users', 'submissions', 'process', 'adminreports'], submissions: ['adminpapers', 'users', 'intake', 'inbox'],
+  users: ['submissions', 'staffroom', 'settings', 'field'], studio: ['images', 'adminpapers', 'adminreports', 'settings'],
+  images: ['studio', 'adminpapers', 'adminreports', 'settings'], settings: ['users', 'studio', 'submissions', 'admin'],
+  staffroom: ['admin', 'intake', 'field', 'process'],
+};
+const SHELF_MORE = ['admin', 'intake', 'process', 'field', 'niisanalytics', 'adminreports', 'users', 'submissions', 'staffroom'];
+const SHELF_TAB = {
+  admin: ['/admin', 'Console'], intake: ['/admin/intake', 'Data Intake'], field: ['/admin/field', 'Field Teams'], process: ['/admin/process', 'ETL'],
+  niisanalytics: ['/admin/analytics', 'Data Analytics'], adminreports: ['/admin/reports', 'ICT Reports'], adminpapers: ['/admin/papers', 'Research Papers'],
+  submissions: ['/admin/submissions', 'Submissions'], users: ['/admin/users', 'Users'], studio: ['/admin/studio', 'Content Studio'],
+  images: ['/admin/images', 'Image Library'], settings: ['/admin/settings', 'Settings & Audit'], staffroom: ['/staff', 'Staff Room'], inbox: ['/admin/inbox', 'Team Inbox'],
+};
+const STAFF_TABS = new Set(['admin', 'intake', 'field', 'process', 'niisanalytics', 'adminreports']);   // server.js staffMayOpen
+function mayOpen(ctx, key) {
+  const has = (p) => (ctx.perms || []).includes(p);
+  if (key === 'staffroom') return has('staff_room');
+  if (key === 'inbox') return has('admin_inbox');
+  if (key === 'images') return has('manage_users') && has('manage_content');
+  return has('manage_users') || (has('console_work') && STAFF_TABS.has(key));
+}
+const shelfBadge = (ctx, key) => ({ admin: ctx.consoleBadge, field: ctx.fieldBadge, process: ctx.reviewBadge, adminpapers: ctx.paperReview,
+  staffroom: (ctx.staffNew || 0) + (ctx.staffUnread || 0), inbox: ctx.unreadInbox }[key] || 0);
+function arrange(ctx, active, body) {
+  if (!body.includes('<!--cx-head-end-->')) return body;
+  const keys = [...(SHELF[active] || []), ...SHELF_MORE].filter((k, i, all) => k !== active && all.indexOf(k) === i && mayOpen(ctx, k)).slice(0, 4);
+  const shelf = keys.length < 2 ? '' : `<nav class="cx-shelf" aria-label="Related pages">${keys.map((k) => {
+    const n = shelfBadge(ctx, k);
+    return `<a class="cx-shelf-key" href="${SHELF_TAB[k][0]}">${K.glassPic(k)}<span class="cx-shelf-l">${esc(SHELF_TAB[k][1])}</span>${n ? `<span class="cx-shelf-n" aria-label="${n} waiting">${n > 99 ? '99+' : n}</span>` : ''}</a>`;
+  }).join('')}</nav>`;
+  let out = body.replace('<!--cx-shelf-->', shelf);
+  const m = /<!--cx-act-->([\s\S]*?)<!--\/cx-act-->/.exec(out);
+  if (!m) return out;
+  out = out.replace(m[0], '');
+  const acts = `<div class="cx-actions cx-actions-low">${m[1]}</div>`;
+  // straight after the head (a notice in between is fine): the tab row takes the buttons on its right end
+  const end = out.indexOf('<!--cx-head-end-->'), at = out.indexOf('<!--cx-tabs-->', end);
+  const gap = at > end ? out.slice(end + 18, at).replace(/<div class="alert[^"]*" role="status">[^<]*<\/div>/, '').replace(/<\/?div class="cx-tabrow">/, '').trim() : 'x';
+  if (!gap) return out.replace('<!--cx-tabs-end-->', acts);
+  return out.replace('<!--cx-head-end-->', `<div class="cx-tabrow cx-actrow">${acts}</div>`);
+}
 const ERR = /^(Choose|Give|Say|Name|Paste|Tick|That |This |There is no|Nothing|Only|Hide|A processed|The link|The World Bank|The file|Processing stopped|No rows|Not released|.*could not|.*not valid|.*larger than)/;
 const noticeHtml = (n) => (n ? `<div class="alert ${ERR.test(n) ? 'alert-error' : 'alert-ok'}" role="status">${esc(n)}</div>` : '');
-const tabs = (items, on) => `<nav class="cx-tabs" aria-label="Sections">${items.map(([key, href, label, n]) => `<a class="cx-tab${key === on ? ' on' : ''}" href="${esc(href)}"${key === on ? ' aria-current="page"' : ''}>${esc(label)}${n != null ? `<span class="n">${fmt(n)}</span>` : ''}</a>`).join('')}</nav>`;
+const tabs = (items, on) => `<div class="cx-tabrow"><!--cx-tabs--><nav class="cx-tabs" aria-label="Sections">${items.map(([key, href, label, n]) => `<a class="cx-tab${key === on ? ' on' : ''}" href="${esc(href)}"${key === on ? ' aria-current="page"' : ''}>${esc(label)}${n != null ? `<span class="n">${fmt(n)}</span>` : ''}</a>`).join('')}</nav><!--cx-tabs-end--></div>`;
 // Submissions' sections as the drawers of a filing cabinet; the open one is pulled out (owner, 9 Dec 2026)
 const cabinet = (items, on) => `<nav class="ob-cabinet" aria-label="Sections">${items.map(([key, href, label, n]) => `<a class="ob-drawer${key === on ? ' on' : ''}" href="${esc(href)}"${key === on ? ' aria-current="page"' : ''}><span class="ob-dlab">${esc(label)}</span><span class="ob-dcnt">${n == null ? '' : fmt(n)}</span><i class="ob-dhdl" aria-hidden="true"></i></a>`).join('')}</nav>`;
 const empty = (text, action = '') => `<div class="cx-empty"><p>${text}</p>${action}</div>`;
@@ -82,7 +130,7 @@ const ACTION_LABEL = {
   'process.run': 'processed new data,', 'review.approve': 'approved', 'review.reject': 'rejected', 'review.reopen': 'reopened', release: 'released',
   'batch.signoff': 'recorded provider sign-off on', 'batch.archive': 'archived', 'batch.discard': 'discarded', 'batch.download': 'downloaded the original of',
   'report.generate': 'generated', 'report.upload': 'uploaded', 'report.publish': 'published', 'report.hide': 'hid', 'report.delete': 'deleted', 'report.update': 'edited',
-  'apikey.create': 'created the API key', 'apikey.revoke': 'revoked API key', 'settings.release_rule': 'set the release rule to', 'settings.workspace_view': 'set the look of the console and workspace to', 'denominators.load': 'loaded denominators from',
+  'apikey.create': 'created the API key', 'apikey.revoke': 'revoked API key', 'settings.release_rule': 'set the release rule to', 'settings.menus': 'changed the menus for', 'settings.workspace_view': 'set the look of the console and workspace to', 'denominators.load': 'loaded denominators from',
   'denominator.delete': 'removed denominator row', 'source.delete': 'removed the linked source', 'application.status': 'updated application', 'application.cv': 'downloaded the CV for',
   'field.officer_add': 'added the field officer', 'field.officer_pin': 'set a new PIN for field officer', 'field.officer_suspend': 'suspended field officer',
   'field.officer_reactivate': 'reactivated field officer', 'field.officer_signout': 'signed out of every tablet: field officer',
@@ -94,10 +142,10 @@ const ACTION_LABEL = {
 };
 const feed = (rows) => (rows.length ? `<ul class="cx-feed">${rows.map((r) => `<li><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} <span class="cx-target">${esc(r.target || '')}</span></span><time class="mono muted">${esc(fmtTs(r.created_at))}</time></li>`).join('')}</ul>` : empty('No activity yet.'));
 // the recent activity as a till receipt coming out of a printer slot (owner, 9 Dec 2026)
-const receipt = (rows) => (rows.length ? `<div class="ob-printer"><i class="ob-printer-slot" aria-hidden="true"></i><div class="ob-receipt">
+const receipt = (rows, full = true) => (rows.length ? `<div class="ob-printer"><i class="ob-printer-slot" aria-hidden="true"></i><div class="ob-receipt">
   <p class="ob-r-head" aria-hidden="true">NIIS</p><p class="ob-r-sub">Recent activity</p>
   <ul>${rows.map((r) => { const ts = fmtTs(r.created_at); const [d, t] = ts.split(' '); return `<li><time datetime="${esc(String(r.created_at || ''))}"><b>${esc(t || ts)}</b>${t ? `<small>${esc(d)}</small>` : ''}</time><span><b>${esc(r.user_name || 'System')}</b> ${esc(ACTION_LABEL[r.action] || r.action)} ${esc(r.target || '')}</span></li>`; }).join('')}</ul>
-  <a class="ob-r-foot" href="/admin/audit"><span>The full audit log</span>${icon('arrow')}</a></div></div>` : empty('No activity yet.'));
+  ${full ? `<a class="ob-r-foot" href="/admin/audit"><span>The full audit log</span>${icon('arrow')}</a>` : ''}</div></div>` : empty('No activity yet.'));
 const batchTable = (batches) => (batches.length ? `<table class="data-table cx-table"><thead><tr><th>Batch</th><th>How it came in</th><th>Provider</th><th class="num">Rows</th><th>Status</th><th>Received</th></tr></thead><tbody>
   ${batches.map((b) => `<tr><td><a href="/admin/intake/batch/${b.id}"><b class="mono">${esc(b.ref)}</b></a><br><span class="muted">${esc(b.title)}</span></td><td>${esc(METHOD[b.method] || b.method)}</td>
   <td>${esc(b.provider || '')}${b.signoff_at ? `<br>${pill('ok', 'Signed off')}` : ''}</td><td class="num">${fmt(b.row_count)}</td><td>${bpill(b.status)}</td><td class="mono muted">${esc(fmtTs(b.created_at))}</td></tr>`).join('')}
@@ -111,8 +159,9 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
     [c.flagged, 'Values flagged by the quality checks', '/admin/process?sev=warn'],
     [c.drafts - c.flagged, 'Clean values waiting for approval', '/admin/process?sev=ok'],
     [c.approved, 'Approved values waiting for release', '/admin/process?status=approved'],
-    [c.papers, 'Research papers waiting for review', '/admin/papers?tab=submitted'],
-    [c.requests, 'Access requests to answer', '/admin/users#requests'],
+    ...(ctx.perms.includes('manage_users') ? [   // NIIS Staff do not review papers or answer access requests
+      [c.papers, 'Research papers waiting for review', '/admin/papers?tab=submitted'],
+      [c.requests, 'Access requests to answer', '/admin/users#requests']] : []),
   ].filter(([n]) => n > 0);
   return shell(ctx, { title: 'NIIS Console', active: 'admin', body: `
   ${head({ title: 'NIIS Console', lede: brief(ctx, 'The system behind the data. Collect it, run it through the twelve quality checks, analyse it, and publish only what passes.', 'Collect, check and publish Liberia’s ICT data.'),
@@ -138,7 +187,7 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
     <section class="ob-zone"><h3>Needs your attention</h3>
       ${todo.length ? `<ul class="ob-memos">${todo.map(([n, l, href]) => `<li><a class="ob-memo" href="${href}"><i class="ob-pin" aria-hidden="true"></i><b>${fmt(n)}</b><span>${esc(l)}</span><em>Open ${icon('arrow')}</em></a></li>`).join('')}</ul>` : empty('Nothing is waiting. New data, papers and requests appear here.')}
     </section>
-    <section class="ob-zone"><h3>Recent activity</h3>${receipt(auditRows)}</section>
+    <section class="ob-zone"><h3>Recent activity</h3>${receipt(auditRows, ctx.perms.includes('manage_users'))}</section>
   </div>
   <h2>Latest batches</h2>
   ${batchTable(batches)}
@@ -224,8 +273,8 @@ exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, do
       <td>${esc(s.kind === 'world_bank' ? 'World Bank' : 'Link')}${s.active ? '' : ` ${pill('mute', 'Paused')}`}</td>
       <td class="muted">${s.last_pulled_at ? esc(fmtTs(s.last_pulled_at)) + '<br>' : ''}${esc(s.last_status || '')}</td>
       <td class="cx-row-actions"><form method="post" action="/admin/intake/source/${s.id}/pull" class="inline-form"><button class="btn btn-sm btn-teal"${s.active ? '' : ' disabled'}>Pull now</button></form>
-      <form method="post" action="/admin/intake/source/${s.id}/toggle" class="inline-form"><button class="btn btn-sm btn-ghost">${s.active ? 'Pause' : 'Resume'}</button></form>
-      <form method="post" action="/admin/intake/source/${s.id}/delete" class="inline-form" data-confirm="Remove this linked source? Its batches stay on record."><button class="btn btn-sm btn-ghost">Remove</button></form></td></tr>`).join('')}
+      ${ctx.perms.includes('manage_users') ? `<form method="post" action="/admin/intake/source/${s.id}/toggle" class="inline-form"><button class="btn btn-sm btn-ghost">${s.active ? 'Pause' : 'Resume'}</button></form>
+      <form method="post" action="/admin/intake/source/${s.id}/delete" class="inline-form" data-confirm="Remove this linked source? Its batches stay on record."><button class="btn btn-sm btn-ghost">Remove</button></form>` : ''}</td></tr>`).join('')}
       </tbody></table>` : empty('No linked sources yet. Pull a link or import open data with "Keep it as a linked source" ticked.'),
   };
   return shell(ctx, { title: 'Data Intake', active: 'intake', body: `
@@ -351,7 +400,7 @@ exports.process = (ctx, { values, c, runs, tabCounts, status, sev, q, run, rule,
   const qs = (o) => '?' + Object.entries({ status, sev, q, run, ...o }).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
   const actions = {
     draft: `<button class="btn btn-teal" name="action" value="approve">Approve</button><button class="btn btn-ghost" name="action" value="reject">Reject</button>`,
-    approved: `<button class="btn btn-teal" name="action" value="release">Release to the public data</button><button class="btn btn-ghost" name="action" value="reopen">Back to draft</button>`,
+    approved: `${ctx.perms.includes('manage_users') ? '<button class="btn btn-teal" name="action" value="release">Release to the public data</button>' : '<span class="muted">An administrator releases approved values.</span>'}<button class="btn btn-ghost" name="action" value="reopen">Back to draft</button>`,
     rejected: `<button class="btn btn-ghost" name="action" value="reopen">Back to draft</button>`,
     suppressed: `<button class="btn btn-ghost" name="action" value="reject">Reject</button>`,
   }[status] || '';
@@ -360,7 +409,7 @@ exports.process = (ctx, { values, c, runs, tabCounts, status, sev, q, run, rule,
   ${noticeHtml(notice)}
   <section class="panel cx-run">
     <div class="cx-run-text"><h3>Where the data is</h3>${flow(c, c.published)}
-    <p class="muted">Release rule: <b>${rule === 'two_person' ? 'two people' : 'one person'}</b>. ${rule === 'two_person' ? 'A value approved by one administrator is released by another, as the System Plan sets out.' : 'The administrator who approves may also release.'} <a href="/admin/settings">Change</a></p></div>
+    <p class="muted">Release rule: <b>${rule === 'two_person' ? 'two people' : 'one person'}</b>. ${rule === 'two_person' ? 'A value approved by one administrator is released by another, as the System Plan sets out.' : 'The administrator who approves may also release.'} ${ctx.perms.includes('manage_settings') ? '<a href="/admin/settings">Change</a>' : ''}</p></div>
     ${processButton(c)}
   </section>
   <h2 id="review">Review</h2>
@@ -535,9 +584,9 @@ exports.report = (ctx, { r, notice }) => {
   return shell(ctx, { title: r.title, active: 'adminreports', body: `
   ${head({ kicker: 'NIIS System · ICT Reports', title: r.title, lede: `${esc(r.tag)}${r.period ? ' · ' + esc(r.period) : ''} · ${r.generated ? 'Generated by NIIS from the published figures' : 'Uploaded PDF'}`,
     actions: `${pill(...(ST[r.status] || ['mute', r.status]))}
-      ${r.status !== 'published' ? `<form method="post" action="/admin/reports/${r.id}/publish" class="inline-form"><button class="btn btn-teal">Publish</button></form>` : `<a class="btn btn-ghost" href="/reports/${esc(r.slug)}">${icon('globe')} On the site</a><form method="post" action="/admin/reports/${r.id}/hide" class="inline-form"><button class="btn btn-ghost">Hide</button></form>`}
+      ${ctx.perms.includes('manage_users') ? `${r.status !== 'published' ? `<form method="post" action="/admin/reports/${r.id}/publish" class="inline-form"><button class="btn btn-teal">Publish</button></form>` : `<a class="btn btn-ghost" href="/reports/${esc(r.slug)}">${icon('globe')} On the site</a><form method="post" action="/admin/reports/${r.id}/hide" class="inline-form"><button class="btn btn-ghost">Hide</button></form>`}` : ''}
       ${r.generated ? `<button class="btn btn-ghost" type="button" data-cx-print>${icon('download')} Print or save as PDF</button>` : ''}
-      ${r.status !== 'published' ? `<form method="post" action="/admin/reports/${r.id}/delete" class="inline-form" data-confirm="Delete this report? This cannot be undone."><button class="btn btn-ghost">Delete</button></form>` : ''}` })}
+      ${ctx.perms.includes('manage_users') ? `${r.status !== 'published' ? `<form method="post" action="/admin/reports/${r.id}/delete" class="inline-form" data-confirm="Delete this report? This cannot be undone."><button class="btn btn-ghost">Delete</button></form>` : ''}` : ''}` })}
   ${noticeHtml(notice)}
   ${r.params && r.params.demo ? '<div class="cx-demo" role="note"><b>Built on demonstration data.</b> The report says so on its cover. Generate it again once real figures are released.</div>' : ''}
   <details class="panel cx-edit"><summary><b>Edit the title, kind, period and summary</b></summary>
@@ -585,8 +634,8 @@ exports.papers = (ctx, { papers, tab, notice }) => {
 // saved, approved (which creates the account, through /admin/requests/action), declined, set back to waiting, or
 // deleted. Waiting ones come first. Editing a registration never changes an account already created.
 const REG_STATUS = { pending: ['warn', 'Waiting for review'], approved: ['ok', 'Approved, account created'], rejected: ['mute', 'Declined'] };
-const regRoles = (ctx) => (ctx.roles || ['public', 'stakeholder']).filter((x) => x !== 'admin');
-const ROLE_SHORT = { public: 'Public user', researcher: 'Researcher', stakeholder: 'Stakeholder' };
+const regRoles = (ctx) => (ctx.roles || ['public', 'stakeholder']).filter((x) => x !== 'admin' && x !== 'staff');   // staff accounts are made in Users, never requested
+const ROLE_SHORT = { public: 'Public user', researcher: 'Researcher', stakeholder: 'Stakeholder', staff: 'NIIS Staff' };
 // Access requests as one spreadsheet (owner, 9 Dec 2026): a header row, one row per person with a tick box (name, email
 // and phone each in their own column), and under it
 // Edit, Accept and Deny for the ticked rows. Accept creates each account with the role and temporary password typed in its
@@ -671,7 +720,9 @@ exports.users = (ctx, { users, requests, parts, notice, role = '', edit = [] }) 
   return shell(ctx, { title: 'Users', active: 'users', body: `
   ${head({ title: 'Users', lede: 'Every account, its role and its status. Provision accounts for data focal points, answer access requests, and suspend or reinstate.' })}
   ${noticeHtml(notice)}
-  ${kpis([tile('Accounts', users.length, ''), tile('Administrators', roles.admin || 0, 'admin'), tile('Stakeholders', roles.stakeholder || 0, 'stakeholder'), tile('Public users', roles.public || 0, 'public')])}
+  ${kpis([tile('Accounts', users.length, ''), tile('Administrators', roles.admin || 0, 'admin'), ...((ctx.roles || []).includes('staff') ? [tile('NIIS Staff', roles.staff || 0, 'staff')] : []),
+    tile('Stakeholders', roles.stakeholder || 0, 'stakeholder'), tile('Public users', roles.public || 0, 'public')])}
+  ${(ctx.roles || []).includes('staff') ? '' : '<p class="muted">The NIIS Staff account type appears here once docs/sql/staff-role.sql has run in Supabase.</p>'}
   <h2 id="requests">Access requests</h2>
   ${requests.length ? reqTable(ctx, requests, { back: '/admin/users#requests', edit }) : empty('No access requests are waiting.')}
   <h2 id="accounts">Accounts</h2>${role ? `
@@ -725,7 +776,28 @@ exports.settings = (ctx, { parts, settings, rolePerms, rule, keys, newKey, notic
     <form method="post" action="/admin/settings/apikey" class="cx-form" id="ob-newkey"><label>Label<input name="label" maxlength="80" required placeholder="e.g. LTA data system"></label>
       <label>Provider<input name="provider" maxlength="120" required placeholder="Liberia Telecommunications Authority"></label><div><button class="btn btn-teal">Issue a key</button></div></form></section>
   <h2>Access</h2>
-  ${parts.settings(ctx, { settings, rolePerms })}` });
+  ${parts.settings(ctx, { settings, rolePerms })}
+  ${menusPanel(ctx, rolePerms)}` });
+
+// Menus by account type (owner, 9 Dec 2026): tick the workspace tabs each account type sees (views.js MENU_TABS)
+function menusPanel(ctx, rolePerms = []) {
+  const roles = ctx.roles || ['public', 'stakeholder', 'admin'];
+  const hasFor = (role) => (perm) => rolePerms.some((r) => r.role === role && r.permission === perm);
+  const label = (r) => K.ROLE_LABEL[r] || r;
+  const cell = (role, [key, name, can]) => {
+    if (K.MENU_FIXED.has(key)) return '<td class="cx-menu-fixed">Always</td>';
+    if (can && !can(role, hasFor(role))) return '<td class="cx-menu-no" title="This account type does not have the permission for this tab">No access</td>';
+    return `<td><input type="checkbox" name="menu_${role}_${key}"${K.menuHiddenFor(ctx, role).has(key) ? '' : ' checked'} aria-label="${esc(label(role))}: ${name.replace(/&amp;/g, '&')}"></td>`;
+  };
+  return `<section class="panel" id="menus"><h3>Menus by account type</h3>
+    <p class="muted">Tick the tabs each account type sees in its menu. County supervisors also see Field review. Console tabs follow the account type: administrators see them all, NIIS Staff the working tabs.</p>
+    <form method="post" action="/admin/settings/menus">
+      <div class="cx-scroll"><table class="data-table cx-table cx-menus"><thead><tr><th>Tab</th>${roles.map((r) => `<th>${esc(label(r))}</th>`).join('')}</tr></thead><tbody>
+        ${K.MENU_TABS.map((t) => `<tr><td><b>${t[1]}</b></td>${roles.map((r) => cell(r, t)).join('')}</tr>`).join('')}
+      </tbody></table></div>
+      <button class="btn btn-teal" style="margin-top:.7rem">Save menus</button>
+    </form></section>`;
+}
 
 exports.audit = (ctx, { rows }) => shell(ctx, { title: 'Audit log', active: 'settings', body: `
   ${head({ kicker: 'NIIS System · Settings & Audit', title: 'Audit log', lede: 'Every action in the console: who, what, on which record, and when. The newest 400.' })}

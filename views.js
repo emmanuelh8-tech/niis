@@ -308,13 +308,25 @@ const wsSeal = `<div class="hk-wm" aria-hidden="true"><img src="/img/research-gr
 // Classic's fonts and layout) and shorter words.
 const isGlass = (ctx) => !!(ctx && ctx.view === 'glass');
 const brief = (ctx, full, short) => (isGlass(ctx) ? short : full);
+// Glass shows a picture in a round frame, like a profile photo, in place of each line icon: Microsoft's Fluent 3D
+// pictures (MIT licence, public/img/icons/glass/LICENSE-fluentui-emoji.txt), keyed by sidebar item and service
+const GLASS_PIC = {
+  admin: 'shield', intake: 'satellite', field: 'pushpin', process: 'tools', niisanalytics: 'chart-up', adminreports: 'bar-chart',
+  adminpapers: 'books', submissions: 'inbox', users: 'id-card', studio: 'palette', images: 'picture', settings: 'gear',
+  portal: 'house', account: 'person', fieldreview: 'clipboard', data: 'magnifier', dashboards: 'desktop', submitdata: 'outbox',
+  requestind: 'bulb', submitpaper: 'page', groups: 'people', careers: 'briefcase', research: 'books', media: 'clapper',
+  partners: 'handshake', analytics: 'chart-up', messages: 'speech', inbox: 'envelope', site: 'globe-africa', apidocs: 'laptop',
+};
+const glassPic = (key) => `<span class="gl-pic"><img src="/img/icons/glass/${GLASS_PIC[key]}.webp?v=${ASSET_V}" alt="" width="56" height="56" decoding="async"></span>`;
+const iconOrPic = (ctx, key, icn) => (isGlass(ctx) && GLASS_PIC[key] ? glassPic(key) : icon(icn));
 const GLASS_HEAD = () => `<link rel="stylesheet" href="/field/bg.css">
+<script src="/assets/rg/glass.js?v=${ASSET_V}" defer></script>
 <link rel="stylesheet" href="/assets/rg/glass.css?v=${ASSET_V}">`;
 function appLayout(ctx, { title, active = '', body, extraHead = '', native = true }) {
   const u = ctx.user;
   const has = (p) => ctx.perms.includes(p);
   const item = (href, key, icn, label, badge = 0) =>
-    `<a class="sb-item ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}>${icon(icn)}<span class="sb-label">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
+    `<a class="sb-item ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}>${iconOrPic(ctx, key, icn)}<span class="sb-label">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
   const roleLabel = ROLE_LABEL[u.role] || u.role;
   const initials = u.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const focal = u.role === 'stakeholder' || u.role === 'admin';
@@ -5091,7 +5103,10 @@ const WS_SHORT = {
 const WS_ROLE_SHORT = { public: 'Explore the data and follow the research.', researcher: 'Data, the library and the research groups.',
   stakeholder: 'Send your institution’s figures and follow their review.', admin: 'Accounts, review, content and settings.' };
 const roleLine = (ctx, key, role) => brief(ctx, role.line, WS_ROLE_SHORT[key] || role.line);
-const wsCard = (ctx) => ([id, href, icn, t, d]) => `<a class="portal-card" href="${href}"><h3>${icon(icn)} ${esc(t)}</h3><p>${esc(brief(ctx, d, WS_SHORT[id] || d))}</p></a>`;
+// in Glass a card is its picture and name; the line under it waits in the tooltip (the page itself says the rest)
+const wsCard = (ctx) => ([id, href, icn, t, d]) => (isGlass(ctx)
+  ? `<a class="portal-card" href="${href}" title="${esc(WS_SHORT[id] || d)}"><h3>${iconOrPic(ctx, id, icn)} ${esc(t)}</h3></a>`
+  : `<a class="portal-card" href="${href}"><h3>${icon(icn)} ${esc(t)}</h3><p>${esc(d)}</p></a>`);
 
 exports.portal = (ctx, stats) => {
   const u = ctx.user;

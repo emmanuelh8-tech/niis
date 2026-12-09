@@ -106,7 +106,7 @@ module.exports = function createFieldAdmin({ store, K, P, send, redirect, parseF
       <td>${esc(names[v.officer_id] || v.officer_id)}<br><span class="muted mono">${esc(v.officer_id)}</span></td>
       <td class="muted">${esc(fmtTs(v.finished_at))}</td>
       <td class="muted">${esc(fmtTs(v.received_at))}</td>
-      <td>${statusPill(v)}${v.version > 1 ? ` <span class="muted">v${esc(v.version)}</span>` : ''}${v.consent === false ? '<br><span class="muted">Did not agree</span>' : v.lat == null && v.no_location ? '<br><span class="muted">No location</span>' : ''}</td>
+      <td>${statusPill(v)}${v.version > 1 ? ` <span class="muted">v${esc(v.version)}</span>` : ''}${v.consent === false ? '<br><span class="muted gl-keep">Did not agree</span>' : v.lat == null && v.no_location ? '<br><span class="muted gl-keep">No location</span>' : ''}</td>
     </tr>`).join('');
     return shell(ctx, { title: 'Field Teams', active: 'field', body: `
       ${head({ kicker: 'NIIS System · Field Teams', title: 'Visits received', lede: K.brief(ctx, 'The Field Vault: every visit the tablets have sent, with names and locations. Nothing here is published. The supervisor of each county accepts or flags its visits: accepted visits go to NIIS, and a flagged visit comes to you, to send back to the officer or to accept.', 'Every visit the tablets have sent. Supervisors accept or flag them; nothing here is published.') })}

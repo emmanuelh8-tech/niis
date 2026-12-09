@@ -349,7 +349,7 @@ ${WS_HEAD}
 ${FAVICON}
 <script src="/assets/liberia-counties.js?v=${ASSET_V}" defer></script>
 ${SITE_HEAD}
-${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}
+${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}">
 </head><body class="hk${isGlass(ctx) ? ' glass' : ' board'}${native ? ' hk-native' : ''}">
 <div class="app">
   <aside class="sidebar">
@@ -5299,10 +5299,10 @@ exports.analytics = (ctx, { daily, byKind, topPaths, growth, gaps }) => appLayou
   <div class="kpi-grid">
     ${byKind.map((k) => `<a class="kpi cx-kpi-link" href="#analytics-${k.kind === 'page_view' ? 'paths' : 'daily'}"><div class="kpi-label">${esc(k.kind.replace('_', ' '))}s · 30 days</div><div class="kpi-value">${fmt(k.n)}</div></a>`).join('')}
   </div>
-  <div class="two-col">
+  ${curvedScreen(`<div class="two-col">
     <div class="chart-card"><h3>Platform activity · last 60 days</h3><div id="analytics-daily" class="chart-dh"></div></div>
     <div class="chart-card"><h3>Most viewed pages · 30 days</h3><div id="analytics-paths" class="chart-dh"></div></div>
-  </div>
+  </div>`)}
   <div class="two-col" style="margin-top:1.1rem">
     <div class="panel"><h3>Fastest-growing counties, internet penetration (pp, 2018→2025)</h3>
       <table class="data-table"><thead><tr><th>County</th><th class="num">2018</th><th class="num">2025</th><th class="num">Growth</th></tr></thead>
@@ -5533,7 +5533,9 @@ const adminParts = {
   },
 };
 exports.adminParts = adminParts;
-exports._kit = { appLayout, esc, icon, fmt, fmtTs, ROLE_LABEL, wsSeal, ASSET_V: () => ASSET_V, sealImg, isGlass, brief };
+// A curved desktop screen around charts (owner, 9 Dec 2026; public/rg/objects.css): navy bezel, curved glass, a stand.
+const curvedScreen = (inner) => `<div class="cx-screen"><div class="cx-screen-bezel"><div class="cx-screen-glass">${inner}</div><i class="cx-screen-logo" aria-hidden="true">NIIS</i></div><i class="cx-screen-stand" aria-hidden="true"></i></div>`;
+exports._kit = { appLayout, esc, icon, fmt, fmtTs, ROLE_LABEL, wsSeal, ASSET_V: () => ASSET_V, sealImg, isGlass, brief, curvedScreen };
 
 // Client-side driver for the Seedance AI video panel: submit → poll → preview → publish.
 const adminVideoScript = `

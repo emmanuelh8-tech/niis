@@ -1,0 +1,103 @@
+/* Real-object designs (owner, 9 Dec 2026), in both looks; linked after board.css / glass.css by views.js.
+   Airmail envelopes: Data Intake's ways to add data. Flash drives: "Where the data is" (Console, ETL).
+   Curved desktop screens: the charts on Data Analytics and Platform Analytics. NIIP colours only. */
+
+/* ---------------------------------------------------------------- airmail envelopes */
+body.hk-native .cx-mail { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 22px 18px; margin: 0 0 34px; }
+body.hk-native .cx-env { position: relative; display: flex; flex-direction: column; padding: 14px 16px; border: 7px solid transparent; border-radius: 14px;
+  background: linear-gradient(#fff, #fff) padding-box, repeating-linear-gradient(135deg, #C81E2A 0 11px, #fff 11px 17px, #2456D8 17px 28px, #fff 28px 34px) border-box;
+  box-shadow: 0 0 0 1px rgba(11, 44, 99, .1), 0 16px 28px -20px rgba(11, 44, 99, .6); color: #0B2C63; text-decoration: none;
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), box-shadow .28s; }
+body.hk-native .cx-env:hover { transform: translateY(-4px) rotate(-.6deg); color: #0B2C63; }
+body.hk-native .cx-env:focus-visible { outline: 3px solid #2456D8; outline-offset: 5px; }
+body.hk-native .cx-env.on { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #0B2C63, 0 16px 28px -20px rgba(11, 44, 99, .6); }
+.cx-env i { display: block; font-style: normal; }
+.cx-env-air { align-self: flex-start; padding: 5px 8px 4px; border-radius: 4px; background: #2456D8; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: .16em; text-transform: uppercase; }
+.cx-env-stamp { position: absolute; top: 8px; right: 10px; filter: drop-shadow(0 1px 1.5px rgba(11, 44, 99, .4)); transform: rotate(4deg); transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+.cx-env:hover .cx-env-stamp { transform: rotate(-2deg) scale(1.06); }
+.cx-env-stamp > i { --r: 3px; padding: 6px; background: #fff;
+  -webkit-mask: radial-gradient(var(--r), #0000 97%, #000) round calc(-1.5 * var(--r)) calc(-1.5 * var(--r)) / calc(3 * var(--r)) calc(3 * var(--r)), linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 3 * var(--r)) calc(100% - 3 * var(--r));
+  mask: radial-gradient(var(--r), #0000 97%, #000) round calc(-1.5 * var(--r)) calc(-1.5 * var(--r)) / calc(3 * var(--r)) calc(3 * var(--r)), linear-gradient(#000 0 0) no-repeat 50% / calc(100% - 3 * var(--r)) calc(100% - 3 * var(--r)); }
+.cx-env-stamp img { display: block; inline-size: 42px; block-size: 48px; padding: 5px 4px; box-sizing: border-box; object-fit: contain; background: linear-gradient(160deg, #EDF2FE, #D2DFFB); }
+.cx-env-mark { position: absolute; top: 36px; right: 46px; display: grid !important; place-items: center; inline-size: 46px; block-size: 46px; border: 1.6px solid rgba(11, 44, 99, .5); border-radius: 50%;
+  color: rgba(11, 44, 99, .55); font-size: 9.5px; font-weight: 800; letter-spacing: .14em; transform: rotate(-14deg); }
+.cx-env-mark::after { content: ""; position: absolute; inset: 3.5px; border: 1px solid rgba(11, 44, 99, .32); border-radius: 50%; }
+.cx-env-mark::before { content: ""; position: absolute; top: 10px; right: calc(100% - 2px); inline-size: 58px; block-size: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='24'%3E%3Cpath d='M0 4q7.25-4 14.5 0t14.5 0t14.5 0t14.5 0M0 12q7.25-4 14.5 0t14.5 0t14.5 0t14.5 0M0 20q7.25-4 14.5 0t14.5 0t14.5 0t14.5 0' fill='none' stroke='%230B2C63' stroke-opacity='.5' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat; }
+.cx-env.on .cx-env-mark { border-color: rgba(200, 30, 42, .75); color: rgba(200, 30, 42, .85); }
+.cx-env.on .cx-env-mark::after { border-color: rgba(200, 30, 42, .5); }
+.cx-env.on .cx-env-mark::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='58' height='24'%3E%3Cpath d='M0 4q7.25-4 14.5 0t14.5 0t14.5 0t14.5 0M0 12q7.25-4 14.5 0t14.5 0t14.5 0t14.5 0M0 20q7.25-4 14.5 0t14.5 0t14.5 0t14.5 0' fill='none' stroke='%23C81E2A' stroke-opacity='.75' stroke-width='1.6'/%3E%3C/svg%3E"); }
+body.hk-native .cx-env b { margin-top: 60px; font-size: 15px; font-weight: 700; line-height: 1.25; color: #0B2C63; }
+body.hk-native .cx-env span { margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: #5B6B88; }
+
+/* ---------------------------------------------------------------- flash drives */
+body.hk-native .cx-drives { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px 12px; margin: 6px 0 18px; padding: 0; list-style: none; }
+body.hk-native .cx-drives li { margin: 0; padding: 0; }
+body.hk-native .cx-drive { display: flex; align-items: center; block-size: 100%; color: #fff; text-decoration: none; filter: drop-shadow(0 12px 10px rgba(11, 44, 99, .22));
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1); }
+body.hk-native .cx-drive:hover { transform: translateX(-5px); color: #fff; }
+body.hk-native .cx-drive:focus-visible { outline: 3px solid #2456D8; outline-offset: 4px; border-radius: 12px 26px 26px 12px; }
+.cx-drive i { display: block; font-style: normal; }
+.cx-drive-plug { flex: 0 0 18px; block-size: 40px; margin-right: -2px; border: 1px solid rgba(11, 44, 99, .3); border-right: 0; border-radius: 4px 0 0 4px;
+  background: linear-gradient(#56637C, #56637C) 5px 9px / 8px 6px no-repeat, linear-gradient(#56637C, #56637C) 5px 24px / 8px 6px no-repeat, linear-gradient(180deg, #FBFCFE, #D7DDE7 38%, #B3BCCB 62%, #EBEEF4); }
+.cx-drive-body { flex: 1; position: relative; display: flex; flex-direction: column; align-self: stretch; min-inline-size: 0; min-block-size: 112px; padding: 12px 28px 12px 12px; border-radius: 8px 22px 22px 8px;
+  background: radial-gradient(110% 85% at 15% 0, rgba(255, 255, 255, .24), transparent 55%), linear-gradient(140deg, #3B74F0, #2456D8 38%, #173FA0 70%, #0B2C63);
+  -webkit-mask: radial-gradient(circle 5px at calc(100% - 14px) 50%, #0000 95%, #000); mask: radial-gradient(circle 5px at calc(100% - 14px) 50%, #0000 95%, #000); }
+.cx-drive-body::after { content: ""; position: absolute; top: 50%; right: 7px; inline-size: 14px; block-size: 14px; margin-top: -7px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.cx-drive-led { position: absolute; top: 12px; right: 12px; inline-size: 7px; block-size: 7px; border-radius: 50%; background: rgba(255, 255, 255, .3); }
+.cx-drive.hot .cx-drive-led { background: radial-gradient(circle at 35% 35%, #FFB3B8, #C81E2A 65%); box-shadow: 0 0 0 2px rgba(200, 30, 42, .3), 0 0 10px 3px rgba(232, 60, 72, .85); }
+.cx-drive-n { font-family: 'Share Tech Mono', ui-monospace, monospace; font-size: 30px; line-height: 1.05; letter-spacing: .02em; color: #fff; text-shadow: 0 1px 0 rgba(11, 44, 99, .5); }
+.cx-drive-l { margin-top: auto; padding-top: 8px; font-size: 13px; font-weight: 700; line-height: 1.25; color: #fff; }
+.cx-drive-s { margin-top: 2px; font-size: 12px; line-height: 1.3; color: rgba(232, 239, 255, .8); }
+
+/* ---------------------------------------------------------------- curved desktop screens */
+body.hk-native .cx-screen { margin: 8px 0 30px; filter: drop-shadow(0 20px 22px rgba(11, 44, 99, .22)); }
+.cx-screen-bezel { --bow: 12px; position: relative; padding: 16px 16px 30px; border-radius: 18px;
+  background: linear-gradient(180deg, #1C3B7A, #0B2C63 22%, #081F48);
+  -webkit-mask: radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(var(--bow) * -6.464), #0000 99.4%, #000) top / 100% 51% no-repeat, radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(100% + var(--bow) * 6.464), #0000 99.4%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(var(--bow) * -6.464), #0000 99.4%, #000) top / 100% 51% no-repeat, radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(100% + var(--bow) * 6.464), #0000 99.4%, #000) bottom / 100% 51% no-repeat; }
+.cx-screen-glass { --bow: 10px; padding: 22px 22px 18px; border-radius: 6px; background: linear-gradient(90deg, rgba(11, 44, 99, .07), transparent 10%, transparent 90%, rgba(11, 44, 99, .07)), #fff;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35);
+  -webkit-mask: radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(var(--bow) * -6.464), #0000 99.4%, #000) top / 100% 51% no-repeat, radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(100% + var(--bow) * 6.464), #0000 99.4%, #000) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(var(--bow) * -6.464), #0000 99.4%, #000) top / 100% 51% no-repeat, radial-gradient(100% calc(var(--bow) * 7.464) at 50% calc(100% + var(--bow) * 6.464), #0000 99.4%, #000) bottom / 100% 51% no-repeat; }
+body.glass .cx-screen-glass { background: linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 10%, transparent 90%, rgba(0, 0, 0, .25)), #0B1A3A; }
+.cx-screen-logo { position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 800; font-style: italic; letter-spacing: .08em; color: rgba(226, 233, 245, .75); }
+.cx-screen-bezel::after { content: ""; position: absolute; bottom: 12px; right: 26px; inline-size: 5px; block-size: 5px; border-radius: 50%; background: #9DB8FF; box-shadow: 0 0 6px 1px rgba(157, 184, 255, .8); }
+.cx-screen-stand { position: relative; display: block; inline-size: min(260px, 40%); block-size: 46px; margin: -1px auto 0; }
+.cx-screen-stand::before { content: ""; position: absolute; top: 0; left: 50%; inline-size: 84px; block-size: 36px; transform: translateX(-50%); clip-path: polygon(14% 0, 86% 0, 100% 100%, 0 100%);
+  background: linear-gradient(90deg, #AEB8C8, #EEF1F6 45%, #C3CBD8 70%, #9EA9BB); }
+.cx-screen-stand::after { content: ""; position: absolute; bottom: 0; left: 0; right: 0; block-size: 12px; border-radius: 50% / 100% 100% 40% 40%;
+  background: linear-gradient(180deg, #F2F4F8, #C3CBD8 60%, #9EA9BB); box-shadow: 0 3px 6px rgba(11, 44, 99, .25); }
+/* the charts sit on the screen, not in their own boxes */
+body.hk-native .cx-screen-glass :is(.chart-card, .panel) { margin: 0; padding: 4px 10px; border: 0; border-radius: 0; background: none; box-shadow: none; }
+body.hk-native .cx-screen-glass .two-col { margin: 0; }
+body.hk-native .cx-screen-glass .cx-charts figure { margin: 0; }
+body.hk-native .cx-screen-glass .chart-dh { min-height: 0; }
+
+/* ---------------------------------------------------------------- phones */
+@media (max-width: 760px) {
+  body.hk-native .cx-mail { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; }
+  body.hk-native .cx-env { padding: 10px; border-width: 5px; }
+  body.hk-native .cx-env b { margin-top: 42px; font-size: 13.5px; }
+  body.hk-native .cx-env span { display: none; }
+  .cx-env-air { padding: 4px 6px 3px; font-size: 8.5px; }
+  .cx-env-stamp { top: 5px; right: 6px; }
+  .cx-env-stamp > i { padding: 5px; }
+  .cx-env-stamp img { inline-size: 30px; block-size: 34px; padding: 3px; }
+  .cx-env-mark { top: 26px; right: 30px; inline-size: 32px; block-size: 32px; font-size: 7px; }
+  .cx-env-mark::before { top: 4px; inline-size: 30px; }
+  body.hk-native .cx-drives { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .cx-drive-plug { block-size: 34px; background: linear-gradient(#56637C, #56637C) 5px 7px / 8px 6px no-repeat, linear-gradient(#56637C, #56637C) 5px 20px / 8px 6px no-repeat, linear-gradient(180deg, #FBFCFE, #D7DDE7 38%, #B3BCCB 62%, #EBEEF4); }
+  .cx-drive-body { display: grid; grid-template-columns: 52px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 8px; min-block-size: 62px; padding: 9px 32px 9px 12px; }
+  .cx-drive-n { grid-row: 1 / 3; align-self: center; font-size: 26px; }
+  .cx-drive-l { margin-top: 0; padding-top: 0; }
+  .cx-drive-led { top: 9px; right: 11px; }
+  .cx-screen-bezel { --bow: 7px; padding: 10px 8px 24px; border-radius: 14px; }
+  .cx-screen-glass { --bow: 6px; padding: 16px 8px 12px; }
+  .cx-screen-stand { block-size: 34px; }
+  .cx-screen-stand::before { inline-size: 60px; block-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.hk-native :is(.cx-env, .cx-drive, .cx-env-stamp) { transition: none; }
+  body.hk-native :is(.cx-env, .cx-drive):hover, .cx-env:hover .cx-env-stamp { transform: none; }
+}

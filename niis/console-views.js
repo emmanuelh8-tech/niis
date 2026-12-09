@@ -5,7 +5,7 @@ const K = require('../views')._kit;
 const A = require('./analytics');
 const { CHECK_ACTION } = require('./pipeline');
 
-const { esc, icon, fmt, fmtTs, brief } = K;
+const { esc, icon, fmt, fmtTs, brief, curvedScreen } = K;
 const V = () => K.ASSET_V();
 const HEAD = () => `<link rel="stylesheet" href="/assets/rg/console.css?v=${V()}"><link rel="stylesheet" href="/assets/rg/report.css?v=${V()}"><script src="/assets/console.js?v=${V()}" defer></script>`;
 const shell = (ctx, { title, active, body }) => K.appLayout(ctx, { title, active, body, extraHead: HEAD() });
@@ -45,8 +45,9 @@ function flow(c, total) {
     ['Approved', c.approved, '/admin/process?status=approved', 'to release'],
     ['Published', total, '/admin/analytics', 'values'],
   ];
-  return `<ol class="cx-flow" aria-label="Where the data is">${steps.map(([l, n, href, s], i) => `<li><a class="cx-step${n && i < 4 ? ' hot' : ''}" href="${href}">
-    <span class="cx-step-key">${n == null ? '…' : n > 9999 ? Math.round(n / 1000) + 'k' : fmt(n)}</span><span class="cx-step-l">${esc(l)}</span><span class="cx-step-s">${esc(s)}</span></a></li>`).join('')}</ol>`;
+  // Each stage is a flash drive holding its count; the light is on where something waits (owner, 9 Dec 2026).
+  return `<ol class="cx-drives" aria-label="Where the data is">${steps.map(([l, n, href, s], i) => `<li><a class="cx-drive${n && i < 4 ? ' hot' : ''}" href="${href}">
+    <i class="cx-drive-plug" aria-hidden="true"></i><span class="cx-drive-body"><i class="cx-drive-led" aria-hidden="true"></i><span class="cx-drive-n">${n == null ? '…' : n > 9999 ? Math.round(n / 1000) + 'k' : fmt(n)}</span><span class="cx-drive-l">${esc(l)}</span><span class="cx-drive-s">${esc(s)}</span></span></a></li>`).join('')}</ol>`;
 }
 const STAGES = [['Validate', 'Q02 · Q04 · Q07'], ['Clean', 'Q12'], ['Integrate', 'Q04 · Q06'], ['Transform', 'Q11'], ['Analyse', 'Q01 · Q03 · Q05 · Q09'], ['Enrich', 'Q10 · Q12']];
 function processButton(c) {
@@ -141,14 +142,14 @@ const signoffFields = () => `
   <label>Signed off by<input name="signoff_by" maxlength="120" placeholder="Name and position"></label>`;
 exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, domainLabels, domainOrder, wb, notice, tab, origin }) => {
   const M = [
-    ['file', 'upload', 'Upload a file', 'Excel, CSV or JSON, up to 4 MB'],
-    ['paste', 'copy', 'Paste cells', 'Straight from Excel or Google Sheets'],
-    ['link', 'globe', 'Pull a link', 'Google Sheets, KoboToolbox, ODK, any CSV'],
-    ['open', 'database', 'Open data', 'World Bank series for Liberia'],
-    ['form', 'plus', 'Enter a value', 'One figure, typed in'],
-    ['api', 'code', 'Provider API', 'Machines push rows with a key'],
-    ['portal', 'users', 'Provider portal', 'Focal points submit from their workspace'],
-    ['sources', 'rotate', 'Linked sources', 'Saved links, pulled again on demand'],
+    ['file', 'outbox', 'Upload a file', 'Excel, CSV or JSON, up to 4 MB'],
+    ['paste', 'clipboard', 'Paste cells', 'Straight from Excel or Google Sheets'],
+    ['link', 'globe-africa', 'Pull a link', 'Google Sheets, KoboToolbox, ODK, any CSV'],
+    ['open', 'bar-chart', 'Open data', 'World Bank series for Liberia'],
+    ['form', 'desktop', 'Enter a value', 'One figure, typed in'],
+    ['api', 'gear', 'Provider API', 'Machines push rows with a key'],
+    ['portal', 'people', 'Provider portal', 'Focal points submit from their workspace'],
+    ['sources', 'satellite', 'Linked sources', 'Saved links, pulled again on demand'],
   ];
   const t = M.some((m) => m[0] === tab) ? tab : 'file';
   const panels = {
@@ -221,7 +222,8 @@ exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, do
   ${head({ title: 'Data Intake', lede: 'Eight ways in. Every one ends as a batch of raw rows, kept with its original file and its fingerprint, waiting to be processed.',
     actions: `<a class="btn btn-ghost" href="/admin/intake/denominators">${icon('layers')} Denominators</a><a class="btn btn-ghost" href="/admin/intake/batches">${icon('database')} Every batch</a>` })}
   ${noticeHtml(notice)}
-  <nav class="cx-methods" aria-label="Ways to add data">${M.map(([key, ic, label, sub]) => `<a class="cx-method${key === t ? ' on' : ''}" href="/admin/intake?tab=${key}"${key === t ? ' aria-current="page"' : ''}>${icon(ic)}<b>${esc(label)}</b><span>${esc(sub)}</span></a>`).join('')}</nav>
+  <nav class="cx-mail" aria-label="Ways to add data">${M.map(([key, pic, label, sub]) => `<a class="cx-env${key === t ? ' on' : ''}" href="/admin/intake?tab=${key}"${key === t ? ' aria-current="page"' : ''}>
+    <i class="cx-env-air" aria-hidden="true">Via NIIS</i><i class="cx-env-stamp" aria-hidden="true"><i><img src="/img/icons/glass/${pic}.webp?v=${V()}" alt="" width="56" height="56" decoding="async"></i></i><i class="cx-env-mark" aria-hidden="true">NIIS</i><b>${esc(label)}</b><span>${esc(sub)}</span></a>`).join('')}</nav>
   <section class="panel">${panels[t]}</section>
   <h2>Recent batches</h2>
   ${batchTable(batches)}` });
@@ -445,10 +447,10 @@ exports.analytics = (ctx, { ind, year, years, drafts, series, counties, cov, qua
     ${drafts ? `<div class="cx-demo cx-draftview" role="note"><b>Draft view.</b> ${overlayCount ? `${fmt(overlayCount)} values waiting for release are shown in place of the published ones, as the public would see them after release.` : 'No values are waiting for this indicator, so this is the published data.'}</div>` : ''}
     <div class="cx-an-head"><h2>${esc(ind.name)}, ${year}</h2><p class="muted">${esc(ind.unit)} · ${esc(domainLabels[ind.domain] || ind.domain)}${ind.description ? ' · ' + esc(ind.description) : ''}</p></div>
     <ul class="cx-find">${f.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
-    <div class="two-col cx-charts">
+    ${curvedScreen(`<div class="two-col cx-charts">
       <figure><figcaption>Liberia, ${series.length ? series[0].year : ''} to ${year}</figcaption>${A.svgLine(series.filter((s) => s.year <= year), { unit: ind.unit, label: ind.name, w: 520, h: 300 })}</figure>
       <figure><figcaption>By county, ${year}</figcaption>${A.svgBars(counties, { unit: ind.unit, national: nat ? nat.value : null, label: ind.name + ' by county', w: 470 })}</figure>
-    </div>
+    </div>`)}
     ${kv([
       ['Liberia', nat ? esc(A.fmtVal(nat.value, ind.unit)) : 'no data'],
       st && st.prev ? ['On the year', esc(A.fmtChange(st.yoy, ind.unit))] : null,

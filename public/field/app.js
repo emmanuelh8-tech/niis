@@ -281,7 +281,7 @@
   const S = {
     screen: 'boot', officer: null, offRec: null, list: [], visit: null, pos: 0, ans: {}, pmeta: {}, photos: {}, rec: null,
     flash: '', bad: false, prefill: '', busy: false, syncing: false, gps: null, discard: null, upd: false, reach: null, key: null, resume: null,
-    set: { size: 'm', theme: 'dark', autosend: true, color: 'red' },
+    set: { size: 'm', theme: 'dark', autosend: true, color: 'red', ui: 'niis' },
   };
   const el = { app: document.getElementById('app'), bl: document.getElementById('bl'), where: document.getElementById('where'), net: document.getElementById('net'), netT: document.getElementById('net-t'), prog: document.getElementById('prog'), screen: document.getElementById('screen') };
   const recs = () => S.list;
@@ -297,12 +297,17 @@
   // visits sent back. What an officer chose is kept, and comes back if the administrator opens the settings again.
   const LOCKED = { size: 'm', theme: 'dark', autosend: true };
   const may = () => !!(S.officer && S.officer.canSet);
-  const eff = (k) => (k === 'color' || may() ? S.set[k] : LOCKED[k]);
+  const eff = (k) => (k === 'color' || k === 'ui' || may() ? S.set[k] : LOCKED[k]);
+  // the look (owner, 9 Dec 2026): NIIS, the app's own dark glass and the default, or Console, the NIIS Console's own
+  // Classic look (console.css): light, its keys, Fluent 3D pictures, bank cards and real objects. Every officer can pick it.
+  const CON = () => S.set.ui === 'console';
   function loadSet() { try { Object.assign(S.set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* defaults */ } if (!COLORS[S.set.color]) S.set.color = 'red';
     // the glass look (Dec 2026) starts every tablet once on red and the dark screen; a later choice is kept
-    if (S.set.look !== 2) { S.set.look = 2; S.set.color = 'red'; S.set.theme = 'dark'; } }
+    if (S.set.look !== 2) { S.set.look = 2; S.set.color = 'red'; S.set.theme = 'dark'; }
+    if (S.set.ui !== 'console') S.set.ui = 'niis'; }
   function applySet() {
-    const root = document.documentElement, th = eff('theme');
+    const root = document.documentElement, th = CON() ? 'light' : eff('theme');
+    root.setAttribute('data-ui', S.set.ui);
     if (th === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', th);
     root.setAttribute('data-size', eff('size'));
     root.setAttribute('data-color', S.set.color);
@@ -735,7 +740,7 @@
     }
     if (q.type === 'photo') {
       if (S.pmeta[k]) return '<div class="ans"><div class="shot">' + (S.photos[k] ? '<img src="' + S.photos[k] + '" alt="The photo you took">' : (S.pmeta[k].server ? '<span class="help">Already with NIIS. Retake only if the note asks.</span>' : '<span class="help">Photo saved.</span>')) + '<button type="button" class="chip" data-act="retake">Take it again</button></div></div>';
-      return '<div class="ans"><label class="drop" for="in-' + esc(k) + '">' + ic('camera') + '<b>Take a photo</b></label><input id="in-' + esc(k) + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
+      return '<div class="ans"><label class="drop" for="in-' + esc(k) + '">' + (CON() ? pic('camera', 'xl') : ic('camera')) + '<b>Take a photo</b></label><input id="in-' + esc(k) + '" type="file" accept="image/*" capture="environment" data-act="photo" hidden></div>';
     }
     if (q.type === 'text') return '<div class="ans"><input id="in-' + esc(k) + '" class="big txt" autocomplete="off" autocapitalize="' + (q.id === 'ea' ? 'characters' : 'words') + '" placeholder="' + esc(q.ph || 'First name') + '" data-act="text" value="' + esc(v || '') + '" aria-label="Answer"></div>';
     if (q.type === 'gps') {
@@ -746,7 +751,7 @@
           '<button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Find it again</button></div>';
       }
       if (v && v.missing) return '<div class="ans gps"><div class="fix"><b>No location</b><span>' + esc(v.missing) + '</span></div><button type="button" class="chip" data-act="gps">' + ic('rotate') + 'Try again</button></div>';
-      return '<div class="ans gps"><div class="stage' + (g && g.busy ? ' busy' : '') + '" aria-hidden="true"><i></i><i></i>' + pin(78) + '</div><button type="button" class="btn" data-act="gps"' + (g && g.busy ? ' disabled' : '') + '>' + ic('pin') + (g && g.busy ? 'Finding… stand still' : 'Find the location') + '</button>' +
+      return '<div class="ans gps"><div class="stage' + (g && g.busy ? ' busy' : '') + '" aria-hidden="true"><i></i><i></i>' + (CON() ? pic('pushpin', 'xl') : pin(78)) + '</div><button type="button" class="btn" data-act="gps"' + (g && g.busy ? ' disabled' : '') + '>' + ic('pin') + (g && g.busy ? 'Finding… stand still' : 'Find the location') + '</button>' +
         (g && g.err ? '<p class="warn">' + esc(g.err) + '</p><button type="button" class="chip" data-act="nogps">Skip the location</button>' : '') + '</div>';
     }
     return '';
@@ -754,8 +759,13 @@
 
   function renderBar() {
     const inside = S.officer && !['menu', 'login', 'logout', 'boot'].includes(S.screen);
-    el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu" aria-label="Menu">' + ic('home') + '</button>' : BRAND;
+    el.bl.innerHTML = inside ? '<button type="button" class="home" data-act="menu" aria-label="Menu">' + (CON() ? pic('house') : ic('home')) + '</button>' : BRAND;
     el.app.dataset.sc = S.screen;
+    // the Console look's sidebar (tablets): drafts and what needs the officer, as counts on the keys
+    if (S.officer) {
+      const nn = (id, v) => { const x = document.getElementById(id); if (x) { x.hidden = !v; x.textContent = v || ''; } };
+      nn('cs-rec', counts().d); nn('cs-notes', notes().act.length);
+    }
     // the phone's status bar takes the colour of the top of the screen
     const top = getComputedStyle(el.app).getPropertyValue('--top').trim();
     const meta = document.querySelector('meta[name="theme-color"]'); if (meta && top) meta.setAttribute('content', top);
@@ -787,11 +797,122 @@
     '<span class="f-front"><b>' + label + '</b><span class="w">' + line + '</span><span class="f-chip" aria-hidden="true">' + ic(chip) + (dot ? '<i class="dot"></i>' : '') + '</span></span></button>' + (after || '') + '</div>';
   const papers = (m, kind) => Array.from({ length: Math.min(m, 3) }, (_, i) => '<i class="pp' + (kind ? ' ' + kind : '') + '" style="--i:' + i + '"></i>').join('');
   const initials = (name) => String(name || '').trim().split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+  // the Console look: a Fluent 3D picture (public/field/pics, the console's own) and the head of a console page
+  const pic = (n, c) => '<span class="gp' + (c ? ' ' + c : '') + '" aria-hidden="true"><img src="/field/pics/' + n + '.webp" alt="" decoding="async"></span>';
+  const PLACE_PIC = { home: 'house', school: 'school', health: 'hospital', business: 'briefcase', prices: 'shop' };
+  const cxHead = (kick, title, after) => '<div class="cx-hd"><div class="cx-ti"><p class="cx-k">' + kick + '</p><h1 class="q">' + title + '</h1>' + (after || '') + '</div></div>';
   const flashHtml = () => { const f = S.flash; S.flash = ''; return f ? '<p class="flash' + (S.bad ? ' bad' : '') + '" role="alert">' + esc(f) + '</p>' : ''; };
+
+  // ---------------------------------------------------------------- the Console look's own screens (console.css)
+  // Home, New Visit, the saved visit, Records and Notifications drawn as the NIIS Console draws its pages: a head with
+  // the curved tray of quick tabs, bank cards for the counts, the red push button, the officer's ID badge, board tables
+  // with filled status cells, a receipt roll and pinned memo notes. The questions, sign-in, settings and log out share
+  // the NIIS markup and only take the console's styles.
+  const STATUS = { draft: ['Draft', 'mute'], back: ['Sent back', 'fail'], wait: ['To send', 'warn'], sending: ['Sending…', 'info'], review: ['In review', 'info'], ok: ['Approved', 'ok'] };
+  const pill = (k) => '<span class="cx-pill cx-' + STATUS[k][1] + '">' + STATUS[k][0] + '</span>';
+  const sendFoot = (wait) => '<div class="foot"><span class="note l">' + (canSend() ? 'Connected to NIIS.' : navigator.onLine ? 'NIIS unreachable. Visits send later.' : 'No signal. Visits send later.') +
+    '</span><button type="button" class="btn" data-act="sendnow"' + (navigator.onLine && wait.length && !S.syncing ? '' : ' disabled') + '>' + ic('cloudup') + 'Send now</button></div>';
+  function conScreen(sc, view) {
+    if (sc === 'menu') {
+      const c = counts(), n = notes().act.length, me = S.officer;
+      el.where.textContent = 'Home';
+      const card = (g, v, label, note) => '<button type="button" class="kpi" data-act="records" data-g="' + g + '" aria-label="' + label + ': ' + v + '"><span class="kpi-value" data-n="' + v + '">' + v + '</span>' +
+        (note ? '<span class="kpi-note">' + note + '</span>' : '') + '<span class="kpi-label">' + label + '</span></button>';
+      const key = (act, p, l, m) => '<button type="button" class="shelf-key" data-act="' + act + '">' + pic(p) + '<span class="shelf-l">' + l + '</span>' + (m ? '<i class="shelf-n">' + m + '</i>' : '') + '</button>';
+      const face = me.photo ? '<img src="' + esc(me.photo) + '" alt="">' : '<span class="ob-ini">' + esc(initials(me.name)) + '</span>';
+      view.innerHTML = '<div class="qa cx">' + flashHtml() +
+        '<div class="cx-hd shelved"><div class="cx-ti"><p class="cx-k">NIIS Field' + (me.county ? ' · ' + esc(me.county) : '') + '</p><h1 class="q">' + esc(me.name) + '</h1><p class="cx-date">' + esc(today()) + '</p></div>' +
+        '<nav class="shelf" aria-label="Go to">' + key('records', 'inbox', 'Records', c.d) + key('notes', 'bell', 'Notifications', n) + key('settings', 'gear', 'Settings') + key('logout', 'door', 'Log out') + '</nav></div>' +
+        '<div class="kpis">' + card('drafts', c.d, 'Drafts', c.r ? c.r + ' sent back' : '') + card('sent', c.w, 'Waiting to send') + card('sent', c.s, 'In review') + card('approved', c.a, 'Approved') + '</div>' +
+        '<div class="cx-desk"><section class="panel cx-start"><h3>New Visit</h3><div class="ob-housing"><i class="ob-screw"></i><i class="ob-screw"></i><i class="ob-screw"></i><i class="ob-screw"></i>' +
+        '<span class="ob-ring"><button type="button" class="ob-push" data-act="interview" aria-label="Start a new visit"><b>Start</b></button></span><span class="ob-plate">Interview</span></div></section>' +
+        '<div class="ob-badge"><span class="ob-strap" aria-hidden="true"></span><span class="ob-bclip" aria-hidden="true"></span><div class="ob-bcard"><p class="ob-bhd">NIIS Field Team</p>' +
+        '<span class="ob-bph">' + face + '</span><p class="ob-bnm">' + esc(me.name) + '</p><p class="ob-brl">Field officer</p>' +
+        '<dl class="ob-bdl"><div><dt>Number</dt><dd class="mono">' + esc(me.id) + '</dd></div><div><dt>County</dt><dd>' + esc(me.county || '–') + '</dd></div>' +
+        '<div><dt>Status</dt><dd><span class="tag-active">Active</span></dd></div><div><dt>Sent</dt><dd>' + (c.s + c.a) + '</dd></div></dl><span class="ob-bar" aria-hidden="true"></span></div></div></div></div>';
+      return true;
+    }
+    if (sc === 'start') {
+      el.where.textContent = 'New Visit';
+      view.innerHTML = '<div class="qa cx">' + flashHtml() + cxHead('New Visit', 'Where Are You Today?') + '<div class="pcards">' +
+        FORM.visits.map((v) => {
+          const nq = QS.filter((q) => q.v === v.id && !q.loop).length, np = QS.filter((q) => q.v === v.id && q.loop).length;
+          return '<button type="button" class="pcard" data-act="visit" data-v="' + v.id + '">' + pic(PLACE_PIC[v.id] || 'page') +
+            '<span class="pc-t"><b>' + esc(v.name) + '</b><span>' + (nq + np) + ' questions · ' + plural(feedsOf(v.id).size, 'indicator', 'indicators') + '</span></span></button>';
+        }).join('') + '</div></div>' +
+        '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button></div>';
+      return true;
+    }
+    if (sc === 'saved') {
+      const r = S.rec, sent = r.status === 'sent';
+      el.where.textContent = VIS[r.visit].name; el.prog.style.width = '100%';
+      const li = (k, v) => '<li><time><b>' + k + '</b></time><span>' + v + '</span></li>';
+      view.innerHTML = '<div class="qa cx">' + cxHead(esc(VIS[r.visit].name) + ' · Visit Finished', sent ? 'Sent to NIIS' : 'Saved on This Tablet',
+        '<p class="help">' + (sent ? 'A supervisor will review it.' : S.syncing ? 'Sending now.' : 'It sends when there is signal.') + '</p>') +
+        '<div class="ob-printer"><span class="ob-printer-slot" aria-hidden="true"></span><div class="ob-receipt"><p class="ob-r-head">NIIS</p><p class="ob-r-sub">' + (sent ? 'Received by NIIS' : 'Kept on this tablet') + '</p><ul>' +
+        li('Place', labelOf(r)) + (r.refused ? li('Answer', 'They did not agree') : li('Questions', '<span data-n="' + (r.total || 0) + '">' + (r.total || 0) + '</span>') + li('Feeds', plural(r.fed || 0, 'indicator', 'indicators'))) +
+        li(sent ? 'Sent' : 'Finished', esc(dayHm(sent ? r.sentAt : r.doneAt))) + '</ul>' +
+        (r.receipt ? '<p class="ob-r-no"><span>Receipt</span><b>' + esc(r.receipt) + '</b></p>' : '') + '</div></div></div>' +
+        '<div class="foot"><button type="button" class="btn ghost" data-act="menu">Back to menu</button><button type="button" class="btn" data-act="restart">Start another visit</button></div>';
+      return true;
+    }
+    if (sc === 'records') {
+      const R = recs().slice().sort((a, b) => String(b.doneAt || b.started).localeCompare(String(a.doneAt || a.started)));
+      const drafts = R.filter((r) => r.status === 'draft'), wait = R.filter((r) => r.status === 'ready'), sent = R.filter((r) => r.status === 'sent' && !r.approved),
+        okd = R.filter((r) => r.status === 'sent' && r.approved);
+      const errOf = (r) => (r.err === 'signin' ? 'Sign in again with signal.' : r.err ? r.err : '');
+      el.where.textContent = 'Records';
+      // a board group: its name and count, then the table; each datum in its own column, the status cell filled
+      const table = (id, title, list, cols, row, none) => '<section class="panel cx-grp" id="g-' + id + '"><h3>' + title + ' <span class="n">' + list.length + '</span></h3>' +
+        (list.length ? '<div class="cxt-wrap"><table class="cxt"><thead><tr>' + cols.map((c) => '<th scope="col">' + c + '</th>').join('') + '</tr></thead><tbody>' + list.map(row).join('') + '</tbody></table></div>'
+          : '<p class="none">' + none + '</p>') + '</section>';
+      const place = (r, extra) => '<td class="pl"><b>' + labelOf(r) + '</b>' + (extra || '') + '</td>';
+      view.innerHTML = '<div class="qa cx">' + flashHtml() + cxHead('On This Tablet', 'Records') +
+        table('drafts', 'Drafts', drafts, ['Place', 'Status', 'When', '<span class="vh">Actions</span>'], (r) => (r.returned
+          ? '<tr>' + place(r, '<span class="err">' + esc(r.returned.note ? 'Note: ' + r.returned.note : 'See your supervisor.') + '</span>') + '<td class="st">' + pill('back') + '</td><td>' + esc(dayHm(r.returned.at)) + '</td>' +
+            '<td class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Correct it</button></td></tr>'
+          : '<tr>' + place(r, r.total ? '<span class="sub">' + r.done + ' of ' + r.total + ' answered</span>' : '') + '<td class="st">' + pill('draft') + '</td><td>' + esc(dayHm(r.started)) + '</td>' +
+            '<td class="acts"><button type="button" class="btn" data-act="resume" data-id="' + r.cid + '">Carry on</button><button type="button" class="btn ghost" data-act="askdiscard" data-id="' + r.cid + '">Delete</button></td></tr>'),
+          'No drafts.') +
+        table('sent', 'Sent', wait.concat(sent), ['Place', 'Status', 'When', 'Receipt'], (r) => (r.status === 'ready'
+          ? '<tr>' + place(r, errOf(r) ? '<span class="err">' + esc(errOf(r)) + '</span>' : '<span class="sub">' + (r.refused ? 'They did not agree' : 'Feeds ' + plural(r.fed || 0, 'indicator', 'indicators')) + '</span>') +
+            '<td class="st">' + pill(S.syncing ? 'sending' : 'wait') + '</td><td>' + esc(dayHm(r.doneAt)) + '</td><td class="mono">–</td></tr>'
+          : '<tr>' + place(r) + '<td class="st">' + pill('review') + '</td><td>' + esc(dayHm(r.sentAt)) + '</td><td class="mono">' + esc(r.receipt || '–') + '</td></tr>'),
+          okd.length ? 'Nothing waiting for review.' : 'Nothing sent yet.') +
+        table('approved', 'Approved', okd, ['Place', 'Status', 'When', 'Receipt'], (r) => '<tr>' + place(r) + '<td class="st">' + pill('ok') + '</td><td>' + esc(dayHm(r.approved.at)) + '</td><td class="mono">' + esc(r.receipt || '–') + '</td></tr>',
+          'Nothing approved yet.') + '</div>' + sendFoot(wait);
+      return true;
+    }
+    if (sc === 'notes') {
+      const N = notes();
+      el.where.textContent = 'Notifications';
+      const P = { lock: 'lock', rotate: 'memo', cloudup: 'outbox' };
+      // what needs the officer: pinned memo notes, as the console's "Needs your attention"
+      const memo = (x) => '<li><div class="ob-memo"><span class="ob-pin" aria-hidden="true"></span>' + pic(P[x.ic] || 'memo') + '<span class="mt">' + x.b + '</span>' +
+        (x.s ? '<span class="ms">' + esc(x.s) + '</span>' : '') + (x.e ? '<span class="me">' + esc(x.e) + '</span>' : '') +
+        (x.btn ? '<button type="button" class="mgo" data-act="' + x.btn[0] + '"' + (x.btn[2] ? ' data-id="' + x.btn[2] + '"' : '') + '>' + x.btn[1] + ic('chev') + '</button>' : '') + '</div></li>';
+      // the last visits: the console's receipt roll of recent activity
+      const roll = (x) => {
+        const parts = String(x.s || '').split(' · '), when = parts.shift(), at = when.lastIndexOf(' ');
+        return '<li><time><b>' + esc(when.slice(at + 1)) + '</b><small>' + esc(when.slice(0, at)) + '</small></time><span>' + x.b.replace(/^(Approved|Sent):/, '<b>$1</b>') +
+          (parts.length ? '<br>' + esc(parts.join(' · ')) : '') + '</span></li>';
+      };
+      view.innerHTML = '<div class="qa cx">' + flashHtml() + cxHead('Updates', 'Notifications') +
+        (N.act.length ? '<section class="cx-zone"><h3>Needs You <span class="n red">' + N.act.length + '</span></h3><ul class="ob-memos">' + N.act.map(memo).join('') + '</ul></section>'
+          : '<div class="cx-empty">' + pic('bell', 'xl') + '<b>All caught up.</b></div>') +
+        (N.old.length ? '<section class="cx-zone"><h3>Earlier</h3><div class="ob-printer"><span class="ob-printer-slot" aria-hidden="true"></span><div class="ob-receipt"><p class="ob-r-head">NIIS</p>' +
+          '<p class="ob-r-sub">Your last visits</p><ul>' + N.old.map(roll).join('') + '</ul></div></div></section>' : '') + '</div>';
+      return true;
+    }
+    return false;
+  }
 
   function renderScreen() {
     const sc = S.screen, view = el.screen;
     el.app.dataset.sc = sc;
+    // the place of the open visit, for the Console look's page key (its picture)
+    const vv = sc === 'saved' ? S.rec && S.rec.visit : (sc === 'q' || sc === 'end') ? S.visit : '';
+    if (vv) el.app.dataset.v = vv; else delete el.app.dataset.v;
     if (sc !== 'q' && sc !== 'end' && sc !== 'saved') el.prog.style.width = '0';
     if (sc === 'boot') { view.innerHTML = SPLASH; return; }
     if (sc === 'signing') { el.where.textContent = ''; view.innerHTML = SIGNING(S.signing || ''); return; }
@@ -806,6 +927,7 @@
         (installed() ? '' : ' · <a href="/field/install.html">Get the app</a>') + '</p></div>';
       return;
     }
+    if (CON() && conScreen(sc, view)) return;
     if (sc === 'menu') {
       const c = counts(), n = notes().act.length, me = S.officer;
       el.where.textContent = 'Menu';
@@ -876,17 +998,22 @@
       const shut = (b, s, v) => row(b, s, '<span class="lockd">' + ic('lock') + v + '</span>');
       const box = (h, rows) => '<div class="sgrp"><h3>' + h + '</h3><div class="sbox">' + rows + '</div></div>';
       const SIZE = { m: 'Normal', l: 'Large', xl: 'Larger' }, SCREEN = { light: 'Light', dark: 'Dark', auto: 'Same as tablet' };
+      // the look: the console's wall light switch (Settings › Look there); up is NIIS, down is Console
+      const con = CON(), half = (v, cls) => '<span class="ob-rk ' + cls + '" data-act="set" data-k="ui" data-v="' + v + '">' + (v === 'niis' ? '<i class="ob-led"></i>' : '') + '</span>';
+      const look = '<div class="srow look"><span class="tx"><b>Look</b></span><div class="lsw' + (con ? ' con' : '') + '"><span class="ob-swplate" aria-hidden="true"><span class="ob-rocker">' + half('niis', 'ob-rk-top') + half('console', 'ob-rk-bot') + '</span></span>' +
+        '<span class="ob-swlabels" role="group" aria-label="Look"><button type="button" data-act="set" data-k="ui" data-v="niis" aria-pressed="' + !con + '"><b>NIIS</b>Dark glass. The default.</button>' +
+        '<button type="button" data-act="set" data-k="ui" data-v="console" aria-pressed="' + con + '"><b>Console</b>Light, like the NIIS Console.</button></span></div></div>';
       el.where.textContent = 'Settings';
-      view.innerHTML = '<div class="qa">' + flashHtml() + '<div class="qk">This Tablet</div><h1 class="q">Settings</h1>' +
-        box('You Can Change', row('Theme', '', seg('color', [['navy', 'Navy'], ['blue', 'Royal Blue'], ['red', 'Red']], 'Theme'))) +
+      view.innerHTML = '<div class="qa">' + flashHtml() + (con ? cxHead('This Tablet', 'Settings') : '<div class="qk">This Tablet</div><h1 class="q">Settings</h1>') +
+        box('You Can Change', look + (con ? '' : row('Theme', '', seg('color', [['navy', 'Navy'], ['blue', 'Royal Blue'], ['red', 'Red']], 'Theme')))) +
         (may()
           ? box('Opened for You by NIIS',
             row('Text size', '', seg('size', [['m', 'Normal'], ['l', 'Large'], ['xl', 'Larger']], 'Text size')) +
-            row('Screen', '', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen')) +
+            (con ? '' : row('Screen', '', seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['auto', 'Same as tablet']], 'Screen'))) +
             row('Send automatically', '', seg('autosend', [['true', 'On'], ['false', 'Off']], 'Send by themselves')))
           : box('Locked by NIIS',
             shut('Text size', '', SIZE[LOCKED.size]) +
-            shut('Screen', '', SCREEN[LOCKED.theme]) +
+            (con ? '' : shut('Screen', '', SCREEN[LOCKED.theme])) +
             shut('Send automatically', '', LOCKED.autosend ? 'On' : 'Off') +
             '<p class="snote">An administrator can unlock these.</p>')) +
         box('Set by NIIS', row('Language', '', '<span class="val">English</span>') +
@@ -1183,6 +1310,7 @@
     if (e.target.closest(BUDDY)) return;
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
+    if (b.closest('.cside') && act !== 'menu' && S.rec && ['q', 'end', 'saved'].includes(S.screen)) { clearTimeout(advance); leave(S.screen); }
     if (act === 'menu') { clearTimeout(advance); leave('menu'); rerender(); return; }
     if (act === 'interview') { S.screen = 'start'; rerender(); return; }
     if (act === 'records' || act === 'settings' || act === 'logout' || act === 'notes') {
@@ -1198,7 +1326,7 @@
     if (act === 'askdiscard') { S.discard = b.dataset.id; S.screen = 'discard'; rerender(); return; }
     if (act === 'discard') { discard(S.discard).then(() => { S.discard = null; S.screen = 'records'; rerender(); }); return; }
     if (act === 'sendnow') { sync(true); return; }
-    if (act === 'set') { const k = b.dataset.k; if (k !== 'color' && !may()) return; S.set[k] = k === 'autosend' ? b.dataset.v === 'true' : b.dataset.v; applySet(); rerender(); if (k === 'autosend') sync(false); return; }
+    if (act === 'set') { const k = b.dataset.k; if (k !== 'color' && k !== 'ui' && !may()) return; S.set[k] = k === 'autosend' ? b.dataset.v === 'true' : b.dataset.v; applySet(); rerender(); if (k === 'autosend') sync(false); return; }
     if (act === 'visit') { openNew(b.dataset.v); rerender(); return; }
     if (act === 'finish') { finish(); return; }
     if (act === 'restart') { leave('start'); rerender(); return; }

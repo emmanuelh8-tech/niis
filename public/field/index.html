@@ -13,9 +13,21 @@
 <link rel="preload" href="/field/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/field/bg.css">
 <link rel="stylesheet" href="/field/app.css">
+<link rel="stylesheet" href="/field/console.css">
+<script>/* the Console look paints from the first frame, before the app starts */try{if(JSON.parse(localStorage.getItem('niis-field-settings')||'{}').ui==='console'){var r=document.documentElement;r.setAttribute('data-ui','console');r.setAttribute('data-theme','light');document.querySelector('meta[name="theme-color"]').setAttribute('content','#B0C4D4');}}catch(e){}</script>
 </head>
 <body>
 <div class="app" id="app" data-sc="boot">
+  <nav class="cside" id="cside" aria-label="Menu">
+    <span class="cs-seal"><img src="/field/icons/seal-256.png" alt="NIIP seal" width="96" height="96"></span>
+    <button type="button" class="cs-item cs-menu" data-act="menu"><span class="gp"><img src="/field/pics/house.webp" alt=""></span>Home</button>
+    <button type="button" class="cs-item cs-visit" data-act="interview"><span class="gp"><img src="/field/pics/clipboard.webp" alt=""></span>New visit</button>
+    <button type="button" class="cs-item cs-records" data-act="records"><span class="gp"><img src="/field/pics/inbox.webp" alt=""></span>Records<i class="cs-n" id="cs-rec" hidden></i></button>
+    <button type="button" class="cs-item cs-notes" data-act="notes"><span class="gp"><img src="/field/pics/bell.webp" alt=""></span>Notifications<i class="cs-n red" id="cs-notes" hidden></i></button>
+    <button type="button" class="cs-item cs-settings" data-act="settings"><span class="gp"><img src="/field/pics/gear.webp" alt=""></span>Settings</button>
+    <span class="cs-label">NIIS Field</span>
+    <button type="button" class="cs-item cs-logout" data-act="logout"><span class="gp"><img src="/field/pics/door.webp" alt=""></span>Log out</button>
+  </nav>
   <header class="bar">
     <span class="bl" id="bl"><span class="brand"><img src="/field/icons/seal-256.png" alt="" width="34" height="34">NIIS</span></span>
     <span class="where" id="where"></span>

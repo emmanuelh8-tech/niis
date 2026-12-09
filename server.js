@@ -439,7 +439,7 @@ const staffRoom = createStaffRoom({ sdb, views, send, redirect, parseForm, readB
 // computer it is served here, never cached, so a change shows on the next load.
 function serveFieldApp(res, p) {
   const rel = p === '/field/' ? 'index.html' : p.slice('/field/'.length);
-  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*\.(html|js|css|webmanifest|png|jpg|ttf|woff2|txt)$/i.test(rel)) return send(res, 404, views.notFound(null));
+  if (!/^[a-z0-9-]+(\/[a-z0-9-]+)*\.(html|js|css|webmanifest|png|jpg|webp|ttf|woff2|txt)$/i.test(rel)) return send(res, 404, views.notFound(null));
   fs.readFile(path.join(__dirname, 'public', 'field', rel), (err, buf) => {
     if (err) return send(res, 404, views.notFound(null));
     res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)] || (rel.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream'), 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });

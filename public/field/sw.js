@@ -4,10 +4,10 @@
 // backgrounds are kept apart (MEDIA): their names carry a hash, so a new build fetches only a picture
 // that changed, and a tablet on a weak signal does not download them again with every update.
 'use strict';
-const BUILD = 'ede6997c503a';
+const BUILD = 'c5a337d75b09';
 const SHELL = 'niis-field-' + BUILD;
 const MEDIA = 'niis-field-media';
-const PRECACHE = ["/field/index.html","/field/privacy.html","/field/app.css","/field/bg.css","/field/app.js","/field/form.js","/field/geo.js","/field/manifest.webmanifest","/field/fonts/Geist.woff2","/field/fonts/Figtree-Regular.ttf","/field/fonts/Figtree-SemiBold.ttf","/field/fonts/Figtree-Bold.ttf","/field/icons/seal-256.png","/field/icons/icon-192.png","/field/icons/icon-512.png","/field/icons/maskable-512.png"];
+const PRECACHE = ["/field/index.html","/field/privacy.html","/field/app.css","/field/console.css","/field/bg.css","/field/app.js","/field/form.js","/field/geo.js","/field/manifest.webmanifest","/field/fonts/Geist.woff2","/field/fonts/Figtree-Regular.ttf","/field/fonts/Figtree-SemiBold.ttf","/field/fonts/Figtree-Bold.ttf","/field/icons/seal-256.png","/field/icons/icon-192.png","/field/icons/icon-512.png","/field/icons/maskable-512.png","/field/fonts/Poppins-Medium.woff2","/field/fonts/Poppins-SemiBold.woff2","/field/fonts/Poppins-Bold.woff2","/field/fonts/ShareTechMono-Regular.woff2","/field/fonts/MozillaText.woff2","/field/pics/house.webp","/field/pics/clipboard.webp","/field/pics/memo.webp","/field/pics/inbox.webp","/field/pics/outbox.webp","/field/pics/check.webp","/field/pics/bell.webp","/field/pics/gear.webp","/field/pics/door.webp","/field/pics/school.webp","/field/pics/hospital.webp","/field/pics/briefcase.webp","/field/pics/shop.webp","/field/pics/pushpin.webp","/field/pics/camera.webp","/field/pics/lock.webp","/field/pics/shield.webp","/field/pics/page.webp","/field/pics/person.webp","/field/pics/bar-chart.webp","/field/pics/satellite.webp","/field/pics/id-card.webp"];
 const PICTURES = ["/field/bg/mast-91957da4.jpg","/field/bg/mast-wide-2f8999a5.jpg","/field/bg/haze-e340777f.jpg","/field/bg/field-5b49201b.jpg","/field/bg/server-4c03c3bf.jpg"];
 
 async function keepPictures() {

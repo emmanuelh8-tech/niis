@@ -2,7 +2,9 @@
 //   form.js   the questions (fieldform/data.js, verbatim), the form version and counties, indicator names, icons
 //   geo.js    the location check (fieldform/geo.js) with the county outlines
 //   sw.js     the service worker (fieldform/app/sw.src.js), stamped so tablets pick up each new build
-//   fonts/    Geist, the app's face (fieldform/app/fonts, SIL Open Font License), and Figtree for the privacy page
+//   fonts/    Geist, the app's face (fieldform/app/fonts, SIL Open Font License), and Figtree for the privacy page; for the
+//             Console look, the NIIS Console's own faces: Poppins, Share Tech Mono and Mozilla Text (OFL, latin, from Google Fonts)
+//   pics/     the Console look's Fluent 3D pictures, copied from public/img/icons/glass (the console's own, MIT)
 //   bg/       the screen backgrounds: the website's own photos, cut down once here (names carry a hash) + bg.css
 //   icons/    the NIIP seal at the sizes a phone asks for
 // The hand-written files (index.html, app.js, app.css, manifest.webmanifest) are in public/field/.
@@ -25,6 +27,10 @@ const BACKGROUNDS = [
   ['field', 'about/field.jpg', 1000, 746, 0.5, 0],    // two officers walking to a village: the home screen
   ['server', 'about/sovereignty.jpg', 900, 1000, 0.5, 0], // the server room: a visit saved or sent
 ];
+// the Console look (owner, 9 Dec 2026): the console's own pictures (public/img/icons/glass) and faces, kept on the tablet
+const PICS = ['house', 'clipboard', 'memo', 'inbox', 'outbox', 'check', 'bell', 'gear', 'door', 'school', 'hospital', 'briefcase', 'shop',
+  'pushpin', 'camera', 'lock', 'shield', 'page', 'person', 'bar-chart', 'satellite', 'id-card'];
+const CON_FONTS = ['Poppins-Medium.woff2', 'Poppins-SemiBold.woff2', 'Poppins-Bold.woff2', 'ShareTechMono-Regular.woff2', 'MozillaText.woff2'];
 const ICONS_USED = ['home', 'logout', 'sliders', 'doc', 'inbox', 'cloudup', 'check', 'pin', 'camera', 'rotate', 'shield', 'calendar'];
 
 (async () => {
@@ -67,6 +73,15 @@ return makeGeo(${JSON.stringify(box.window.LIBERIA_COUNTIES.map((c) => ({ name: 
   for (const f of ['Figtree-Regular.ttf', 'Figtree-SemiBold.ttf', 'Figtree-Bold.ttf']) fs.copyFileSync(path.join(ROOT, 'letters', 'fonts', f), path.join(OUT, 'fonts', f));
   fs.copyFileSync(path.join(__dirname, 'fonts', 'Geist.woff2'), path.join(OUT, 'fonts', 'Geist.woff2'));
   fs.copyFileSync(path.join(__dirname, 'fonts', 'OFL.txt'), path.join(OUT, 'fonts', 'Geist-OFL.txt'));
+  for (const f of CON_FONTS.concat(['Poppins-OFL.txt', 'ShareTechMono-OFL.txt', 'MozillaText-OFL.txt'])) fs.copyFileSync(path.join(__dirname, 'fonts', f), path.join(OUT, 'fonts', f));
+
+  // 2a. the Console look's pictures, as the console has them (112 px WebP)
+  const PD = path.join(OUT, 'pics');
+  fs.mkdirSync(PD, { recursive: true });
+  const GLASS = path.join(ROOT, 'public', 'img', 'icons', 'glass');
+  for (const n of PICS) fs.copyFileSync(path.join(GLASS, n + '.webp'), path.join(PD, n + '.webp'));
+  fs.copyFileSync(path.join(GLASS, 'LICENSE-fluentui-emoji.txt'), path.join(PD, 'LICENSE-fluentui-emoji.txt'));
+  for (const f of fs.readdirSync(PD)) if (f.endsWith('.webp') && !PICS.includes(f.slice(0, -5))) fs.unlinkSync(path.join(PD, f));
 
   // 2b. screen backgrounds: each photo cropped around its subject and sized for a phone or tablet. A file's name
   // carries a hash of its bytes, so the service worker keeps it until the picture itself changes.
@@ -97,8 +112,9 @@ return makeGeo(${JSON.stringify(box.window.LIBERIA_COUNTIES.map((c) => ({ name: 
   await sharp({ create: { width: 512, height: 512, channels: 4, background: '#0B2C63' } }).composite([{ input: inner, gravity: 'center' }]).png().toFile(path.join(OUT, 'icons', 'maskable-512.png'));
 
   // 4. sw.js, stamped with a hash of everything it keeps
-  const shell = ['index.html', 'privacy.html', 'app.css', 'bg.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Geist.woff2', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
-    'icons/seal-256.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+  const shell = ['index.html', 'privacy.html', 'app.css', 'console.css', 'bg.css', 'app.js', 'form.js', 'geo.js', 'manifest.webmanifest', 'fonts/Geist.woff2', 'fonts/Figtree-Regular.ttf', 'fonts/Figtree-SemiBold.ttf', 'fonts/Figtree-Bold.ttf',
+    'icons/seal-256.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png']
+    .concat(CON_FONTS.map((f) => 'fonts/' + f), PICS.map((n) => 'pics/' + n + '.webp'));
   const h = crypto.createHash('sha256');
   shell.forEach((f) => h.update(fs.readFileSync(path.join(OUT, f))));
   const src = fs.readFileSync(path.join(__dirname, 'sw.src.js'), 'utf8');

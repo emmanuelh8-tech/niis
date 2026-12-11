@@ -1,5 +1,5 @@
-/* NIIS Field app: the Console look (owner, 9 Dec 2026: "build a version completely like this theme"). An officer picks it in
-   Settings › Look; NIIS, the dark glass of app.css, stays the default. It is the NIIS Console's Classic look, taken from the
+/* NIIS Field app: the Console look (owner, 9 Dec 2026: "build a version completely like this theme"). Since 9 Dec 2026 it is
+   the default; an officer can pick NIIS, the dark glass of app.css, in Settings › Look. It is the NIIS Console's Classic look, taken from the
    console's own stylesheets: the sidebar of raised keys with Fluent 3D pictures and the cyan glow on the page you are on
    (public/rg/ws.css), the white working area of the board look with Poppins titles, Figtree text, grid lines, flat buttons
    and filled status cells (board.css), and the real objects (objects.css): bank cards, the red push button, the ID badge,

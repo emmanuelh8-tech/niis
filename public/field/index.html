@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" data-color="red" data-theme="dark">
+<html lang="en" data-color="red" data-theme="light" data-ui="console">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0E0E10">
+<meta name="theme-color" content="#B0C4D4">
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="NIIS: the interview form for NIIP field officers. It works without signal and sends visits when it has some.">
 <title>NIIS</title>
@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/field/bg.css">
 <link rel="stylesheet" href="/field/app.css">
 <link rel="stylesheet" href="/field/console.css">
-<script>/* the Console look paints from the first frame, before the app starts */try{if(JSON.parse(localStorage.getItem('niis-field-settings')||'{}').ui==='console'){var r=document.documentElement;r.setAttribute('data-ui','console');r.setAttribute('data-theme','light');document.querySelector('meta[name="theme-color"]').setAttribute('content','#B0C4D4');}}catch(e){}</script>
+<script>/* the Console look is the default; an officer who chose NIIS gets it from the first frame, before the app starts */try{var s=JSON.parse(localStorage.getItem('niis-field-settings')||'{}');if(s.uiv===1&&s.ui==='niis'){var r=document.documentElement;r.setAttribute('data-ui','niis');r.setAttribute('data-theme','dark');document.querySelector('meta[name="theme-color"]').setAttribute('content','#0E0E10');}}catch(e){}</script>
 </head>
 <body>
 <div class="app" id="app" data-sc="boot">

@@ -281,7 +281,7 @@
   const S = {
     screen: 'boot', officer: null, offRec: null, list: [], visit: null, pos: 0, ans: {}, pmeta: {}, photos: {}, rec: null,
     flash: '', bad: false, prefill: '', busy: false, syncing: false, gps: null, discard: null, upd: false, reach: null, key: null, resume: null,
-    set: { size: 'm', theme: 'dark', autosend: true, color: 'red', ui: 'niis' },
+    set: { size: 'm', theme: 'dark', autosend: true, color: 'red', ui: 'console' },
   };
   const el = { app: document.getElementById('app'), bl: document.getElementById('bl'), where: document.getElementById('where'), net: document.getElementById('net'), netT: document.getElementById('net-t'), prog: document.getElementById('prog'), screen: document.getElementById('screen') };
   const recs = () => S.list;
@@ -298,13 +298,15 @@
   const LOCKED = { size: 'm', theme: 'dark', autosend: true };
   const may = () => !!(S.officer && S.officer.canSet);
   const eff = (k) => (k === 'color' || k === 'ui' || may() ? S.set[k] : LOCKED[k]);
-  // the look (owner, 9 Dec 2026): NIIS, the app's own dark glass and the default, or Console, the NIIS Console's own
-  // Classic look (console.css): light, its keys, Fluent 3D pictures, bank cards and real objects. Every officer can pick it.
+  // the look (owner, 9 Dec 2026): Console, the NIIS Console's own Classic look (console.css) and the default: light, its
+  // keys, Fluent 3D pictures, bank cards and real objects; or NIIS, the app's own dark glass. Every officer can pick it.
   const CON = () => S.set.ui === 'console';
   function loadSet() { try { Object.assign(S.set, JSON.parse(localStorage.getItem(SETTINGS) || '{}')); } catch { /* defaults */ } if (!COLORS[S.set.color]) S.set.color = 'red';
     // the glass look (Dec 2026) starts every tablet once on red and the dark screen; a later choice is kept
     if (S.set.look !== 2) { S.set.look = 2; S.set.color = 'red'; S.set.theme = 'dark'; }
-    if (S.set.ui !== 'console') S.set.ui = 'niis'; }
+    // the Console look is the default (owner, 9 Dec 2026): every tablet starts on it once; an officer's later choice is kept
+    if (S.set.uiv !== 1) { S.set.uiv = 1; S.set.ui = 'console'; }
+    if (S.set.ui !== 'niis') S.set.ui = 'console'; }
   function applySet() {
     const root = document.documentElement, th = CON() ? 'light' : eff('theme');
     root.setAttribute('data-ui', S.set.ui);
@@ -1001,8 +1003,8 @@
       // the look: the console's wall light switch (Settings › Look there); up is NIIS, down is Console
       const con = CON(), half = (v, cls) => '<span class="ob-rk ' + cls + '" data-act="set" data-k="ui" data-v="' + v + '">' + (v === 'niis' ? '<i class="ob-led"></i>' : '') + '</span>';
       const look = '<div class="srow look"><span class="tx"><b>Look</b></span><div class="lsw' + (con ? ' con' : '') + '"><span class="ob-swplate" aria-hidden="true"><span class="ob-rocker">' + half('niis', 'ob-rk-top') + half('console', 'ob-rk-bot') + '</span></span>' +
-        '<span class="ob-swlabels" role="group" aria-label="Look"><button type="button" data-act="set" data-k="ui" data-v="niis" aria-pressed="' + !con + '"><b>NIIS</b>Dark glass. The default.</button>' +
-        '<button type="button" data-act="set" data-k="ui" data-v="console" aria-pressed="' + con + '"><b>Console</b>Light, like the NIIS Console.</button></span></div></div>';
+        '<span class="ob-swlabels" role="group" aria-label="Look"><button type="button" data-act="set" data-k="ui" data-v="niis" aria-pressed="' + !con + '"><b>NIIS</b>Dark glass.</button>' +
+        '<button type="button" data-act="set" data-k="ui" data-v="console" aria-pressed="' + con + '"><b>Console</b>The default. Like the NIIS Console.</button></span></div></div>';
       el.where.textContent = 'Settings';
       view.innerHTML = '<div class="qa">' + flashHtml() + (con ? cxHead('This Tablet', 'Settings') : '<div class="qk">This Tablet</div><h1 class="q">Settings</h1>') +
         box('You Can Change', look + (con ? '' : row('Theme', '', seg('color', [['navy', 'Navy'], ['blue', 'Royal Blue'], ['red', 'Red']], 'Theme')))) +
@@ -1310,6 +1312,7 @@
     if (e.target.closest(BUDDY)) return;
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act;
+    if (b.closest('.cside') && (!S.officer || S.busy)) return; // the sidebar is for signed-in screens only
     if (b.closest('.cside') && act !== 'menu' && S.rec && ['q', 'end', 'saved'].includes(S.screen)) { clearTimeout(advance); leave(S.screen); }
     if (act === 'menu') { clearTimeout(advance); leave('menu'); rerender(); return; }
     if (act === 'interview') { S.screen = 'start'; rerender(); return; }

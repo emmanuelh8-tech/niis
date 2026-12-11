@@ -6,8 +6,8 @@
   "scope": "/field/",
   "id": "/field/",
   "display": "standalone",
-  "background_color": "#101012",
-  "theme_color": "#101012",
+  "background_color": "#E2E8EE",
+  "theme_color": "#B0C4D4",
   "lang": "en",
   "icons": [
     { "src": "/field/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

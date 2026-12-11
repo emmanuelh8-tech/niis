@@ -334,7 +334,8 @@ const brief = (ctx, full, short) => (isGlass(ctx) ? short : full);
 // too since the owner asked on 9 Dec 2026): Microsoft's Fluent 3D pictures (MIT licence,
 // public/img/icons/glass/LICENSE-fluentui-emoji.txt), keyed by sidebar item and service. A key with no picture keeps its line icon.
 const GLASS_PIC = {
-  admin: 'shield', intake: 'satellite', field: 'pushpin', process: 'tools', niisanalytics: 'chart-up', adminreports: 'bar-chart',
+  admin: 'shield', intake: 'satellite', field: 'pushpin', process: 'check', niisanalytics: 'chart-up', adminreports: 'bar-chart',
+  etl: 'tools', vault: 'lock', load: 'outbox',
   adminpapers: 'books', submissions: 'inbox', users: 'id-card', studio: 'palette', images: 'picture', settings: 'gear',
   portal: 'house', account: 'person', fieldreview: 'clipboard', data: 'magnifier', dashboards: 'desktop', submitdata: 'outbox',
   requestind: 'bulb', submitpaper: 'page', groups: 'people', careers: 'briefcase', research: 'books', media: 'clapper',
@@ -393,6 +394,9 @@ function appLayout(ctx, { title, active = '', body, extraHead = '', native = tru
   const show = (key) => canTab[key] !== false;
   const item = (href, key, icn, label, badge = 0) =>
     `<a class="sb-item ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}>${iconOrPic(ctx, key, icn)}<span class="sb-label">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
+  // ETL and its stages under it (owner, 10 Dec 2026): Extract (Data Intake), the Data Vault, Transform and Load
+  const sub = (href, key, icn, label, badge = 0) => item(href, key, icn, label, badge).replace('class="sb-item ', 'class="sb-item sb-subitem ');
+  const etlGroup = () => `${item('/admin/etl', 'etl', 'funnel', 'ETL')}<div class="sb-sub" role="group" aria-label="ETL stages">${sub('/admin/intake', 'intake', 'cloudup', 'Extract')}${sub('/admin/vault', 'vault', 'database', 'Data Vault')}${sub('/admin/process', 'process', 'funnel', 'Transform', ctx.reviewBadge || 0)}${sub('/admin/load', 'load', 'layers', 'Load')}</div>`;
   const roleLabel = ROLE_LABEL[u.role] || u.role;
   const initials = u.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const focal = u.role === 'stakeholder' || u.role === 'admin';
@@ -408,7 +412,7 @@ ${WS_HEAD}
 ${FAVICON}
 <script src="/assets/liberia-counties.js?v=${ASSET_V}" defer></script>
 ${SITE_HEAD}
-${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}"><script src="/assets/rg/objects.js?v=${ASSET_V}" defer></script>
+${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" href="/assets/rg/objects.css?v=${ASSET_V}"><script src="/assets/rg/objects.js?v=${ASSET_V}" defer></script><link rel="stylesheet" href="/assets/rg/etl.css?v=${ASSET_V}">
 </head><body class="hk${isGlass(ctx) ? ' glass' : ' board'}${native ? ' hk-native' : ''}">
 <div class="app">
   <aside class="sidebar">
@@ -418,16 +422,14 @@ ${extraHead}${isGlass(ctx) ? GLASS_HEAD() : BOARD_HEAD()}<link rel="stylesheet" 
       <!-- an administrator works in the NIIS console first: its section leads the sidebar -->
       ${!has('manage_users') && has('console_work') ? `
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
-        ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
+        ${etlGroup()}
         ${item('/admin/field', 'field', 'pin', 'Field Teams', ctx.fieldBadge || 0)}
-        ${item('/admin/process', 'process', 'funnel', 'ETL', ctx.reviewBadge || 0)}
         ${item('/admin/analytics', 'niisanalytics', 'pie', 'Data Analytics')}
         ${item('/admin/reports', 'adminreports', 'chart', 'ICT Reports')}` : ''}
       ${has('manage_users') ? `
         ${item('/admin', 'admin', 'shield', 'Console', ctx.consoleBadge || 0)}
-        ${item('/admin/intake', 'intake', 'cloudup', 'Data Intake')}
+        ${etlGroup()}
         ${item('/admin/field', 'field', 'pin', 'Field Teams', ctx.fieldBadge || 0)}
-        ${item('/admin/process', 'process', 'funnel', 'ETL', ctx.reviewBadge || 0)}
         ${item('/admin/analytics', 'niisanalytics', 'pie', 'Data Analytics')}
         ${item('/admin/reports', 'adminreports', 'chart', 'ICT Reports')}
         ${item('/admin/papers', 'adminpapers', 'book', 'Research Papers', ctx.paperReview || 0)}

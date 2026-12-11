@@ -76,7 +76,7 @@
       var action = e.submitter ? e.submitter.value : '';
       if (!ids.length && action !== 'release') { e.preventDefault(); if (counter) counter.textContent = form.getAttribute('data-cx-none') || 'Tick the values first'; return; }
       if (e.submitter && e.submitter.getAttribute('data-confirm') && !window.confirm(e.submitter.getAttribute('data-confirm'))) { e.preventDefault(); return; }
-      if (!ids.length && action === 'release' && !window.confirm('Release every approved value?')) { e.preventDefault(); return; }
+      if (!ids.length && action === 'release' && !window.confirm(form.getAttribute('data-cx-release-all') || 'Release every approved value?')) { e.preventDefault(); return; }
       $('input[name="ids"]', form).value = ids.join(',');
       $$('input[name="pick"]', form).forEach(function (c) { c.disabled = true; });
     });

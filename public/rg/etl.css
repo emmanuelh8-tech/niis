@@ -1,0 +1,119 @@
+/* ETL (owner, 10 Dec 2026): the engine behind NIIS, in both looks. Linked after board.css / glass.css / objects.css by
+   views.js, so these rules win a tie. Real objects in the console's manner (objects.css): the four modules of the engine on a
+   steel line (Extract, the Data Vault behind its door, Transform, Load), and the databanks as safe-deposit boxes, one per
+   indicator. NIIP colours only: navy #0B2C63, royal blue #2456D8, red #C81E2A. No coloured side strips; no backdrop-filter. */
+
+/* ---- the sidebar: ETL's four stages under it, smaller keys set in (no line beside them) ---- */
+.hk .sb-sub { display: flex; flex-direction: column; gap: 7px; margin: -2px 0 4px 22px; }
+.hk .sb-item.sb-subitem { min-height: 40px; padding: 0 14px; gap: 10px; font-size: 13.5px; }
+.hk .sb-item.sb-subitem:has(.gl-pic) { padding-left: 4px; }
+.hk .sb-subitem .gl-pic { inline-size: 30px; block-size: 30px; }
+@media (max-width: 900px) {
+  .hk .sb-sub { margin: 0; gap: 10px; }
+  .hk .sb-item.sb-subitem { inline-size: 40px; min-height: 40px; padding: 0; }
+  .hk .sb-item.sb-subitem:has(.gl-pic) { padding-left: 0; }
+  .hk .sb-subitem .gl-pic { inline-size: 30px; block-size: 30px; }
+}
+
+/* ---- the engine: four steel modules joined by arrows ---- */
+body.hk .page-body ol.etl-line { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin: 10px 0 36px; padding: 0; }
+body.hk .page-body .etl-line > .etl-st { position: relative; min-inline-size: 0; margin: 0; padding: 0; }
+/* the arrow from one module to the next */
+.etl-st + .etl-st::before { content: ""; position: absolute; left: -33px; top: 132px; inline-size: 26px; block-size: 26px; background: #2456D8;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 5l7 7-7 7'/%3E%3C/svg%3E") center / contain no-repeat; }
+body.hk .page-body .etl-mod { position: relative; display: flex; flex-direction: column; gap: 14px; block-size: 100%; box-sizing: border-box; padding: 24px 18px 18px; border-radius: 22px; color: #0B2C63;
+  background: linear-gradient(180deg, #F6F8FB, #E2E7EF 46%, #D2D9E4 54%, #ECEFF4); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(11, 44, 99, .08), 0 18px 26px -16px rgba(11, 44, 99, .55); }
+/* the name plate, between the top screws */
+body.hk .page-body .etl-mod h2.etl-plate { display: flex; align-items: center; gap: 10px; margin: 0 8px; padding: 8px 10px 8px 8px; border: 0; border-radius: 10px; background: #0B2C63; color: #fff;
+  font: 700 13px/1.2 Figtree, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 2px 0 rgba(4, 18, 46, .35); }
+body.hk .page-body .etl-mod .etl-plate a { color: #fff; text-decoration: none; }
+body.hk .page-body .etl-mod .etl-plate a::after { content: ""; position: absolute; inset: 0; border-radius: 22px; }   /* the plate's name opens the stage */
+body.hk .page-body .etl-mod .etl-plate a:focus-visible { outline: none; }
+body.hk .page-body .etl-mod:has(.etl-plate a:focus-visible) { outline: 3px solid #2456D8; outline-offset: 4px; }
+.etl-mark { flex: none; display: grid; place-items: center; inline-size: 30px; block-size: 30px; border-radius: 50%; background: #fff; color: #C81E2A; font: 800 16px/1 Poppins, Figtree, system-ui, sans-serif; letter-spacing: 0;
+  box-shadow: inset 0 -2px 0 rgba(11, 44, 99, .15); }
+body.hk .etl-mark-lock .gl-pic { inline-size: 30px; block-size: 30px; background: #fff; box-shadow: none; }
+/* the light: red while something waits at this stage */
+.etl-led { flex: none; margin-left: auto; inline-size: 11px; block-size: 11px; border-radius: 50%; background: #5E6A80; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .45); }
+.etl-st.hot .etl-led { background: radial-gradient(circle at 35% 35%, #FF8A92, #C81E2A 60%); box-shadow: 0 0 0 2px rgba(200, 30, 42, .25), 0 0 10px rgba(200, 30, 42, .9); }
+/* the picture in its round window */
+body.hk .page-body .etl-pic { position: relative; z-index: 1; align-self: center; display: grid; place-items: center; inline-size: 104px; block-size: 104px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #FFFFFF, #DCE5F1 60%, #C2D1E5); box-shadow: inset 0 3px 8px rgba(11, 44, 99, .2), 0 1px 0 #fff; }
+body.hk .page-body .etl-pic .gl-pic { inline-size: 80px; block-size: 80px; background: none; box-shadow: none; }
+body.hk .page-body .etl-pic .gl-pic img { filter: drop-shadow(0 4px 4px rgba(11, 44, 99, .3)); }
+.etl-what { margin: 0; text-align: center; font: 600 14px/1.35 Figtree, system-ui, sans-serif; color: #3E4C66; }
+/* the figures: each a row that opens the list behind it */
+body.hk .page-body ul.etl-figs { position: relative; z-index: 1; list-style: none; display: grid; gap: 6px; margin: 0; padding: 0; }
+body.hk .page-body .etl-figs li { margin: 0; padding: 0; }
+body.hk .page-body .etl-figs a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-block-size: 42px; padding: 4px 12px; border-radius: 10px; background: #fff;
+  box-shadow: inset 0 0 0 1px #D3DAE5, 0 1px 0 rgba(255, 255, 255, .8); color: #0B2C63; text-decoration: none; font: 600 13px/1.25 Figtree, system-ui, sans-serif; transition: background .15s ease, box-shadow .15s ease; }
+body.hk .page-body .etl-figs a:hover { background: #EAF0FD; box-shadow: inset 0 0 0 1px #2456D8; }
+body.hk .page-body .etl-figs a:focus-visible { outline: 3px solid #2456D8; outline-offset: 2px; }
+body.hk .page-body .etl-figs a span { color: inherit; }
+body.hk .page-body .etl-figs b { flex: none; font: 400 22px/1 "Share Tech Mono", ui-monospace, Menlo, monospace; color: #0B2C63; font-variant-numeric: tabular-nums; }
+body.hk .page-body .etl-act { position: relative; z-index: 1; display: flex; margin-top: auto; }
+body.hk .page-body .etl-act > *, body.hk .page-body .etl-act .btn { flex: 1; inline-size: 100%; min-block-size: 46px; justify-content: center; margin: 0; }
+/* the modules are real objects: their light buttons look the same in both looks */
+body.hk .page-body .etl-mod .etl-act .btn-ghost { border: 0; border-radius: 10px; background: #fff; color: #0B2C63; font-weight: 700; box-shadow: inset 0 0 0 1.5px #0B2C63, 0 2px 0 rgba(11, 44, 99, .25); }
+body.hk .page-body .etl-mod .etl-act .btn-ghost:hover { background: #EAF0FD; color: #0B2C63; box-shadow: inset 0 0 0 1.5px #2456D8, 0 2px 0 rgba(11, 44, 99, .25); }
+body.hk .page-body .etl-st-door .etl-mod .etl-act .btn-ghost { box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.etl-foot { position: relative; z-index: 1; margin: -4px 0 0; text-align: center; font: 500 12px/1.3 Figtree, system-ui, sans-serif; color: #5E6A80; }
+
+/* the Data Vault: a navy module behind a round steel door */
+body.hk .page-body .etl-st-door .etl-mod { color: #fff; background: linear-gradient(165deg, #22448A, #0B2C63 62%, #08214B); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 18px 26px -14px rgba(11, 44, 99, .75); }
+body.hk .page-body .etl-st-door .etl-mod h2.etl-plate { background: #fff; color: #0B2C63; box-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+body.hk .page-body .etl-st-door .etl-plate a { color: #0B2C63; }
+body.hk .page-body .etl-st-door .etl-mark-lock .gl-pic { background: #E6ECF6; }
+.etl-st-door .etl-what { color: #C9D7F5; }
+.etl-st-door .etl-foot { color: #AFC0E4; }
+.etl-st-door .ob-screw { background: radial-gradient(circle at 35% 35%, #DCE3EE, #5E6A80); }
+body.hk .page-body .etl-door { position: relative; z-index: 1; align-self: center; inline-size: 104px; block-size: 104px; border-radius: 50%;
+  background: radial-gradient(circle, #E7ECF3 0 50%, #7D879A 51% 54%, #CBD3DF 55% 74%, #5E6A80 75% 78%, #DDE3EC 79% 100%);
+  box-shadow: 0 8px 14px -6px rgba(0, 0, 0, .6), inset 0 1px 0 #fff; }
+.etl-door::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from 8deg, #4B576D 0 7deg, transparent 7deg 45deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 79%, #000 80% 91%, transparent 92%); mask: radial-gradient(circle, transparent 0 79%, #000 80% 91%, transparent 92%); }
+.etl-door > i { position: absolute; inset: 22%; border-radius: 50%; background: repeating-conic-gradient(from -6deg, #0B2C63 0 12deg, transparent 12deg 120deg); transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+.etl-door > i::after { content: ""; position: absolute; inset: 32%; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #4D74C9, #0B2C63 70%); box-shadow: 0 0 0 3px #C9D1DE, 0 2px 4px rgba(0, 0, 0, .4); }
+.etl-mod:hover .etl-door > i { transform: rotate(120deg); }
+@media (prefers-reduced-motion: reduce) { .etl-door > i { transition: none; } .etl-mod:hover .etl-door > i { transform: none; } }
+
+@media (max-width: 1180px) {
+  body.hk .page-body ol.etl-line { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 40px; }
+  .etl-st:nth-child(3)::before { display: none; }
+}
+@media (max-width: 640px) {
+  body.hk .page-body ol.etl-line { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .etl-st + .etl-st::before, .etl-st:nth-child(3)::before { display: block; left: 50%; top: -36px; transform: translateX(-50%) rotate(90deg); }
+}
+
+/* ---- the Data Vault and the databanks ---- */
+.etl-nowrap { white-space: nowrap; }
+body.hk .page-body .etl-note { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+body.hk .page-body .etl-note .inline-form { margin: 0; }
+body.hk .page-body h2.etl-dom { display: flex; align-items: baseline; flex-wrap: wrap; gap: 10px; }
+body.hk .page-body h2.etl-dom .muted { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+/* a databank: a safe-deposit box with a label, a light and a keyhole */
+body.hk .page-body ul.etl-banks { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px; margin: 0 0 30px; padding: 0; }
+body.hk .page-body .etl-banks li { margin: 0; padding: 0; }
+body.hk .page-body a.etl-box { position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; block-size: 100%; min-block-size: 140px; box-sizing: border-box; padding: 12px 12px 14px;
+  border-radius: 10px; color: #0B2C63; text-decoration: none; background: linear-gradient(180deg, #F6F8FB, #DCE2EB);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #C3CCDA, 0 8px 12px -10px rgba(11, 44, 99, .6); transition: transform .18s ease, box-shadow .18s ease; }
+body.hk .page-body a.etl-box:hover { transform: translateY(-3px); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #8D98AA, 0 14px 18px -12px rgba(11, 44, 99, .7); }
+body.hk .page-body a.etl-box:focus-visible { outline: 3px solid #2456D8; outline-offset: 3px; }
+.etl-box-label { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; padding: 6px 8px; border: 2px solid #A9B3C3; border-radius: 4px; background: #fff;
+  font: 700 12.5px/1.3 Figtree, system-ui, sans-serif; color: #0B2C63; }
+.etl-box-n { align-self: end; font: 600 12px/1 Figtree, system-ui, sans-serif; color: #3E4C66; }
+.etl-box-n b { margin-right: 4px; font: 400 28px/1 "Share Tech Mono", ui-monospace, Menlo, monospace; color: #0B2C63; font-variant-numeric: tabular-nums; }
+.etl-box-pub { padding-right: 48px; font: 500 11.5px/1.2 Figtree, system-ui, sans-serif; color: #5E6A80; }
+.etl-box-led { position: absolute; right: 34px; bottom: 17px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: #9AA5B7; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4); }
+.etl-box-key { position: absolute; right: 14px; bottom: 12px; inline-size: 12px; block-size: 19px; }
+.etl-box-key::before { content: ""; position: absolute; top: 0; left: 1px; inline-size: 10px; block-size: 10px; border-radius: 50%; background: #0B2C63; }
+.etl-box-key::after { content: ""; position: absolute; top: 7px; left: 3px; inline-size: 6px; block-size: 12px; background: #0B2C63; clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%); }
+body.hk .page-body a.etl-box.full { background: linear-gradient(180deg, #FFFFFF, #E2EAF8); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 2px #2456D8, 0 10px 14px -10px rgba(36, 86, 216, .7); }
+.etl-box.full .etl-box-label { border-color: #0B2C63; }
+.etl-box.full .etl-box-led { background: radial-gradient(circle at 35% 35%, #9DB8FF, #2456D8 65%); box-shadow: 0 0 8px rgba(36, 86, 216, .9); }
+@media (prefers-reduced-motion: reduce) { body.hk .page-body a.etl-box { transition: none; } body.hk .page-body a.etl-box:hover { transform: none; } }
+
+/* the engine page's lower row: the vault's drawers beside the receipt roll; stacked below wide screens so neither is squeezed */
+@media (max-width: 1180px) { body.hk .page-body .etl-desk { grid-template-columns: minmax(0, 1fr); } }

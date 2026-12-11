@@ -16,8 +16,10 @@ const head = ({ kicker = 'NIIS System', title, lede = '', actions = '' }) => `${
 // quick tabs to four pages that go with this one, only those the account may open. The page's own buttons move to the
 // right end of the tab row under the head (or, with no tabs, to a row of their own in the same place).
 const SHELF = {
-  admin: ['intake', 'process', 'field', 'users'], intake: ['process', 'field', 'submissions', 'niisanalytics'],
-  process: ['intake', 'niisanalytics', 'adminreports', 'field'], field: ['intake', 'process', 'staffroom', 'users'],
+  admin: ['etl', 'intake', 'field', 'users'], intake: ['etl', 'vault', 'process', 'load'],
+  process: ['etl', 'intake', 'vault', 'load'], field: ['intake', 'process', 'staffroom', 'users'],
+  // ETL's pages carry its stages as their quick tabs (owner, 10 Dec 2026)
+  etl: ['intake', 'vault', 'process', 'load'], vault: ['etl', 'intake', 'process', 'load'], load: ['etl', 'intake', 'vault', 'process'],
   niisanalytics: ['process', 'adminreports', 'intake', 'admin'], adminreports: ['niisanalytics', 'adminpapers', 'process', 'studio'],
   adminpapers: ['users', 'submissions', 'process', 'adminreports'], submissions: ['adminpapers', 'users', 'intake', 'inbox'],
   users: ['submissions', 'staffroom', 'settings', 'field'], studio: ['images', 'adminpapers', 'adminreports', 'settings'],
@@ -26,12 +28,13 @@ const SHELF = {
 };
 const SHELF_MORE = ['admin', 'intake', 'process', 'field', 'niisanalytics', 'adminreports', 'users', 'submissions', 'staffroom'];
 const SHELF_TAB = {
-  admin: ['/admin', 'Console'], intake: ['/admin/intake', 'Data Intake'], field: ['/admin/field', 'Field Teams'], process: ['/admin/process', 'ETL'],
+  admin: ['/admin', 'Console'], intake: ['/admin/intake', 'Extract'], field: ['/admin/field', 'Field Teams'], process: ['/admin/process', 'Transform'],
+  etl: ['/admin/etl', 'ETL'], vault: ['/admin/vault', 'Data Vault'], load: ['/admin/load', 'Load'],
   niisanalytics: ['/admin/analytics', 'Data Analytics'], adminreports: ['/admin/reports', 'ICT Reports'], adminpapers: ['/admin/papers', 'Research Papers'],
   submissions: ['/admin/submissions', 'Submissions'], users: ['/admin/users', 'Users'], studio: ['/admin/studio', 'Content Studio'],
   images: ['/admin/images', 'Image Library'], settings: ['/admin/settings', 'Settings & Audit'], staffroom: ['/staff', 'Staff Room'], inbox: ['/admin/inbox', 'Team Inbox'],
 };
-const STAFF_TABS = new Set(['admin', 'intake', 'field', 'process', 'niisanalytics', 'adminreports']);   // server.js staffMayOpen
+const STAFF_TABS = new Set(['admin', 'etl', 'intake', 'vault', 'load', 'field', 'process', 'niisanalytics', 'adminreports']);   // server.js staffMayOpen
 function mayOpen(ctx, key) {
   const has = (p) => (ctx.perms || []).includes(p);
   if (key === 'staffroom') return has('staff_room');
@@ -197,10 +200,12 @@ exports.overview = (ctx, { c, batches, auditRows, total, demo, real, indicators,
 // ---------------------------------------------------------------- Data Intake
 const signoffFields = () => `
   <label>Provider<input name="provider" maxlength="120" placeholder="e.g. Liberia Telecommunications Authority"></label>
+  <label>Data Vault section<select name="section"><option value="">Automatic (by provider)</option><option value="operators">Operators</option><option value="other">Other</option></select></label>
   <label class="check wide"><input type="checkbox" name="signed"> The provider has already signed off this series (Q10)</label>
   <label>Signed off by<input name="signoff_by" maxlength="120" placeholder="Name and position"></label>`;
-exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, domainLabels, domainOrder, wb, notice, tab, origin }) => {
+exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, domainLabels, domainOrder, wb, notice, tab, origin, interviews }) => {
   const M = [
+    ['interviews', 'pushpin', 'Field interviews', 'Sent from the NIIS Field app'],
     ['file', 'outbox', 'Upload a file', 'Excel, CSV or JSON, up to 4 MB'],
     ['paste', 'clipboard', 'Paste cells', 'Straight from Excel or Google Sheets'],
     ['link', 'globe-africa', 'Pull a link', 'Google Sheets, KoboToolbox, ODK, any CSV'],
@@ -260,12 +265,20 @@ exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, do
       <h3>Send rows</h3>
       <code class="cx-code">curl -X POST ${esc(origin)}/api/v1/intake \\
   -H "Authorization: Bearer niis_…" -H "Content-Type: application/json" \\
-  -d '{"title": "Monthly return", "rows": [
+  -d '{"title": "Monthly return", "section": "operators", "rows": [
         {"indicator": "mobile_subscriptions", "county": "National", "year": 2025, "value": 32.1},
         {"indicator": "internet_penetration", "county": "Bong", "year": 2025, "numerator": 112000, "denominator": 467000}
       ]}'</code>
       <p class="muted">A CSV body (Content-Type: text/csv) works too. The answer gives the batch reference, how many rows were accepted and why any were set aside. <span class="mono">GET /api/v1/intake/batch/&lt;reference&gt;</span> reports where a batch has got to.</p>
     </div>`,
+    interviews: interviews ? `<div><p>Each visit an officer finishes on a tablet comes straight into the Data Vault under <b>Interviews</b>. Nothing to pull.</p>
+      ${kpis([
+        { label: 'Interviews', value: fmt(interviews.n), href: '/admin/vault?section=interviews' },
+        { label: 'Waiting for supervisor', value: fmt(interviews.received), href: '/admin/field?status=received', hot: interviews.received > 0 },
+        { label: 'Accepted for NIIS', value: fmt(interviews.accepted), href: '/admin/vault?section=interviews&status=accepted' },
+        { label: 'Flagged', value: fmt(interviews.flagged), href: '/admin/field?status=flagged', hot: interviews.flagged > 0 },
+      ])}<p><a class="btn btn-ghost" href="/admin/field">Field Teams</a></p></div>`
+      : empty('The Field app’s store is not set up on this server, so its interviews cannot be shown here.'),
     portal: `<div><p>Data focal points (stakeholder accounts) send one value or a CSV file from <b>Submit data</b> in their workspace. Their rows join the next run of <b>Process new data</b> as one batch per provider, and their status goes back to them when a value is released or rejected.</p>
       <p>${c.pendingSubs ? `<b>${fmt(c.pendingSubs)}</b> portal rows are waiting for the next run.` : 'No portal rows are waiting.'} <a href="/admin/submissions">See every submission</a>.</p></div>`,
     sources: sources.length ? `<table class="data-table cx-table"><thead><tr><th>Source</th><th>Kind</th><th>Last pull</th><th></th></tr></thead><tbody>
@@ -278,8 +291,8 @@ exports.intake = (ctx, { batches, sources, c, keyCount, indicators, counties, do
       </tbody></table>` : empty('No linked sources yet. Pull a link or import open data with "Keep it as a linked source" ticked.'),
   };
   return shell(ctx, { title: 'Data Intake', active: 'intake', body: `
-  ${head({ title: 'Data Intake', lede: 'Eight ways in. Every one ends as a batch of raw rows, kept with its original file and its fingerprint, waiting to be processed.',
-    actions: `<a class="btn btn-ghost" href="/admin/intake/denominators">${icon('layers')} Denominators</a><a class="btn btn-ghost" href="/admin/intake/batches">${icon('database')} Every batch</a>` })}
+  ${head({ kicker: 'ETL · Extract', title: 'Data Intake', lede: brief(ctx, 'Step one of ETL: pull data in from every source. Figures come in eight ways and interviews come from the Field app; everything pulled stays in the Data Vault with its original file and fingerprint.', 'Pull data in from every source.'),
+    actions: `<form method="post" action="/admin/etl/pull" class="inline-form"><input type="hidden" name="back" value="/admin/intake?tab=${esc(t)}"><button class="btn btn-teal">${icon('cloudup')} Pull now</button></form><a class="btn btn-ghost" href="/admin/vault">${icon('database')} Data Vault</a><a class="btn btn-ghost" href="/admin/intake/denominators">${icon('layers')} Denominators</a><a class="btn btn-ghost" href="/admin/intake/batches">${icon('database')} Every batch</a>` })}
   ${noticeHtml(notice)}
   <nav class="cx-mail" aria-label="Ways to add data">${M.map(([key, pic, label, sub]) => `<a class="cx-env${key === t ? ' on' : ''}" href="/admin/intake?tab=${key}"${key === t ? ' aria-current="page"' : ''}>
     <i class="cx-env-air" aria-hidden="true">Via NIIS</i><i class="cx-env-stamp" aria-hidden="true"><i><img src="/img/icons/glass/${pic}.webp?v=${V()}" alt="" width="56" height="56" decoding="async"></i></i><i class="cx-env-mark" aria-hidden="true">NIIS</i><b>${esc(label)}</b><span>${esc(sub)}</span></a>`).join('')}</nav>
@@ -387,7 +400,7 @@ exports.denominators = (ctx, { rows, counties, notice }) => shell(ctx, { title: 
   </tbody></table>` : empty('No agreed table is loaded yet. Until one is, national rates are computed only from numerators and denominators the providers send.')}` });
 
 // ---------------------------------------------------------------- ETL (named Process & Publish until 9 Dec 2026)
-exports.process = (ctx, { values, c, runs, tabCounts, status, sev, q, run, rule, approvers, checks, notice }) => {
+exports.process = (ctx, { prep, values, c, runs, tabCounts, status, sev, q, run, rule, approvers, checks, notice }) => {
   const groups = [];
   const gmap = new Map();
   for (const v of values) {
@@ -404,9 +417,10 @@ exports.process = (ctx, { values, c, runs, tabCounts, status, sev, q, run, rule,
     rejected: `<button class="btn btn-ghost" name="action" value="reopen">Back to draft</button>`,
     suppressed: `<button class="btn btn-ghost" name="action" value="reject">Reject</button>`,
   }[status] || '';
-  return shell(ctx, { title: 'ETL', active: 'process', body: `
-  ${head({ title: 'ETL', lede: 'Run new data through the checks, review what comes out, approve it, and release it to the public data. Every release is logged, and a revised figure keeps its old value on record.' })}
+  return shell(ctx, { title: 'Transform', active: 'process', body: `
+  ${head({ kicker: 'ETL · Transform', title: 'Transform', lede: brief(ctx, 'Clean, sort and review: confirm the columns, run the twelve checks, and approve what passes. Approved values load into their indicator’s databank until they are released; every release is logged, and a revised figure keeps its old value on record.', 'Clean, check and approve new data.') })}
   ${noticeHtml(notice)}
+  ${require('./etl-views').prep(prep)}
   <section class="panel cx-run">
     <div class="cx-run-text"><h3>Where the data is</h3>${flow(c, c.published)}
     <p class="muted">Release rule: <b>${rule === 'two_person' ? 'two people' : 'one person'}</b>. ${rule === 'two_person' ? 'A value approved by one administrator is released by another, as the System Plan sets out.' : 'The administrator who approves may also release.'} ${ctx.perms.includes('manage_settings') ? '<a href="/admin/settings">Change</a>' : ''}</p></div>
@@ -447,7 +461,7 @@ exports.run = (ctx, { run, batches, by, checks }) => {
   const dur = run.finished_at ? Math.max(0, (new Date(run.finished_at) - new Date(run.started_at)) / 1000) : null;
   const tallyChips = (t) => Object.entries(t || {}).map(([q, x]) => `<span class="cx-tally"><b class="cx-q cx-q-${x.fail ? 'fail' : x.warn ? 'warn' : x.pass ? 'pass' : 'na'}" title="${esc(checks[q] || q)}">${esc(q)}</b> ${esc(checks[q] || '')}: ${[x.pass ? `${x.pass} passed` : '', x.warn ? `${x.warn} flagged` : '', x.fail ? `${x.fail} failed` : '', x.na ? `${x.na} not applicable` : ''].filter(Boolean).join(', ') || 'not run'}</span>`).join('');
   return shell(ctx, { title: 'Run #' + run.id, active: 'process', body: `
-  ${head({ kicker: 'NIIS System · ETL', title: `Run #${run.id}`, lede: `${esc(fmtTs(run.started_at))}${by ? ' · started by ' + esc(by) : ''}${dur != null ? ` · ${dur < 1 ? 'under a second' : Math.round(dur) + ' seconds'}` : ''}`,
+  ${head({ kicker: 'ETL · Transform', title: `Run #${run.id}`, lede: `${esc(fmtTs(run.started_at))}${by ? ' · started by ' + esc(by) : ''}${dur != null ? ` · ${dur < 1 ? 'under a second' : Math.round(dur) + ' seconds'}` : ''}`,
     actions: `<a class="btn btn-teal" href="/admin/process?run=${run.id}">Review its values</a>` })}
   ${run.status === 'failed' ? `<div class="alert alert-error">This run stopped: ${esc(run.error || 'unknown error')}. Nothing from it was published.</div>` : ''}
   ${kpis([{ label: 'Values produced', value: fmt(s.values), href: `/admin/process?run=${run.id}` }, { label: 'Clean', value: fmt(s.ok), href: `/admin/process?run=${run.id}&sev=ok` }, { label: 'Flagged', value: fmt(s.warn), hot: s.warn > 0, href: `/admin/process?run=${run.id}&sev=warn` }, { label: 'Failed', value: fmt(s.fail), hot: s.fail > 0, href: `/admin/process?run=${run.id}&sev=fail` }, { label: 'National figures computed', value: fmt(s.derived), href: `/admin/process?run=${run.id}` }, { label: 'Earlier drafts replaced', value: fmt(s.superseded), href: '/admin/process?status=superseded' }])}
@@ -807,4 +821,4 @@ exports.audit = (ctx, { rows }) => shell(ctx, { title: 'Audit log', active: 'set
   </tbody></table>` : empty('No actions recorded yet.')}` });
 
 // the page parts, for console pages built outside this file (field/admin.js, the NIIS Field app)
-exports._parts = { shell, head, tabs, empty, pill, kv, kpis, noticeHtml };
+exports._parts = { shell, head, tabs, empty, pill, kv, kpis, noticeHtml, cabinet, bpill, vpill, METHOD, placeOf, checkChips, receipt, SEV };

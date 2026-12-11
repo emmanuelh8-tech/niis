@@ -389,6 +389,13 @@ function serveStatic(res, relPath) {
 const niis = createConsole({
   sdb, cache, views, send, json, redirect, parseForm, readBody, readBodyBuffer, hasPerm, refreshIndicators, refreshYears, getSetting, setSetting,
   parseMultipart: imagestore.parseMultipart, DOMAIN_LABELS, DOMAIN_ORDER, ROOT: __dirname, hashPassword,
+  // the interviews for ETL's Data Vault, from the Field app's store (fieldStore is set up below; this runs per request)
+  fieldData: async () => {
+    const S = await fieldStore();
+    if (!S || S.mode === 'missing') return null;
+    const [visits, officers] = await Promise.all([S.listVisits(5000), S.listOfficers()]);
+    return { visits, officers, reviewReady: !!S.reviewReady };
+  },
   siteContent: () => ({
     hero_title: getContent('hero_title'), hero_sub: getContent('hero_sub'), about_mission: getContent('about_mission'), key_numbers: getContent('key_numbers'),
     home_video: getContent('home_video'), home_video_title: getContent('home_video_title'), home_video_caption: getContent('home_video_caption'),
@@ -399,12 +406,14 @@ const niis = createConsole({
 });
 
 // ---------- what a NIIS Staff account (permission console_work) may open in the console (owner, 9 Dec 2026): the working
-// tabs (Data Intake, Field Teams visits, ETL without the release, Data Analytics, ICT Reports as drafts). Users, Settings & Audit,
+// tabs (Data Intake, Field Teams visits, ETL without the release, Data Analytics, ICT Reports as drafts); since 10 Dec 2026
+// also ETL's own pages: the engine, Pull now, the Data Vault (and moving a batch between its sections) and the databanks. Users, Settings & Audit,
 // Content Studio, Image Library, Research Papers, Submissions, field officers' and supervisors' management, linked-source
 // settings, publishing a report and the release stay with administrators. The release is refused again in niis/console.js.
 function staffMayOpen(method, p) {
   if (method === 'GET' || method === 'HEAD') {
     return p === '/admin' || p === '/admin/intake' || p === '/admin/intake/batches' || p === '/admin/intake/denominators'
+      || p === '/admin/etl' || p === '/admin/vault' || p === '/admin/load'
       || /^\/admin\/intake\/batch\/\d+(\/file)?$/.test(p)
       || p === '/admin/process' || /^\/admin\/process\/run\/\d+$/.test(p)
       || p === '/admin/analytics' || p === '/admin/reports' || /^\/admin\/reports\/\d+$/.test(p)
@@ -416,6 +425,7 @@ function staffMayOpen(method, p) {
   return /^\/admin\/intake\/(upload|paste|link|opendata|form)$/.test(p)
     || /^\/admin\/intake\/batch\/\d+\/(map|signoff|archive|discard)$/.test(p)
     || /^\/admin\/intake\/source\/\d+\/pull$/.test(p)
+    || p === '/admin/etl/pull' || /^\/admin\/vault\/batch\/\d+\/section$/.test(p)
     || p === '/admin/process/run' || p === '/admin/process/decide'
     || p === '/admin/reports/generate' || p === '/admin/reports/upload' || /^\/admin\/reports\/\d+\/update$/.test(p)
     || /^\/admin\/field\/visits\/[0-9a-f-]{36}\/(accept|return)$/.test(p);

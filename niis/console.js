@@ -9,6 +9,7 @@ const intake = require('./intake');
 const { runPipeline, CHECKS } = require('./pipeline');
 const R = require('./report');
 const V = require('./console-views');
+const VE = require('./etl-views');
 
 class UserError extends Error {}
 const chunk = (xs, n) => { const out = []; for (let i = 0; i < xs.length; i += n) out.push(xs.slice(i, i + n)); return out; };
@@ -55,6 +56,37 @@ module.exports = function createConsole(d) {
     return fs.readFileSync(full);
   }
 
+  // ---------------------------------------------------------------- the Data Vault's sections (owner, 10 Dec 2026)
+  // Every record NIIS takes in stays in the Data Vault, filed under a section: Interviews (the Field app's visits),
+  // Operators (returns from the licensed operators) and Other (everything else). A batch carries its section in its
+  // mapping ("vault"); a provider filed under Operators once is filed there again unless someone chooses otherwise.
+  const SECTIONS = ['operators', 'other'];
+  const sectionOf = (b) => (b && b.mapping && b.mapping.vault === 'operators' ? 'operators' : 'other');
+  // the interviews come from the Field app's own store (field/store.js), whichever store this server uses
+  const fieldData = async () => { try { return d.fieldData ? await d.fieldData() : null; } catch { return null; } };
+  function vaultTally(batches, fd) {
+    const t = { interviews: { n: 0, received: 0, accepted: 0, flagged: 0, returned: 0, ready: !!fd },
+      operators: { n: 0, rows: 0, waiting: 0, providers: new Set() }, other: { n: 0, rows: 0, waiting: 0, providers: new Set() } };
+    for (const b of batches) {
+      const x = t[sectionOf(b)];
+      x.n++; x.rows += b.row_count || 0;
+      if (b.status === 'mapping' || b.status === 'received') x.waiting++;
+      if (b.provider) x.providers.add(b.provider);
+    }
+    for (const v of (fd && fd.visits) || []) { t.interviews.n++; const k = v.status || 'received'; if (k in t.interviews) t.interviews[k]++; }
+    t.operators.providers = t.operators.providers.size; t.other.providers = t.other.providers.size;
+    t.records = t.interviews.n + t.operators.rows + t.other.rows;
+    return t;
+  }
+  async function sectionFor(provider, asked) {
+    if (SECTIONS.includes(asked)) return asked;
+    if (!provider) return 'other';
+    try {
+      const [last] = await sdb.sel(`niis_batches?select=mapping&provider=eq.${sdb.enc(provider)}&order=created_at.desc&limit=1`);
+      return sectionOf(last);
+    } catch { return 'other'; }
+  }
+
   // ---------------------------------------------------------------- batches
   async function insertRows(batchId, rows) {
     for (const part of chunk(rows, 500)) await sdb.ins('niis_raw_rows', part.map((r) => ({ batch_id: batchId, ...r })));
@@ -82,7 +114,7 @@ module.exports = function createConsole(d) {
     return [];
   }
   // a file, a paste or a link: kept, read, its columns recognised; it waits on its page for the mapping to be confirmed
-  async function batchFromBuffer(user, { method, buf, fileName, title, provider, sourceUrl, signoffBy, sourceId }) {
+  async function batchFromBuffer(user, { method, buf, fileName, title, provider, sourceUrl, signoffBy, sourceId, section }) {
     if (!buf || !buf.length) throw new UserError('There is nothing in that file.');
     if (buf.length > intake.MAX_BYTES) throw new UserError('That file is larger than 4 MB. Split it and send each part.');
     let table;
@@ -98,7 +130,8 @@ module.exports = function createConsole(d) {
     if (dup) throw new UserError(`This exact file was already received as batch ${dup.ref}. It was not added twice.`);
     const ref = intake.batchRef();
     const file_path = await keepRaw(ref, fileName, buf, MIME[table.kind]);
-    const mapping = { sheet: si, sheets: table.sheets.map((s) => s.name), headerRow: m.headerRow, layout: m.layout, cols: m.cols, melt: m.melt, defaults: {}, source_id: sourceId || null };
+    const mapping = { sheet: si, sheets: table.sheets.map((s) => s.name), headerRow: m.headerRow, layout: m.layout, cols: m.cols, melt: m.melt, defaults: {}, source_id: sourceId || null,
+      vault: await sectionFor(provider, section) };
     const [b] = await sdb.ins('niis_batches', [{
       ref, method, title: String(title || fileName || 'Untitled batch').slice(0, 160), provider: provider || null, source_url: sourceUrl || null,
       file_name: String(fileName || '').slice(0, 160), file_type: table.kind, file_path, sha256: sha, byte_size: buf.length, mapping, status: 'mapping',
@@ -126,7 +159,7 @@ module.exports = function createConsole(d) {
     if (!mb.rows.length) throw new UserError('No rows were found under the header row.');
     await sdb.del('niis_raw_rows', `batch_id=eq.${b.id}`);
     await insertRows(b.id, mb.rows);
-    const keep = { ...mapping, melt: mb.mapping.melt };
+    const keep = { ...mapping, melt: mb.mapping.melt, vault: mapping.vault || sectionOf(b) };
     await sdb.upd('niis_batches', `id=eq.${b.id}`, { status: 'received', row_count: mb.rows.length, mapping: keep });
     if (mapping.source_id) {
       const [src] = await sdb.sel(`niis_sources?select=id,config&id=eq.${Number(mapping.source_id)}`);
@@ -136,7 +169,7 @@ module.exports = function createConsole(d) {
     return mb;
   }
   // structured rows (open data, a form, an API push, the portal): straight into raw data
-  async function batchFromRecords(user, { method, title, provider, sourceUrl, records, defaults, original, originalName, signoffBy, mapping }) {
+  async function batchFromRecords(user, { method, title, provider, sourceUrl, records, defaults, original, originalName, signoffBy, mapping, section }) {
     const sha = intake.sha256(original);
     if (method !== 'form') { const dup = await dupOf(sha); if (dup) throw new UserError(`The same data was already received as batch ${dup.ref}.`); }
     const ref = intake.batchRef();
@@ -145,7 +178,7 @@ module.exports = function createConsole(d) {
     const rows = records.map((x) => intake.resolve(x, r, defaults || {}));
     const [b] = await sdb.ins('niis_batches', [{
       ref, method, title: String(title).slice(0, 160), provider: provider || null, source_url: sourceUrl || null, file_name: originalName,
-      file_type: /\.json$/.test(originalName) ? 'json' : 'csv', file_path, sha256: sha, byte_size: original.length, mapping: mapping || { defaults },
+      file_type: /\.json$/.test(originalName) ? 'json' : 'csv', file_path, sha256: sha, byte_size: original.length, mapping: { ...(mapping || { defaults }), vault: await sectionFor(provider, section) },
       row_count: rows.length, status: 'received', created_by: user && user.id ? user.id : null,
       ...(signoffBy ? { signoff_by: signoffBy.slice(0, 120), signoff_at: nowIso(), signoff_note: 'Recorded at intake' } : {}),
     }], true);
@@ -167,7 +200,7 @@ module.exports = function createConsole(d) {
       const ref = intake.batchRef();
       const file_path = await keepRaw(ref, 'portal-submissions.json', original, MIME.json);
       const [b] = await sdb.ins('niis_batches', [{ ref, method: 'portal', title: `Provider portal: ${provider}`, provider, file_name: 'portal-submissions.json', file_type: 'json',
-        file_path, sha256: intake.sha256(original), byte_size: original.length, mapping: { portal: true }, row_count: list.length, status: 'received', created_by: user ? user.id : null }], true);
+        file_path, sha256: intake.sha256(original), byte_size: original.length, mapping: { portal: true, vault: await sectionFor(provider) }, row_count: list.length, status: 'received', created_by: user ? user.id : null }], true);
       await insertRows(b.id, list.map((s, i) => ({
         row_no: i + 1, indicator_text: s.indicator_code, indicator_code: cache.indicatorByCode.has(s.indicator_code) ? s.indicator_code : null,
         county_text: s.county_id ? countyName(s.county_id) : 'National', county_id: s.county_id || null, level: s.county_id ? 'county' : 'national',
@@ -178,6 +211,51 @@ module.exports = function createConsole(d) {
       made.push(b);
     }
     return made;
+  }
+
+  // a linked source pulled again: { batch } when something new came in, { unchanged } when the file is the same, { error }
+  async function pullSource(user, src) {
+    try {
+      let b;
+      if (src.kind === 'world_bank') {
+        const wb = await intake.worldBankSeries(src.config.series, src.config.from || 2010);
+        if (intake.sha256(wb.raw) === src.last_sha256) { await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_status: 'No change since the last pull' }); return { unchanged: true }; }
+        ({ batch: b } = await batchFromRecords(user, { method: 'open_data', title: `World Bank ${wb.series}: ${wb.name}`.slice(0, 160), provider: src.provider, sourceUrl: wb.url, records: wb.records,
+          defaults: { indicator: src.config.indicator }, original: wb.raw, originalName: `worldbank-${wb.series}.json`, mapping: { series: wb.series, indicator: src.config.indicator } }));
+      } else {
+        const got = await intake.safeFetch(src.url);
+        if (intake.sha256(got.buf) === src.last_sha256) { await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_status: 'No change since the last pull' }); return { unchanged: true }; }
+        b = await batchFromBuffer(user, { method: 'url', buf: got.buf, fileName: got.name, title: src.name, provider: src.provider, sourceUrl: src.url, sourceId: src.id, section: src.config && src.config.vault });
+        // the mapping confirmed last time is used again when the columns are the same
+        const saved = src.config && src.config.mapping;
+        if (saved) {
+          const t = intake.readTable(got.buf, got.name); const s = t.sheets[saved.sheet] || t.sheets[0];
+          const heads = (s.rows[saved.headerRow] || []).map((h) => String(h || '').trim());
+          if (JSON.stringify(heads) === JSON.stringify(saved.headers)) { try { await commitBatch(user, b, { ...saved, source_id: src.id }); } catch {} }
+        }
+      }
+      await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_sha256: b.sha256, last_status: 'Pulled into ' + b.ref });
+      return { batch: b };
+    } catch (e) {
+      await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_status: 'Failed: ' + String(e.message).slice(0, 160) }).catch(() => {});
+      if (!(e instanceof UserError)) console.error('[niis pull]', src.name, e.message);
+      return { error: e instanceof UserError ? e.message : `${src.name}: ${e.message}` };
+    }
+  }
+  // ETL · Extract, all at once (owner, 10 Dec 2026): every active linked source pulled again, and the provider portal's
+  // waiting rows filed as batches. Interviews need no pull: the tablets send each visit to the Data Vault as it is finished.
+  async function pullAll(user) {
+    const sources = await sdb.sel('niis_sources?select=*&active=eq.true&order=id');
+    const out = { batches: [], unchanged: 0, failed: [], portal: 0 };
+    for (const src of sources) {
+      const r = await pullSource(user, src);
+      if (r.batch) out.batches.push(r.batch); else if (r.unchanged) out.unchanged++; else out.failed.push(r.error);
+    }
+    const portal = await gatherPortal(user);
+    out.portal = portal.length;
+    out.batches.push(...portal);
+    audit(user, 'etl.pull', `${out.batches.length} new batch${out.batches.length === 1 ? '' : 'es'}`, { sources: sources.length, unchanged: out.unchanged, failed: out.failed.length, portal: out.portal });
+    return { ...out, sources: sources.length };
   }
 
   // ---------------------------------------------------------------- Process new data
@@ -446,7 +524,7 @@ module.exports = function createConsole(d) {
           numerator_text: x.numerator == null ? '' : String(x.numerator), denominator_text: x.denominator == null ? '' : String(x.denominator),
           unit_text: x.unit ? String(x.unit) : '', source: x.source ? String(x.source).slice(0, 200) : '', breakdown: x.breakdown ? String(x.breakdown) : '',
         }));
-        const { batch, rows } = await batchFromRecords(actor, { method: 'api', title: String(body.title || `API push: ${k.provider}`), provider: k.provider, records, defaults: {}, original: buf, originalName: 'api-push.json' });
+        const { batch, rows } = await batchFromRecords(actor, { method: 'api', title: String(body.title || `API push: ${k.provider}`), provider: k.provider, records, defaults: {}, original: buf, originalName: 'api-push.json', section: body.section });
         const t = tallyRows(rows);
         json(res, 201, { ok: true, batch: batch.ref, status: 'received', rows: rows.length, accepted: (t.ok || 0) + (t.flagged || 0), rejected: t.rejected || 0,
           issues: rows.filter((r) => r.notes).slice(0, 100).map((r) => ({ row: r.row_no, status: r.status, notes: r.notes })) });
@@ -505,12 +583,13 @@ module.exports = function createConsole(d) {
 
       // ===== Data Intake
       if (want('/admin/intake') && !isPost) {
-        const [batches, sources, c, keys] = await Promise.all([
+        const [batches, sources, c, keys, fd] = await Promise.all([
           sdb.sel('niis_batches?select=id,ref,title,method,provider,status,row_count,created_at,signoff_at&order=created_at.desc&limit=25'),
-          sdb.sel('niis_sources?select=*&order=created_at.desc'), counts(), sdb.sel('niis_api_keys?select=id&revoked_at=is.null'),
+          sdb.sel('niis_sources?select=*&order=created_at.desc'), counts(), sdb.sel('niis_api_keys?select=id&revoked_at=is.null'), fieldData(),
         ]);
         return page(res, 200, V.intake(ctx, { batches, sources, c, keyCount: keys.length, indicators: cache.indicators, counties: cache.counties,
-          domainLabels: DOMAIN_LABELS, domainOrder: DOMAIN_ORDER, wb: intake.WB_SUGGESTIONS, notice, tab: url.searchParams.get('tab') || 'file', origin: ctx.origin }));
+          domainLabels: DOMAIN_LABELS, domainOrder: DOMAIN_ORDER, wb: intake.WB_SUGGESTIONS, notice, tab: url.searchParams.get('tab') || 'file', origin: ctx.origin,
+          interviews: fd ? vaultTally([], fd).interviews : null }));
       }
       if (want('/admin/intake/batches') && !isPost) {
         const st = url.searchParams.get('status') || '';
@@ -525,12 +604,12 @@ module.exports = function createConsole(d) {
           for (const q of parts) { if (q.filename == null) f[q.name] = q.data.toString('utf8'); else if (q.name === 'file' && q.data.length) { buf = q.data; fileName = String(q.filename).slice(0, 160); } }
           if (!buf) return back(res, '/admin/intake', 'Choose a file to upload.');
         } else f = parseForm(await readBody(req));
-        const provider = String(f.provider || '').trim().slice(0, 120), signoffBy = f.signed === 'on' ? String(f.signoff_by || provider || 'the provider').trim() : '';
+        const provider = String(f.provider || '').trim().slice(0, 120), signoffBy = f.signed === 'on' ? String(f.signoff_by || provider || 'the provider').trim() : ''; const section = SECTIONS.includes(f.section) ? f.section : '';
         let b;
         if (p === '/admin/intake/paste') {
           const text = String(f.text || '');
           if (!text.trim()) return back(res, '/admin/intake?tab=paste', 'Paste the cells first.');
-          b = await batchFromBuffer(user, { method: 'paste', buf: Buffer.from(text, 'utf8'), fileName: 'pasted-cells.tsv', title: f.title || 'Pasted cells', provider, signoffBy });
+          b = await batchFromBuffer(user, { method: 'paste', buf: Buffer.from(text, 'utf8'), fileName: 'pasted-cells.tsv', title: f.title || 'Pasted cells', provider, signoffBy, section });
         } else if (p === '/admin/intake/link') {
           const u = String(f.url || '').trim();
           if (!u) return back(res, '/admin/intake?tab=link', 'Give the link.');
@@ -538,13 +617,13 @@ module.exports = function createConsole(d) {
           try { got = await intake.safeFetch(u); } catch (e) { return back(res, '/admin/intake?tab=link', e.message); }
           let sourceId = null;
           if (f.keep === 'on') {
-            const [src] = await sdb.ins('niis_sources', [{ name: String(f.title || got.name).slice(0, 120), kind: 'url', url: u, provider: provider || null, created_by: user.id }], true);
+            const [src] = await sdb.ins('niis_sources', [{ name: String(f.title || got.name).slice(0, 120), kind: 'url', url: u, provider: provider || null, config: section ? { vault: section } : {}, created_by: user.id }], true);
             sourceId = src.id;
           }
-          b = await batchFromBuffer(user, { method: 'url', buf: got.buf, fileName: got.name, title: f.title || got.name, provider, sourceUrl: u, signoffBy, sourceId });
+          b = await batchFromBuffer(user, { method: 'url', buf: got.buf, fileName: got.name, title: f.title || got.name, provider, sourceUrl: u, signoffBy, sourceId, section });
           if (sourceId) await sdb.upd('niis_sources', `id=eq.${sourceId}`, { last_pulled_at: nowIso(), last_sha256: b.sha256, last_status: 'Pulled into ' + b.ref });
         } else {
-          b = await batchFromBuffer(user, { method: 'file', buf, fileName, title: f.title || fileName, provider, signoffBy });
+          b = await batchFromBuffer(user, { method: 'file', buf, fileName, title: f.title || fileName, provider, signoffBy, section });
         }
         return redirect(res, `/admin/intake/batch/${b.id}`);
       }
@@ -570,7 +649,7 @@ module.exports = function createConsole(d) {
         const original = Buffer.from(JSON.stringify({ entered_by: user.name, at: nowIso(), ...rec }, null, 1));
         const provider = String(f.provider || '').trim().slice(0, 120);
         const { batch, rows } = await batchFromRecords(user, { method: 'form', title: `Form entry: ${indName(f.indicator)}, ${rec.county_text} ${rec.period_text}`, provider,
-          records: [rec], defaults: {}, original, originalName: 'form-entry.json', signoffBy: f.signed === 'on' ? String(f.signoff_by || provider || 'the provider') : '' });
+          records: [rec], defaults: {}, original, originalName: 'form-entry.json', section: f.section, signoffBy: f.signed === 'on' ? String(f.signoff_by || provider || 'the provider') : '' });
         return back(res, '/admin/intake?tab=form', rows[0].status === 'rejected' ? `Added as ${batch.ref}, but the row was set aside: ${rows[0].notes}` : `Added as ${batch.ref}. It joins the next run.`);
       }
       const bm = /^\/admin\/intake\/batch\/(\d+)(?:\/(map|signoff|archive|discard|file))?$/.exec(p);
@@ -651,32 +730,10 @@ module.exports = function createConsole(d) {
         if (!src) return page(res, 404, views.notFound(ctx));
         if (sm[2] === 'toggle') { await sdb.upd('niis_sources', `id=eq.${src.id}`, { active: !src.active }); return back(res, '/admin/intake?tab=sources', src.active ? 'Linked source paused.' : 'Linked source resumed.'); }
         if (sm[2] === 'delete') { await sdb.del('niis_sources', `id=eq.${src.id}`); audit(user, 'source.delete', src.name); return back(res, '/admin/intake?tab=sources', 'Linked source removed. Its batches stay on record.'); }
-        try {
-          let b;
-          if (src.kind === 'world_bank') {
-            const wb = await intake.worldBankSeries(src.config.series, src.config.from || 2010);
-            if (intake.sha256(wb.raw) === src.last_sha256) { await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_status: 'No change since the last pull' }); return back(res, '/admin/intake?tab=sources', `${src.name}: no change since the last pull.`); }
-            ({ batch: b } = await batchFromRecords(user, { method: 'open_data', title: `World Bank ${wb.series}: ${wb.name}`.slice(0, 160), provider: src.provider, sourceUrl: wb.url, records: wb.records,
-              defaults: { indicator: src.config.indicator }, original: wb.raw, originalName: `worldbank-${wb.series}.json`, mapping: { series: wb.series, indicator: src.config.indicator } }));
-          } else {
-            const got = await intake.safeFetch(src.url);
-            if (intake.sha256(got.buf) === src.last_sha256) { await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_status: 'No change since the last pull' }); return back(res, '/admin/intake?tab=sources', `${src.name}: no change since the last pull.`); }
-            b = await batchFromBuffer(user, { method: 'url', buf: got.buf, fileName: got.name, title: src.name, provider: src.provider, sourceUrl: src.url, sourceId: src.id });
-            // the mapping confirmed last time is used again when the columns are the same
-            const saved = src.config && src.config.mapping;
-            if (saved) {
-              const t = intake.readTable(got.buf, got.name); const s = t.sheets[saved.sheet] || t.sheets[0];
-              const heads = (s.rows[saved.headerRow] || []).map((h) => String(h || '').trim());
-              if (JSON.stringify(heads) === JSON.stringify(saved.headers)) { try { await commitBatch(user, b, { ...saved, source_id: src.id }); } catch {} }
-            }
-          }
-          await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_sha256: b.sha256, last_status: 'Pulled into ' + b.ref });
-          return redirect(res, `/admin/intake/batch/${b.id}`);
-        } catch (e) {
-          await sdb.upd('niis_sources', `id=eq.${src.id}`, { last_pulled_at: nowIso(), last_status: 'Failed: ' + String(e.message).slice(0, 160) });
-          if (e instanceof UserError) return back(res, '/admin/intake?tab=sources', e.message);
-          return back(res, '/admin/intake?tab=sources', `${src.name}: ${e.message}`);
-        }
+        const r = await pullSource(user, src);
+        if (r.error) return back(res, '/admin/intake?tab=sources', r.error);
+        if (r.unchanged) return back(res, '/admin/intake?tab=sources', `${src.name}: no change since the last pull.`);
+        return redirect(res, `/admin/intake/batch/${r.batch.id}`);
       }
       if (want('/admin/intake/denominators')) {
         if (isPost) {
@@ -703,6 +760,67 @@ module.exports = function createConsole(d) {
         return page(res, 200, V.denominators(ctx, { rows, counties: cache.counties, notice }));
       }
 
+      // ===== ETL: the engine (owner, 10 Dec 2026). Extract (Data Intake and the interviews) → the Data Vault, where every
+      // record stays → Transform (columns, the twelve checks, review) → Load (checked values in their indicator's databank
+      // until they are released). Every earlier page and address works as before; these pages tie them together.
+      if (want('/admin/etl') && !isPost) {
+        const [c, sources, batches, fd, held, auditRows] = await Promise.all([
+          counts(), sdb.sel('niis_sources?select=id,active,last_pulled_at&order=id').catch(() => []),
+          sdb.sel('niis_batches?select=id,status,row_count,mapping&limit=5000').catch(() => []), fieldData(),
+          sdb.sel('niis_staged?select=indicator_code&status=eq.approved&limit=10000').catch(() => []),
+          sdb.sel('niis_audit?select=*&order=created_at.desc&limit=80').catch(() => []),
+        ]);
+        return page(res, 200, VE.hub(ctx, { c, sources, vault: vaultTally(batches, fd), held, fd,
+          auditRows: auditRows.filter((a) => /^(intake|batch|source|process|review|release|etl|vault|denominator)/.test(a.action)).slice(0, 8), notice }));
+      }
+      if (want('/admin/etl/pull') && isPost) {
+        const f = parseForm(await readBody(req));
+        const ret = /^\/admin\/(etl|intake|vault)(\?|$)/.test(String(f.back || '')) ? String(f.back) : '/admin/etl';
+        const r = await pullAll(user);
+        const parts = [
+          r.sources ? `${r.sources} linked source${r.sources === 1 ? '' : 's'} pulled${r.unchanged ? ` (${r.unchanged} unchanged)` : ''}` : 'No linked sources to pull',
+          r.portal ? `${r.portal} portal batch${r.portal === 1 ? '' : 'es'} filed` : '',
+          `${r.batches.length} new batch${r.batches.length === 1 ? '' : 'es'} in the Data Vault`,
+        ].filter(Boolean);
+        return back(res, ret, parts.join('; ') + '.' + (r.failed.length ? ' Could not pull: ' + r.failed.slice(0, 3).join(' | ') + '.' : ''));
+      }
+      if (want('/admin/vault') && !isPost) {
+        const sp = (k) => String(url.searchParams.get(k) || '');
+        const section = ['interviews', 'operators', 'other'].includes(sp('section')) ? sp('section') : '';
+        const [batches, fd, c] = await Promise.all([
+          sdb.sel('niis_batches?select=id,ref,title,method,provider,status,row_count,created_at,signoff_at,mapping,file_name&order=created_at.desc&limit=5000'),
+          fieldData(), counts(),
+        ]);
+        return page(res, 200, VE.vault(ctx, { section, batches: batches.map((b) => ({ ...b, section: sectionOf(b) })), fd, tally: vaultTally(batches, fd), c,
+          q: sp('q').trim().slice(0, 80), sort: ['old', 'provider', 'rows'].includes(sp('sort')) ? sp('sort') : 'new',
+          status: sp('status').slice(0, 20), place: sp('place').slice(0, 20), notice }));
+      }
+      const vm = /^\/admin\/vault\/batch\/(\d+)\/section$/.exec(p);
+      if (vm && isPost) {
+        const f = parseForm(await readBody(req));
+        const ret = /^\/admin\/vault(\?|$)/.test(String(f.back || '')) ? String(f.back) : '/admin/vault';
+        const [b] = await sdb.sel(`niis_batches?select=id,ref,mapping,provider&id=eq.${Number(vm[1])}`);
+        if (!b) return back(res, ret, 'That batch is not in the Data Vault.');
+        if (!SECTIONS.includes(f.section)) return back(res, ret, 'Choose Operators or Other.');
+        if (sectionOf(b) === f.section) return back(res, ret, `Batch ${b.ref} is already under ${f.section === 'operators' ? 'Operators' : 'Other'}.`);
+        await sdb.upd('niis_batches', `id=eq.${b.id}`, { mapping: { ...(b.mapping || {}), vault: f.section } });
+        audit(user, 'vault.section', b.ref, { to: f.section, provider: b.provider || null });
+        return back(res, ret, `Batch ${b.ref} moved to ${f.section === 'operators' ? 'Operators' : 'Other'}.${b.provider ? ` New data from ${b.provider} goes there too.` : ''}`);
+      }
+      if (want('/admin/load') && !isPost) {
+        const code = cache.indicatorByCode.has(url.searchParams.get('ind')) ? url.searchParams.get('ind') : '';
+        const [held, cov, released, approvers] = await Promise.all([
+          sdb.sel(`niis_staged?select=id,indicator_code,county_id,year,value,method,coverage,severity,checks,published_value,approved_by,approved_at,decision_note,batch_ids&status=eq.approved${code ? '&indicator_code=eq.' + sdb.enc(code) : ''}&order=indicator_code,year.desc,county_id.nullsfirst&limit=10000`),
+          coverage(), sdb.sel(`niis_staged?select=indicator_code,released_at&status=eq.released${code ? '&indicator_code=eq.' + sdb.enc(code) : ''}&limit=20000`).catch(() => []),
+          sdb.sel('users?select=id,name&role=in.(admin,staff)'),
+        ]);
+        const bIds = [...new Set(held.flatMap((v) => v.batch_ids || []))];
+        const bs = code && bIds.length ? await sdb.sel(`niis_batches?select=id,ref,method,signoff_at,provider&id=in.(${bIds.join(',')})`) : [];
+        return page(res, 200, VE.load(ctx, { code, held, cov, released, approvers: new Map(approvers.map((a) => [a.id, a.name])), batches: new Map(bs.map((b) => [Number(b.id), b])),
+          show: url.searchParams.get('show') === 'all' ? 'all' : 'held', rule: getSetting('niis_release_rule') || 'two_person', checks: CHECKS,
+          indicators: cache.indicators, domainLabels: DOMAIN_LABELS, domainOrder: DOMAIN_ORDER, notice }));
+      }
+
       // ===== ETL (Process & Publish)
       if (want('/admin/process/run') && isPost) {
         const wantsJson = /json/.test(String(req.headers.accept || ''));
@@ -719,12 +837,19 @@ module.exports = function createConsole(d) {
       }
       if (want('/admin/process/decide') && isPost) {
         const f = parseForm(await readBody(req));
-        const ret = String(f.back || '/admin/process').startsWith('/admin/process') ? f.back || '/admin/process' : '/admin/process';
+        const ret = /^\/admin\/(process|load)(\?|$)/.test(String(f.back || '')) ? String(f.back) : '/admin/process';
         try {
           if (f.action === 'release') {
             // NIIS Staff check and approve; only an administrator releases (owner, 9 Dec 2026)
             if (!hasPerm(user, 'manage_users')) return back(res, ret, 'Only an administrator releases values to the public data.');
-            const r = await release(user, idsFrom(f));
+            let ids = idsFrom(f);
+            // a databank page releases only its own indicator, never everything (an unknown bank releases nothing)
+            if (!ids.length && f.bank) {
+              if (!cache.indicatorByCode.has(f.bank)) return back(res, ret, 'There is no databank with that name.');
+              ids = (await sdb.sel(`niis_staged?select=id&status=eq.approved&indicator_code=eq.${sdb.enc(f.bank)}&limit=5000`)).map((x) => x.id);
+              if (!ids.length) return back(res, ret, 'This databank holds no approved values.');
+            }
+            const r = await release(user, ids);
             return back(res, ret, `Released ${r.released} values to the published data${r.revisions ? `, ${r.revisions} of them revisions (logged)` : ''}.${r.skipped.length ? ' Not released: ' + r.skipped.join('; ') + '.' : ''}`);
           }
           const r = await decide(user, idsFrom(f), f.action, String(f.note || '').trim().slice(0, 1000));
@@ -750,13 +875,16 @@ module.exports = function createConsole(d) {
         const run = intParam(url.searchParams.get('run'));
         const codes = q ? cache.indicators.filter((i) => i.name.toLowerCase().includes(q) || i.code.includes(q)).map((i) => i.code).slice(0, 60) : null;
         const filter = `status=eq.${status}${sev ? '&severity=eq.' + sev : ''}${run ? '&run_id=eq.' + run : ''}${codes ? (codes.length ? `&indicator_code=in.(${codes.map(sdb.enc).join(',')})` : '&indicator_code=eq.__none__') : ''}`;
-        const [values, c, runs, tabCounts, approvers] = await Promise.all([
+        const [values, c, runs, tabCounts, approvers, mapping, fd] = await Promise.all([
           sdb.sel(`niis_staged?select=*&${filter}&order=indicator_code,year,county_id.nullsfirst&limit=600`),
           counts(), sdb.sel('niis_runs?select=id,started_at,finished_at,status,stats,started_by&order=id.desc&limit=8'),
           Promise.all(['draft', 'approved', 'released', 'rejected', 'suppressed'].map(async (s) => [s, (await sdb.sel(`niis_staged?select=id&status=eq.${s}&limit=10000`)).length])),
           sdb.sel('users?select=id,name&role=in.(admin,staff)'),
+          sdb.sel('niis_batches?select=id,ref,title,provider,created_at&status=eq.mapping&order=created_at&limit=8').catch(() => []), fieldData(),
         ]);
-        return page(res, 200, V.process(ctx, { values, c, runs, tabCounts: Object.fromEntries(tabCounts), status, sev, q: url.searchParams.get('q') || '', run,
+        const visits = (fd && fd.visits) || [];
+        const prep = { mapping, interviews: fd ? { received: visits.filter((v) => (v.status || 'received') === 'received').length, flagged: visits.filter((v) => v.status === 'flagged').length } : null };
+        return page(res, 200, V.process(ctx, { prep, values, c, runs, tabCounts: Object.fromEntries(tabCounts), status, sev, q: url.searchParams.get('q') || '', run,
           rule: getSetting('niis_release_rule') || 'two_person', approvers: new Map(approvers.map((a) => [a.id, a.name])), checks: CHECKS, notice }));
       }
 
@@ -1051,7 +1179,7 @@ module.exports = function createConsole(d) {
       }
     } catch (e) {
       if (e instanceof UserError) {
-        const to = p.startsWith('/admin/intake') ? '/admin/intake' + (p.includes('paste') ? '?tab=paste' : p.includes('link') ? '?tab=link' : '') : '/admin';
+        const to = p.startsWith('/admin/intake') ? '/admin/intake' + (p.includes('paste') ? '?tab=paste' : p.includes('link') ? '?tab=link' : '') : p.startsWith('/admin/vault') ? '/admin/vault' : p.startsWith('/admin/etl') ? '/admin/etl' : '/admin';
         return back(res, to, e.message);
       }
       throw e;

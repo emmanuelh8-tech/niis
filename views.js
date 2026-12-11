@@ -394,9 +394,13 @@ function appLayout(ctx, { title, active = '', body, extraHead = '', native = tru
   const show = (key) => canTab[key] !== false;
   const item = (href, key, icn, label, badge = 0) =>
     `<a class="sb-item ${active === key ? 'active' : ''}" href="${href}"${active === key ? ' aria-current="page"' : ''}>${iconOrPic(ctx, key, icn)}<span class="sb-label">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
-  // ETL and its stages under it (owner, 10 Dec 2026): Extract (Data Intake), the Data Vault, Transform and Load
-  const sub = (href, key, icn, label, badge = 0) => item(href, key, icn, label, badge).replace('class="sb-item ', 'class="sb-item sb-subitem ');
-  const etlGroup = () => `${item('/admin/etl', 'etl', 'funnel', 'ETL')}<div class="sb-sub" role="group" aria-label="ETL stages">${sub('/admin/intake', 'intake', 'cloudup', 'Extract')}${sub('/admin/vault', 'vault', 'database', 'Data Vault')}${sub('/admin/process', 'process', 'funnel', 'Transform', ctx.reviewBadge || 0)}${sub('/admin/load', 'load', 'layers', 'Load')}</div>`;
+  // ETL is one key (owner, 11 Dec 2026: no stage links under it in the sidebar). Its page and each stage's quick tabs lead to
+  // Extract (Data Intake), the Data Vault, Transform and Load; the key stays lit on all of them and carries Transform's count.
+  const ETL_PAGES = ['etl', 'intake', 'vault', 'process', 'load'];
+  const etlGroup = () => {
+    const key = item('/admin/etl', 'etl', 'funnel', 'ETL', ctx.reviewBadge || 0);
+    return ETL_PAGES.includes(active) ? key.replace('class="sb-item "', 'class="sb-item active"') : key;
+  };
   const roleLabel = ROLE_LABEL[u.role] || u.role;
   const initials = u.name.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   const focal = u.role === 'stakeholder' || u.role === 'admin';

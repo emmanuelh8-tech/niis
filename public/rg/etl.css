@@ -3,18 +3,6 @@
    steel line (Extract, the Data Vault behind its door, Transform, Load), and the databanks as safe-deposit boxes, one per
    indicator. NIIP colours only: navy #0B2C63, royal blue #2456D8, red #C81E2A. No coloured side strips; no backdrop-filter. */
 
-/* ---- the sidebar: ETL's four stages under it, smaller keys set in (no line beside them) ---- */
-.hk .sb-sub { display: flex; flex-direction: column; gap: 7px; margin: -2px 0 4px 22px; }
-.hk .sb-item.sb-subitem { min-height: 40px; padding: 0 14px; gap: 10px; font-size: 13.5px; }
-.hk .sb-item.sb-subitem:has(.gl-pic) { padding-left: 4px; }
-.hk .sb-subitem .gl-pic { inline-size: 30px; block-size: 30px; }
-@media (max-width: 900px) {
-  .hk .sb-sub { margin: 0; gap: 10px; }
-  .hk .sb-item.sb-subitem { inline-size: 40px; min-height: 40px; padding: 0; }
-  .hk .sb-item.sb-subitem:has(.gl-pic) { padding-left: 0; }
-  .hk .sb-subitem .gl-pic { inline-size: 30px; block-size: 30px; }
-}
-
 /* ---- the engine: four steel modules joined by arrows ---- */
 body.hk .page-body ol.etl-line { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; margin: 10px 0 36px; padding: 0; }
 body.hk .page-body .etl-line > .etl-st { position: relative; min-inline-size: 0; margin: 0; padding: 0; }
